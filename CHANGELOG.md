@@ -4,6 +4,12 @@ All notable changes to KillerMCP are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Lookup tools answer in Swedish (`sv`) and Korean (`ko`), from the updated KillerTools reference catalogs.
+
 ## [0.9.7] - 2026-11-21
 
 0.9.7 catches the KillerScan and KillerShot tools up with their new releases, ships the updated KillerTools engine and closes the findings from a review of the read-only tools.
