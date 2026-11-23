@@ -9,6 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 ### Added
 
 - Lookup tools answer in Swedish (`sv`) and Korean (`ko`), from the updated KillerTools reference catalogs.
+- Port lookups describe the newer firewall ports in every supported language. A few Group Policy, Exchange, Microsoft 365, error and event labels no longer fall back to English.
 
 ## [0.9.7] - 2026-11-21
 
