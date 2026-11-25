@@ -17,7 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - Signing timestamps come only from DigiCert, GlobalSign, SSL.com or FreeTSA, so an agent cannot send the request to a server it chose.
 - Registry reads protect the LSA key in every control set, and refuse key paths that do not start with a plain hive name such as `HKCU`.
 - A finished PDF or output folder moves into place through a handle on its destination folder. A junction swapped in after the destination check can no longer redirect it.
-- The browser companion link carries its token after `#`, so the browser never sends it in a request, and the page sends it in a header. The page clears it from the address bar on load.
+- The browser companion link carries its token after `#`, so the browser never sends it in a request, and the page sends it in a header. The page clears it from the address bar on load and keeps it for that tab, so a reload still works. A page whose link has expired says to open the companion again.
 - KillerShot capture and recording tools are marked as taking in outside content, so clients treat what they return like a web page.
 
 ### Added

@@ -62,7 +62,10 @@
 
   <script>
     // The token arrives in the fragment, which is never sent to the server, and leaves the address bar at once.
-    const token = new URLSearchParams(new URL(location.href).hash.slice(1)).get('token') ?? '';
+    // This tab keeps it so a reload still works; the storage belongs to this tab and this server's port only.
+    const linked = new URLSearchParams(new URL(location.href).hash.slice(1)).get('token');
+    if (linked) sessionStorage.setItem('killermcp-token', linked);
+    const token = linked ?? sessionStorage.getItem('killermcp-token') ?? '';
     history.replaceState(null, '', '/');
     async function send(type, value) {
       const response = await fetch('/state', {
@@ -70,6 +73,7 @@
         headers: { 'Content-Type': 'application/json', 'X-KillerMCP-Token': token },
         body: JSON.stringify({ type, value }),
       });
+      if (response.status === 403) throw new Error('This page is no longer linked to KillerMCP. Ask your agent to open the browser companion again.');
       if (!response.ok) throw new Error(type === 'camera'
         ? 'The capture could not be transferred. The previous capture may still be available.'
         : 'Local MCP transfer failed');
