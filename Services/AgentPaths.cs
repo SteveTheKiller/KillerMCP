@@ -559,6 +559,12 @@ public static class AgentPaths
         const uint BackupSemantics = 0x02000000;
         using var handle = CreateFile(path, FileReadAttributes, ShareAll, IntPtr.Zero, OpenExisting, BackupSemantics, IntPtr.Zero);
         if (handle.IsInvalid) throw new IOException("Could not open " + path, Marshal.GetHRForLastWin32Error());
+        return FinalPath(handle, path);
+    }
+
+    /// <summary>The real location an open handle names, without the \\?\ prefix.</summary>
+    internal static string FinalPath(SafeFileHandle handle, string path)
+    {
         var buffer = new StringBuilder(1024);
         var length = GetFinalPathNameByHandle(handle, buffer, (uint)buffer.Capacity, 0);
         if (length >= buffer.Capacity)
