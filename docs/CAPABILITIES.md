@@ -171,7 +171,7 @@ PDF creation uses the installed Microsoft Edge print engine in a private session
 - Merge 2 to 1,000 local PDF files into one new PDF while preserving the requested order.
 - Extract selected pages into a new PDF or split every page into separate PDFs.
 - Remove encryption into a new PDF, using a supplied password when required.
-- Sign a PDF into a new PDF, optionally with a trusted timestamp, after the user approves that signature in a KillerMCP window. The timestamp server is KillerPDF's default or one of `http://timestamp.digicert.com`, `http://timestamp.globalsign.com/tsa/r6advanced1`, `http://ts.ssl.com` and `https://freetsa.org/tsr`, and it receives the signature hash.
+- Sign a PDF into a new PDF, optionally with a trusted timestamp, after the user approves that signature in a KillerMCP window. A chosen timestamp server must be an https address on a public host, and it receives the signature hash.
 - Render selected pages as PNG or JPEG images.
 - Flatten a PDF into a new uneditable raster PDF.
 - Print selected pages to a named or default printer.

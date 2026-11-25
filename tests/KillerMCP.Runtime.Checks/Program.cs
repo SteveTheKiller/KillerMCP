@@ -1093,8 +1093,8 @@ try
     Equal(true, (await Pdf("killerpdf_edit_attachment", new { path = sourceOne, output = NewPdf("edited-attachment-dotted"), name = "notes.txt", mime = "text/c" + (char)0x130 })).IsError);
     Equal(true, (await Pdf("killerpdf_sign", new { path = sourceOne, output = NewPdf("signed-space"), pfx = certificateFile, pfxPassword = "pw", timestamp = true, timestampServer = "https://a" + (char)0xA0 + "b" })).IsError);
     Equal(true, (await Pdf("killerpdf_sign", new { path = sourceOne, output = NewPdf("signed-bom"), pfx = certificateFile, pfxPassword = "pw", timestamp = true, timestampServer = "https://a" + (char)0xFEFF + "b" })).IsError);
-    // The timestamp request leaves this PC, so it goes only to a listed public server, never an address, this PC or a private host.
-    foreach (var server in new[] { "https://timestamp.digicert.com", "HTTP://timestamp.digicert.com", "https://127.0.0.1/tsa", "https://169.254.169.254/latest", "https://localhost/tsa", "https://[::1]/tsa", "https://10.0.0.5/tsa", "https://tsa.local/", "https://intranet/tsa", "https://user@timestamp.digicert.com/" })
+    // The timestamp request leaves this PC, so it never goes to plain http, an address, this PC or a private host.
+    foreach (var server in new[] { "http://timestamp.digicert.com", "https://127.0.0.1/tsa", "https://169.254.169.254/latest", "https://localhost/tsa", "https://[::1]/tsa", "https://10.0.0.5/tsa", "https://tsa.local/", "https://intranet/tsa", "https://user@timestamp.digicert.com/" })
     {
         var refused = await Pdf("killerpdf_sign", new { path = sourceOne, output = NewPdf("signed-tsa"), pfx = certificateFile, pfxPassword = "pw", timestamp = true, timestampServer = server });
         if (!refused.IsError) throw new Exception("Accepted timestamp server " + server);

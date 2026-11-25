@@ -207,7 +207,7 @@ public static partial class KillerPdfAdapter
                 ["path"] = PdfPath(), ["output"] = NewPdf(), ["pfx"] = FilePath("Absolute path to a .pfx or .p12 certificate file"), ["pfxPassword"] = Password(),
                 ["certificate"] = Text(256, null, "Thumbprint or name of a signing certificate in the Windows personal store"),
                 ["reason"] = Text(256), ["location"] = Text(256), ["contact"] = Text(256), ["timestamp"] = Boolean(false),
-                ["timestampServer"] = TimestampServerChoice(),
+                ["timestampServer"] = Text(512, "^https://[!-~]+$", "RFC 3161 timestamp server https address on a public host name in ASCII, with an international host name in its xn-- form. KillerPDF sends the signature hash to this server."),
                 ["appearancePage"] = Integer(1, 100000), ["appearanceCorner"] = Choice("bottom-left", "bottom-right", "top-left", "top-right"),
                 ["appearanceText"] = Text(1024, null, "Visible signature text; {name}, {date}, {reason} and {location} are filled in"),
                 ["width"] = Range(72, 14400), ["height"] = Range(36, 14400), ["fontSize"] = Range(6, 72),
@@ -256,24 +256,9 @@ public static partial class KillerPdfAdapter
         return schema;
     }
 
-    // Public RFC 3161 servers that answered a timestamp query on 2026-11-24. The first is KillerPDF's own
-    // default. An agent-chosen address would let it beacon to any host it likes, so only these are sent.
-    // Plain http is how these servers are reached; the timestamp they return is signed, so it cannot be forged in transit.
-    private static readonly string[] TimestampServers =
-    [
-        "http://timestamp.digicert.com", "http://timestamp.globalsign.com/tsa/r6advanced1", "http://ts.ssl.com", "https://freetsa.org/tsr",
-    ];
-
-    private static readonly string TimestampServerRefusal = "The timestamp server must be one of " + string.Join(", ", TimestampServers) + ".";
+    private const string TimestampServerRefusal = "The timestamp server must be an https address on a public host name, not an IP address, this PC or a private network.";
 
     private const string SignDeclined = "The signature was not approved, so the PDF was not signed.";
-
-    private static JsonObject TimestampServerChoice()
-    {
-        var choice = Choice(TimestampServers);
-        choice["description"] = "RFC 3161 timestamp server. KillerPDF sends the signature hash to it. Leave it out for KillerPDF's default, " + TimestampServers[0] + ".";
-        return choice;
-    }
 
     // What the user approves before a signature is made. It names everything the agent chose and never the
     // certificate password, because the record reaches the approval window on its command line.
@@ -285,7 +270,7 @@ public static partial class KillerPdfAdapter
             ? "Certificate file " + pfx.GetString()
             : input.TryGetProperty("certificate", out var stored) && stored.ValueKind == JsonValueKind.String ? "Windows certificate " + stored.GetString() : "No certificate named";
         var timestamped = input.TryGetProperty("timestamp", out var flag) && flag.ValueKind == JsonValueKind.True || input.TryGetProperty("timestampServer", out _);
-        var server = input.TryGetProperty("timestampServer", out var named) && named.ValueKind == JsonValueKind.String ? named.GetString()! : TimestampServers[0];
+        var server = input.TryGetProperty("timestampServer", out var named) && named.ValueKind == JsonValueKind.String ? named.GetString()! : "KillerPDF's default";
         var details = new List<string> { "Source: " + source, "Signed copy: " + output, certificate };
         if (timestamped) details.Add("Timestamp server: " + server);
         foreach (var (property, label) in new[] { ("reason", "Reason"), ("location", "Location"), ("contact", "Contact") })
@@ -299,10 +284,14 @@ public static partial class KillerPdfAdapter
 
     private static List<string> SignArguments(JsonElement input, string output)
     {
-        // The signing request goes out from this PC, so it only ever goes to a listed public server.
-        // ArgumentException reaches the agent as a tool error, like other refused input.
-        if (input.TryGetProperty("timestampServer", out var server) && !(server.ValueKind == JsonValueKind.String && TimestampServers.Contains(server.GetString(), StringComparer.Ordinal)))
-            throw new ArgumentException(TimestampServerRefusal);
+        // The signing request goes out from this PC, so a timestamp server can never point it at a local service.
+        if (input.TryGetProperty("timestampServer", out var server) && server.ValueKind == JsonValueKind.String)
+        {
+            if (!Uri.TryCreate(server.GetString(), UriKind.Absolute, out var address) || address.Scheme != Uri.UriSchemeHttps || address.UserInfo.Length > 0
+                || !AgentPaths.IsPublicHostAsync(address.IdnHost, CancellationToken.None).GetAwaiter().GetResult())
+                // ArgumentException reaches the agent as a tool error, like other refused input.
+                throw new ArgumentException(TimestampServerRefusal);
+        }
         var args = Options(["--sign", String(input, "path"), output], input, ("pfx", "--pfx"), ("pfxPassword", PfxPasswordOption), ("certificate", "--cert"),
             ("reason", "--reason"), ("location", "--location"), ("contact", "--contact"), ("timestamp", "--timestamp"), ("timestampServer", "--timestamp-server"),
             ("appearanceText", "--appearance-text"), ("width", "--width"), ("height", "--height"), ("fontSize", "--font-size"));

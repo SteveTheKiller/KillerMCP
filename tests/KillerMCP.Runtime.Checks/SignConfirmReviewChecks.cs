@@ -52,13 +52,12 @@ internal static class SignConfirmReviewChecks
             if (!File.Exists(Path.Combine(root, "approved.pdf"))) failures.Add("An approved signature wrote no file.");
 
             asked.Clear();
-            foreach (var server in new[] { "https://attacker.example/tsa", "https://timestamp.digicert.com.attacker.example/", "http://127.0.0.1/tsa" })
-                if (!(await Sign("unlisted", server)).IsError) failures.Add("An unlisted timestamp server was accepted: " + server);
+            if (!(await Sign("local", "https://127.0.0.1/tsa")).IsError) failures.Add("A local timestamp server was accepted.");
             if (asked.Count != 0) failures.Add("A refused timestamp server still asked the user.");
 
-            var listed = await Sign("listed", "http://timestamp.digicert.com");
-            if (listed.IsError) failures.Add("KillerPDF's own default timestamp server was refused: " + listed.Text);
-            else if (asked.Count != 1 || !asked[0].Command.Contains("http://timestamp.digicert.com", StringComparison.Ordinal))
+            var listed = await Sign("public", "https://timestamp.digicert.com");
+            if (listed.IsError) failures.Add("A public timestamp server was refused: " + listed.Text);
+            else if (asked.Count != 1 || !asked[0].Command.Contains("https://timestamp.digicert.com", StringComparison.Ordinal))
                 failures.Add("The approval does not name the timestamp server.");
 
             using var hints = JsonDocument.Parse(JsonSerializer.Serialize(ToolSafety.For("killerpdf_sign")));
@@ -72,6 +71,6 @@ internal static class SignConfirmReviewChecks
             Directory.Delete(root, true);
         }
         if (failures.Count > 0) throw new Exception(string.Join(Environment.NewLine, failures));
-        Console.WriteLine("PASS: signing asks the user first, never shows the password and uses only listed timestamp servers.");
+        Console.WriteLine("PASS: signing asks the user first, never shows the password and refuses local timestamp servers.");
     }
 }

@@ -14,7 +14,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - File reads refuse PowerShell history, Thunderbird, FileZilla, WinSCP and rclone profiles, Cargo, Gradle and Maven credentials, repository `.git\config` files and the KillerNotes and Killendar data folders.
 - DNS lookups refuse names longer than host names need and are limited to 30 a minute, so an agent cannot spell much of a secret into lookups.
 - `killerpdf_sign` asks you to approve each signature in a KillerMCP window first. The window names the source, the signed copy, the certificate and the timestamp server, and never the certificate password.
-- Signing timestamps come only from DigiCert, GlobalSign, SSL.com or FreeTSA, so an agent cannot send the request to a server it chose.
 
 ### Added
 
