@@ -21,9 +21,15 @@ public partial class RepairConfirmWindow : Window
         TaskbarIdentity.Track(this);
         GrainLayer.Background = UpdateWindow.CreateGrain();
         PaneGrain.Background = GrainLayer.Background;
+        Title = request.WindowTitle;
+        HeadingText.Text = request.Heading;
+        SidebarLabel.Text = request.SidebarLabel;
+        TargetLabel.Text = request.TargetLabel;
+        DetailsExpander.Header = request.DetailsHeader;
+        FooterText.Text = request.Footer;
         TitleText.Text = request.Title;
         TargetText.Text = request.Target;
-        TierText.Text = request.Tier == "Disruptive" ? "Disruptive repair" : "Safe repair";
+        TierText.Text = request.KindText;
         EffectsText.Text = request.Effects;
         CommandText.Text = request.Command;
         _timer.Tick += Timer_Tick;

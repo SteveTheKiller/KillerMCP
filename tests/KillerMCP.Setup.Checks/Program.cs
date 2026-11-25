@@ -28,6 +28,20 @@ try
     Equal("Disruptive", approval?.Tier);
     Equal("killerbench-cli cleanup --recycle-bin --execute", approval?.Command);
     Equal<object?>(null, KillerMCP.Notify.RepairApprovalText.Parse(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("{\"Title\":\"x\",\"Command\":\"y\"}"))));
+    // A KillerPDF signature asks through the same window as its own kind, with signing wording.
+    var signature = KillerMCP.Notify.RepairApprovalText.Parse(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new Dictionary<string, object>
+    {
+        ["Action"] = "killerpdf_sign", ["Title"] = "Sign contract.pdf", ["Tier"] = "Signature",
+        ["Effects"] = "Signs a copy.", ["Target"] = "C:\\Docs\\contract-signed.pdf", ["Command"] = "Source: C:\\Docs\\contract.pdf",
+    }))));
+    Equal("Signature", signature?.Tier);
+    Equal(true, signature?.IsSignature);
+    Equal("Allow this signature?", signature?.Heading);
+    Equal("Allow this repair?", approval?.Heading);
+    Equal<object?>(null, KillerMCP.Notify.RepairApprovalText.Parse(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new Dictionary<string, object>
+    {
+        ["Action"] = "x", ["Title"] = "x", ["Tier"] = "Anything", ["Effects"] = "x", ["Target"] = "x", ["Command"] = "x",
+    })))));
 
     Equal(Path.Combine(installed, "KillerMCP.exe"), ManifestPaths.Resolve(installed, "KillerMCP.exe"));
     Equal(Path.Combine(installed, "sub", "a.dll"), ManifestPaths.Resolve(installed, "sub/a.dll"));

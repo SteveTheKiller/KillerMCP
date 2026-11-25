@@ -701,7 +701,8 @@ public static partial class KillerBenchAdapter
     private static bool NothingToDo(JsonNode? data) => OutcomeOf(data) is "Clear" or "Healthy" or "NotNeeded";
 
 
-    private static async Task<bool> DefaultConfirm(string? notifier, KillerBenchConfirmation confirmation, CancellationToken token)
+    // KillerPDF signing asks through the same approval window, with a Signature kind.
+    internal static async Task<bool> DefaultConfirm(string? notifier, KillerBenchConfirmation confirmation, CancellationToken token)
     {
         notifier ??= Path.Combine(AppContext.BaseDirectory, "KillerMCP.Notify.exe");
         if (!IsFile(notifier)) return false;

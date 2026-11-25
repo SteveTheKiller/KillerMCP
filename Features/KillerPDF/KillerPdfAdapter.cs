@@ -37,7 +37,9 @@ public static partial class KillerPdfAdapter
         return secrets.ToJsonString();
     }
 
-    public static async Task<IReadOnlyList<AppAdapter>> CreateAsync(string? path, CancellationToken cancellationToken = default)
+    /// <param name="confirmSign">Asks the user to approve one signature. It defaults to the KillerMCP approval window.</param>
+    public static async Task<IReadOnlyList<AppAdapter>> CreateAsync(string? path, CancellationToken cancellationToken = default,
+        Func<KillerBenchConfirmation, CancellationToken, Task<bool>>? confirmSign = null)
     {
         if (!IsFile(path)) return [];
         var help = await Run(path!, ["--help"], 8, 65536, cancellationToken).ConfigureAwait(false);
@@ -45,6 +47,7 @@ public static partial class KillerPdfAdapter
         var installedVersion = await VersionAsync(path!, cancellationToken).ConfigureAwait(false);
         var current = installedVersion is { } version && version >= CurrentVersion;
         SecretsOnInput[path!] = current;
+        var confirm = confirmSign ?? ((request, token) => KillerBenchAdapter.DefaultConfirm(null, request, token));
 
         var adapters = new List<AppAdapter>();
         if (KillerPdfCapabilities.Supports(help.StandardOutput, "--merge <out.pdf>")) adapters.Add(new AppAdapter(MergeTool(), (input, token) => Merge(path!, input, token)));
@@ -52,7 +55,7 @@ public static partial class KillerPdfAdapter
         {
             if (KillerPdfCapabilities.Supports(help.StandardOutput, operation.Marker) && ForVersion(operation, installedVersion) is { } definition)
             {
-                adapters.Add(new AppAdapter(definition.Tool, (input, token) => RunOperation(path!, definition, input, token)));
+                adapters.Add(new AppAdapter(definition.Tool, (input, token) => RunOperation(path!, definition, input, token, confirm)));
             }
         }
         AddReport(help, path!, adapters, "--preflight", "killerpdf_preflight", "Check a local PDF with KillerPDF preflight and return findings without changing the file.", PreflightSchema());
@@ -291,7 +294,8 @@ public static partial class KillerPdfAdapter
     private static bool NeedsSecretInput(string path, IEnumerable<string> args) =>
         !(SecretsOnInput.TryGetValue(path, out var supported) && supported) && args.Any(argument => SecretOptions.Any(secret => ReferenceEquals(secret, argument)));
 
-    private static async Task<AppCallResult> RunOperation(string path, Operation definition, JsonElement input, CancellationToken token)
+    private static async Task<AppCallResult> RunOperation(string path, Operation definition, JsonElement input, CancellationToken token,
+        Func<KillerBenchConfirmation, CancellationToken, Task<bool>> confirm)
     {
         var problem = ValidateOperation(input, definition);
         if (problem is not null) return Error(problem);
@@ -332,7 +336,12 @@ public static partial class KillerPdfAdapter
             }
             Directory.CreateDirectory(temporary);
             var staged = definition.Kind == OutputKind.File ? Path.Combine(temporary, "output" + Path.GetExtension(String(input, "output")).ToLowerInvariant()) : Path.Combine(temporary, "output");
-            var response = await Run(path, definition.Arguments(input, staged), definition.TimeoutSeconds, 262144, token).ConfigureAwait(false);
+            var arguments = definition.Arguments(input, staged);
+            // The arguments are checked first, so refused input never prompts, and the user's time to decide
+            // never counts against KillerPDF's run time.
+            if (definition.Tool.Name == "killerpdf_sign" && !await confirm(SignConfirmation(input), token).ConfigureAwait(false))
+                return Error(SignDeclined);
+            var response = await Run(path, arguments, definition.TimeoutSeconds, 262144, token).ConfigureAwait(false);
             if (response.OutputExceeded) return Error("KillerPDF command output exceeded limit");
             if (!definition.SuccessCodes.Contains(response.ExitCode)) return ProcessError(response);
             if (definition.Tool.Name == "killerpdf_run_macro" && !File.Exists(staged))

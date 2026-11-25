@@ -28,7 +28,7 @@ internal static class ToolSafety
         "killerpdf_page_labels", "killerpdf_initial_view", "killerpdf_redact", "killerpdf_protect", "killerpdf_export",
         "killerpdf_convert_office", "killerpdf_convert_book", "killerpdf_data_merge", "killerpdf_replace_text", "killerpdf_export_form_data",
         "killerpdf_import_form_data", "killerpdf_xfa_to_acroform", "killerpdf_flatten_forms", "killerpdf_run_macro",
-        "killerpdf_sign", "killerpdf_scan", "killerpdf_images_to_pdf",
+        "killerpdf_scan", "killerpdf_images_to_pdf",
         "killerpdf_set_metadata", "killerpdf_set_bookmarks", "killerpdf_add_comment", "killerpdf_delete_comments", "killerpdf_crop",
     };
 
@@ -49,7 +49,8 @@ internal static class ToolSafety
     private static readonly HashSet<string> DestructiveTools = new(StringComparer.Ordinal)
     {
         "killernotes_update", "killernotes_set_group_color", "killernotes_set_title_color",
-        "killerpdf_print", "killerbench_repair_execute",
+        // A signature puts the user's identity on a document, so it counts as destructive even though the source stays.
+        "killerpdf_print", "killerpdf_sign", "killerbench_repair_execute",
         "decode_file_base64_local", "write_text_file_local",
         "killershot_recording_control", "killernotes_pin", "killernotes_unpin", "killernotes_version_restore",
         "killernotes_rename_group", "killernotes_rename_tag", "killernotes_set_tag_color",

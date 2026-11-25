@@ -39,6 +39,7 @@ if (args.SequenceEqual(["--review-integration-pdf-real"])) { await IntegrationPd
 if (args.SequenceEqual(["--review-download-paths"])) { DownloadWriteReviewChecks.Run(); PathPolicyReviewChecks.Run(); ProtectedReadReviewChecks.Run(); return; }
 if (args.SequenceEqual(["--review-agent-writes"])) { AgentWriteBoundaryChecks.Run(); return; }
 if (args.SequenceEqual(["--review-dns-caps"])) { await DnsCapReviewChecks.RunAsync(); return; }
+if (args.SequenceEqual(["--review-sign-confirm"])) { await SignConfirmReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-data-moves"])) { DataMoveLimitReviewChecks.Run(); await PdfDataMoveReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-repair-trust"])) { RepairTrustReviewChecks.Run(); await ElevatedOutputReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-elevated-request"])) { await ElevatedRequestReviewChecks.RunAsync(); return; }
@@ -901,7 +902,8 @@ try
 
     Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF", "1");
     Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_VERSION", "1.9.5");
-    var pdfAdapters = await KillerPdfAdapter.CreateAsync(Environment.ProcessPath);
+    // The suite stands in for the user and approves each signature; SignConfirmReviewChecks covers a refusal.
+    var pdfAdapters = await KillerPdfAdapter.CreateAsync(Environment.ProcessPath, CancellationToken.None, (_, _) => Task.FromResult(true));
     Equal(72, pdfAdapters.Count);
     var pdfByName = pdfAdapters.ToDictionary(item => item.Tool.Name);
     var sourceOne = Path.Combine(root, "source-one.pdf");
@@ -1091,8 +1093,8 @@ try
     Equal(true, (await Pdf("killerpdf_edit_attachment", new { path = sourceOne, output = NewPdf("edited-attachment-dotted"), name = "notes.txt", mime = "text/c" + (char)0x130 })).IsError);
     Equal(true, (await Pdf("killerpdf_sign", new { path = sourceOne, output = NewPdf("signed-space"), pfx = certificateFile, pfxPassword = "pw", timestamp = true, timestampServer = "https://a" + (char)0xA0 + "b" })).IsError);
     Equal(true, (await Pdf("killerpdf_sign", new { path = sourceOne, output = NewPdf("signed-bom"), pfx = certificateFile, pfxPassword = "pw", timestamp = true, timestampServer = "https://a" + (char)0xFEFF + "b" })).IsError);
-    // The timestamp request leaves this PC, so it never goes to plain http, an address, this PC or a private host.
-    foreach (var server in new[] { "http://timestamp.digicert.com", "https://127.0.0.1/tsa", "https://169.254.169.254/latest", "https://localhost/tsa", "https://[::1]/tsa", "https://10.0.0.5/tsa", "https://tsa.local/", "https://intranet/tsa", "https://user@timestamp.digicert.com/" })
+    // The timestamp request leaves this PC, so it goes only to a listed public server, never an address, this PC or a private host.
+    foreach (var server in new[] { "https://timestamp.digicert.com", "HTTP://timestamp.digicert.com", "https://127.0.0.1/tsa", "https://169.254.169.254/latest", "https://localhost/tsa", "https://[::1]/tsa", "https://10.0.0.5/tsa", "https://tsa.local/", "https://intranet/tsa", "https://user@timestamp.digicert.com/" })
     {
         var refused = await Pdf("killerpdf_sign", new { path = sourceOne, output = NewPdf("signed-tsa"), pfx = certificateFile, pfxPassword = "pw", timestamp = true, timestampServer = server });
         if (!refused.IsError) throw new Exception("Accepted timestamp server " + server);
