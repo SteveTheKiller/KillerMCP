@@ -448,34 +448,13 @@ public static partial class IntegrationAdapter
         RecheckDestination(output);
         // Every name inside came from the document, so each entry is checked before the folder appears.
         if (AgentPaths.StagedFolderRefusal(staged) is { } refusal) throw new UnauthorizedAccessException(refusal);
-        using var folder = PinDestination(output, out var name);
-        folder.MoveInto(staged, name);
-    }
-
-    // Holds the destination's folder open and checks the folder the handle holds, so a junction
-    // swapped in after the path check is caught here and none can be swapped in before the move.
-    private static PinnedFolder PinDestination(string output, out string name)
-    {
-        var full = Path.GetFullPath(output);
-        name = Path.GetFileName(full);
-        var folder = PinnedFolder.Open(Path.GetDirectoryName(full)!);
-        try
-        {
-            RecheckDestination(Path.Combine(folder.FinalPath, name));
-            return folder;
-        }
-        catch
-        {
-            folder.Dispose();
-            throw;
-        }
+        Directory.Move(staged, output);
     }
 
     internal static async Task PublishPdf(string source, string output, CancellationToken token, Func<Stream, Stream, CancellationToken, Task>? copy = null)
     {
         RecheckDestination(output);
-        using var folder = PinDestination(output, out var name);
-        var sibling = Path.Combine(folder.FinalPath, ".killermcp-pdf-" + Guid.NewGuid().ToString("N") + ".tmp");
+        var sibling = Path.Combine(Path.GetDirectoryName(output)!, ".killermcp-pdf-" + Guid.NewGuid().ToString("N") + ".tmp");
         try
         {
             await using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.Asynchronous))
@@ -486,9 +465,10 @@ public static partial class IntegrationAdapter
                 await destination.FlushAsync(token).ConfigureAwait(false);
             }
             token.ThrowIfCancellationRequested();
-            // The staged file sits in the held folder, so this publishes a completed file in one move.
+            RecheckDestination(output);
+            // Both paths share a directory, so this publishes a completed file in one move.
             // A destination created during rendering is preserved by the non-overwriting move.
-            folder.MoveInto(sibling, name);
+            File.Move(sibling, output, false);
         }
         finally
         {
