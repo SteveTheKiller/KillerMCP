@@ -11,6 +11,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - Agent writes refuse dot-folders such as `.claude` and `.git`, agent instruction files such as `CLAUDE.md` and `AGENTS.md`, PowerShell profile folders and build configuration files.
 - Agents save new files only into the user's Downloads, Documents, Desktop, Pictures, Videos, Music and Temp folders. More folders can be listed in `%LOCALAPPDATA%\KillerMCP\output-folders.json`.
 - Folder results such as extracted attachments are checked file by file before they appear. A link, a dot-name, an instruction file or a file Windows would run stops the whole result.
+- File reads refuse PowerShell history, Thunderbird, FileZilla, WinSCP and rclone profiles, Cargo, Gradle and Maven credentials, repository `.git\config` files and the KillerNotes and Killendar data folders.
+- DNS lookups refuse names that look like encoded data or are longer than host names need, and are limited to 30 a minute, so an agent cannot spell a secret into lookups.
 
 ### Added
 

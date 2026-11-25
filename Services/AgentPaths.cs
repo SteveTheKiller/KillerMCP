@@ -245,7 +245,7 @@ public static class AgentPaths
 
     private static IEnumerable<string> ProtectedFolders => [KillerBenchSettings.Folder, KillerBenchSettings.BenchFolder];
 
-    public const string CredentialMessage = "Agents cannot read SSH keys, cloud and developer credentials, browser profiles, Windows credential stores, agent sign-in files or .env files.";
+    public const string CredentialMessage = "Agents cannot read SSH keys, cloud and developer credentials, browser, mail and FTP profiles, shell history, Windows credential stores, agent sign-in files, repository configs, KillerNotes and Killendar data or .env files.";
 
     // Credential stores no tool may read. There is deliberately no setting to allow them: an agent that
     // needs a secret should be given it, not sent to find it.
@@ -265,6 +265,17 @@ public static class AgentPaths
             yield return Path.Combine(local, name);
         yield return Path.Combine(roaming, "Mozilla", "Firefox", "Profiles");
         yield return Path.Combine(roaming, "Opera Software");
+        // Shell history often holds pasted tokens; mail, FTP and sync clients keep saved sign-ins.
+        yield return Path.Combine(roaming, "Microsoft", "Windows", "PowerShell", "PSReadLine");
+        yield return Path.Combine(roaming, "Thunderbird");
+        yield return Path.Combine(local, "Thunderbird");
+        yield return Path.Combine(roaming, "FileZilla");
+        yield return Path.Combine(roaming, "rclone");
+        yield return Path.Combine(home, ".config", "rclone");
+        // The family's private stores: notes vaults and calendars are read through their apps.
+        foreach (var root in new[] { roaming, local })
+            foreach (var name in new[] { "KillerNotes", "Killendar" })
+                yield return Path.Combine(root, name);
     }
 
     private static IEnumerable<string> CredentialFiles()
@@ -275,12 +286,16 @@ public static class AgentPaths
             // Agent and MCP client settings keep server tokens in their env blocks.
             ".claude.json", Path.Combine(".cursor", "mcp.json"), Path.Combine(".codeium", "windsurf", "mcp_config.json"),
             Path.Combine(".codex", "config.toml"), Path.Combine(".gemini", "settings.json"),
-            ".vault-token", Path.Combine(".terraform.d", "credentials.tfrc.json") })
+            ".vault-token", Path.Combine(".terraform.d", "credentials.tfrc.json"),
+            // Package registry sign-ins.
+            Path.Combine(".cargo", "credentials.toml"), Path.Combine(".cargo", "credentials"), Path.Combine(".gradle", "gradle.properties"),
+            Path.Combine(".m2", "settings.xml"), Path.Combine(".m2", "settings-security.xml") })
             yield return Path.Combine(home, name);
         yield return Path.Combine(roaming, "Claude", "claude_desktop_config.json");
         yield return Path.Combine(roaming, "Code", "User", "mcp.json");
         yield return Path.Combine(roaming, "Code - Insiders", "User", "mcp.json");
         yield return Path.Combine(roaming, "NuGet", "NuGet.Config");
+        yield return Path.Combine(roaming, "WinSCP.ini");
     }
 
     // Claude Code writes copies of .claude.json next to it, such as .claude.json.backup.
@@ -298,6 +313,8 @@ public static class AgentPaths
             || name.StartsWith(".env.", StringComparison.OrdinalIgnoreCase) && !(name.EndsWith(".example", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".sample", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".template", StringComparison.OrdinalIgnoreCase)))
             return true;
         if (CredentialFiles().Any(file => full.Equals(file, StringComparison.OrdinalIgnoreCase)) || IsClaudeConfigCopy(full)) return true;
+        // A repository's remote URL can carry a token, in any repository on the PC.
+        if (name.Equals("config", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(Path.GetDirectoryName(full)) is { } parent && parent.Equals(".git", StringComparison.OrdinalIgnoreCase)) return true;
         return CredentialFolders().Any(folder => IsInside(full, folder));
     }
 

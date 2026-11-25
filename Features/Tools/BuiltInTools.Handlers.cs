@@ -321,6 +321,7 @@ internal static partial class BuiltInTools
     }
     private static async Task<object> DnsLookup(JsonElement arguments, HttpClient? client, CancellationToken cancellationToken)
     {
+        if ((DnsNameGuard.Refusal(arguments.GetProperty("name").GetString()!) ?? DnsNameGuard.Take()) is { } refusal) throw new ToolCallException(refusal);
         try
         {
             var result = await DomainDnsLookup.LookupAsync(arguments.GetProperty("name").GetString()!, OptionalString(arguments, "type", "A"), client, cancellationToken).ConfigureAwait(false);

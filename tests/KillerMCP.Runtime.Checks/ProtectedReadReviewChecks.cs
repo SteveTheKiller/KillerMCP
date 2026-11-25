@@ -37,10 +37,21 @@ internal static class ProtectedReadReviewChecks
             Path.Combine(roaming, "Code", "User", "mcp.json"), Path.Combine(roaming, "Code - Insiders", "User", "mcp.json"),
             // Claude Desktop keeps a browser profile, like the browser User Data folders.
             Path.Combine(roaming, "Claude", "Local Storage", "leveldb", "000003.log"),
+            // Shell history, mail, FTP and sync clients, package registries and repository remotes.
+            Path.Combine(roaming, "Microsoft", "Windows", "PowerShell", "PSReadLine", "ConsoleHost_history.txt"),
+            Path.Combine(roaming, "Thunderbird", "Profiles", "x.default", "logins.json"), Path.Combine(local, "Thunderbird", "Profiles", "x"),
+            Path.Combine(roaming, "FileZilla", "sitemanager.xml"), Path.Combine(roaming, "FileZilla", "recentservers.xml"), Path.Combine(roaming, "WinSCP.ini"),
+            Path.Combine(home, ".config", "rclone", "rclone.conf"), Path.Combine(roaming, "rclone", "rclone.conf"),
+            Path.Combine(home, ".cargo", "credentials.toml"), Path.Combine(home, ".cargo", "credentials"), Path.Combine(home, ".gradle", "gradle.properties"),
+            Path.Combine(home, ".m2", "settings.xml"), Path.Combine(home, ".m2", "settings-security.xml"),
+            Path.Combine(Path.GetTempPath(), "repo", ".git", "config"), Path.Combine(Path.GetTempPath(), "repo", ".GIT", "CONFIG"),
+            // The family's own private stores: notes vaults and calendars.
+            Path.Combine(roaming, "KillerNotes", "x.db"), Path.Combine(local, "KillerNotes", "x"), Path.Combine(roaming, "Killendar", "x"), Path.Combine(local, "Killendar", "x"),
         })
             if (method.Invoke(null, new object[] { path }) is null) throw new Exception("Credential read accepted: " + path);
         foreach (var path in new[] { Path.Combine(Path.GetTempPath(), "project", ".env.example"), Path.Combine(Path.GetTempPath(), "project", "notes.env.txt"), Path.Combine(home, ".sshrc-notes.txt"), Path.Combine(home, "Documents", "aws.txt"),
-            Path.Combine(home, ".claude", "CLAUDE.md"), Path.Combine(home, ".codex", "AGENTS.md"), Path.Combine(roaming, "Code", "User", "settings.json"), Path.Combine(home, "Documents", ".claude.json.backup") })
+            Path.Combine(home, ".claude", "CLAUDE.md"), Path.Combine(home, ".codex", "AGENTS.md"), Path.Combine(roaming, "Code", "User", "settings.json"), Path.Combine(home, "Documents", ".claude.json.backup"),
+            Path.Combine(Path.GetTempPath(), "repo", ".git", "HEAD"), Path.Combine(Path.GetTempPath(), "repo", "config"), Path.Combine(home, ".gradle", "init.gradle") })
             if (method.Invoke(null, new object[] { path }) is not null) throw new Exception("Ordinary read refused as a credential: " + path);
         if (!AgentPaths.IsCredentialLocation(Path.Combine(home, ".ssh", "known_hosts")) || AgentPaths.IsCredentialLocation(Path.Combine(home, "Documents", "x.txt")))
             throw new Exception("Search result filter does not match the credential list.");
