@@ -118,6 +118,8 @@ internal static class ToolSafety
             || name is "open_browser_companion_local" or "killerpdf_print" or "killerpdf_ocr"
             or "killerpdf_scan_to_text" or "killerpdf_fix_orientation" or "killerpdf_run_macro" or "killerpdf_sign" or "killerpdf_scan"
             or "killerbench_check" or "killerbench_scan" or "killerbench_repair_preview" or "killerbench_repair_execute"
+            // A capture or recording takes in whatever other apps show, so its result is outside content.
+            or "killershot_capture_monitor" or "killershot_capture_all" or "killershot_capture_window" or "killershot_capture_region" or "killershot_record"
             || NetworkTools.Contains(name);
         return new
         {
