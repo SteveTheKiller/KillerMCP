@@ -61,13 +61,12 @@
   </section>
 
   <script>
-    // The token arrives in the fragment, which is never sent to the server, and leaves the address bar at once.
-    const token = new URLSearchParams(new URL(location.href).hash.slice(1)).get('token') ?? '';
-    history.replaceState(null, '', '/');
+    const token = new URL(location.href).searchParams.get('token');
+    const endpoint = `/state?token=${encodeURIComponent(token)}`;
     async function send(type, value) {
-      const response = await fetch('/state', {
+      const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-KillerMCP-Token': token },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type, value }),
       });
       if (!response.ok) throw new Error(type === 'camera'

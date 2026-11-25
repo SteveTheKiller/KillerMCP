@@ -48,7 +48,7 @@ static class OpenQuestionReviewChecks
             await Task.Delay(200);
             var status = await GetAsync(url, url.PathAndQuery);
             if (status != 200) throw new InvalidOperationException($"The companion page answered {status} while idle connections were open.");
-            var forbidden = await GetAsync(url, "/state?token=" + new string('0', 48));
+            var forbidden = await GetAsync(url, "/?token=" + new string('0', 48));
             if (forbidden != 403) throw new InvalidOperationException($"A wrong token answered {forbidden}.");
         }
         finally

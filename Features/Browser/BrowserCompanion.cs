@@ -38,9 +38,7 @@ sealed class BrowserCompanion
         ready = AcceptLoopAsync();
     }
 
-    // The token rides in the fragment, which the browser never sends, and the page moves it into a header
-    // and off the address bar, so it never sits in a request line, a log or a query string in history.
-    public string Url => $"http://127.0.0.1:{port}/#token={token}";
+    public string Url => $"http://127.0.0.1:{port}/?token={token}";
 
     public BrowserCompanionState Get(string type) => state.TryGetValue(type, out var value)
         ? value
@@ -48,7 +46,7 @@ sealed class BrowserCompanion
 
     // Each connection runs on its own task with a time limit, and only a few run at once, so a
     // connection that never finishes its request cannot hold up the page or tie up the host.
-    // A connection proves the token in its headers before it takes one of the working slots, so
+    // A connection proves the token in its request line before it takes one of the working slots, so
     // sockets that never send a request, or send a wrong token, only occupy the wider and shorter
     // header pool and cannot lock the page out of its own companion.
     private const int MaximumConnections = 16;
@@ -109,19 +107,7 @@ sealed class BrowserCompanion
                     return;
                 }
                 var headers = lines.Skip(1).Where(line => line.Contains(':')).Select(line => line.Split(':', 2)).ToDictionary(parts => parts[0], parts => parts[1].Trim(), StringComparer.OrdinalIgnoreCase);
-                if (!headers.TryGetValue("Host", out var host) || host != $"127.0.0.1:{port}")
-                {
-                    await RespondAsync(stream, 403, "Forbidden").ConfigureAwait(false);
-                    return;
-                }
-                // The page is fixed text with no data in it, so it loads without the token, which only
-                // the page's script holds after reading the fragment.
-                if (requestLine[0] == "GET" && url.AbsolutePath == "/")
-                {
-                    await RespondAsync(stream, 200, page, "text/html; charset=utf-8").ConfigureAwait(false);
-                    return;
-                }
-                if (!TokenMatches(headers.TryGetValue("X-KillerMCP-Token", out var presented) ? presented : null))
+                if (!headers.TryGetValue("Host", out var host) || host != $"127.0.0.1:{port}" || !TokenMatches(QueryToken(url.Query)))
                 {
                     await RespondAsync(stream, 403, "Forbidden").ConfigureAwait(false);
                     return;
@@ -134,6 +120,11 @@ sealed class BrowserCompanion
                     return;
                 }
                 workingSlot = true;
+                if (requestLine[0] == "GET" && url.AbsolutePath == "/")
+                {
+                    await RespondAsync(stream, 200, page, "text/html; charset=utf-8").ConfigureAwait(false);
+                    return;
+                }
                 if (requestLine[0] != "POST" || url.AbsolutePath != "/state" || !headers.TryGetValue("Origin", out var origin) || origin != $"http://127.0.0.1:{port}")
                 {
                     await RespondAsync(stream, 404, "Not found").ConfigureAwait(false);
@@ -185,6 +176,9 @@ sealed class BrowserCompanion
         }
         throw new InvalidDataException("Headers are too large.");
     }
+
+    private static string? QueryToken(string query) => query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries)
+        .Select(item => item.Split('=', 2)).FirstOrDefault(parts => Uri.UnescapeDataString(parts[0]) == "token") is { Length: 2 } match ? Uri.UnescapeDataString(match[1]) : null;
 
     private static async Task RespondAsync(NetworkStream stream, int status, string body, string contentType = "text/plain; charset=utf-8")
     {
