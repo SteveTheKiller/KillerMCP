@@ -3,7 +3,7 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>KillerMCP</AssemblyName>
     <RootNamespace>KillerMCP</RootNamespace>
-    <Version>0.9.7</Version>
+    <Version>0.9.8</Version>
     <ReleaseDate>2026-11-21</ReleaseDate>
     <ApplicationIcon>assets\KillerMCP.ico</ApplicationIcon>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
