@@ -109,6 +109,10 @@ internal static class AdapterSafetyReviewChecks
                 @"hkcu/software/microsoft/windows/currentversion/explorer/RecentDocs", @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\ComDlg32\OpenSavePidlMRU",
                 @"HKCU\Software\Microsoft\Terminal Server Client\Servers", @"HKCU\Software\SimonTatham\PuTTY\Sessions\prod", @"HKCU\Software\Martin Prikryl\WinSCP 2\Sessions",
                 @"HKLM\SAM", @"HKEY_LOCAL_MACHINE\SECURITY\Policy", @"HKLM\SYSTEM\CurrentControlSet\Control\Lsa", @"HKEY_USERS\S-1-5-21-1-2-3-1001\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU",
+                // Every control set holds the same LSA secrets, and a hive form KillerMCP does not know is refused rather than trusted.
+                @"HKLM\SYSTEM\ControlSet002\Control\Lsa", @"HKEY_LOCAL_MACHINE\SYSTEM\ControlSet003\Control\Lsa\Data",
+                @"HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU", @"Registry::HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU",
+                @"Microsoft.PowerShell.Core\Registry::HKCU\Software\SimonTatham\PuTTY\Sessions",
             })
             {
                 var refused = await Call(shell, "killershell_read_registry_key", new { path = key });

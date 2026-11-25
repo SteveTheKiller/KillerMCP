@@ -351,7 +351,7 @@ public static class KillerShellAdapter
         return ProtectReadResult(RunJsonAsync(path, ["registry", key!, "--limit", limit.ToString(CultureInfo.InvariantCulture)], "values", JsonValueKind.Array, 524288, cancellationToken));
     }
 
-    private const string RegistryRefusal = "Agents cannot read registry keys that hold recent files and commands, saved remote sessions, or Windows account secrets.";
+    private const string RegistryRefusal = "Agents cannot read registry keys that hold recent files and commands, saved remote sessions, or Windows account secrets. A key path starts with a hive name such as HKCU or HKEY_LOCAL_MACHINE.";
 
     // Keys whose values are recent paths, saved remote sessions or machine secrets, under any value name.
     private static readonly string[] ProtectedUserKeys =
@@ -363,7 +363,13 @@ public static class KillerShellAdapter
         @"Software\Microsoft\Protected Storage System Provider", @"Software\Microsoft\Credentials",
     ];
 
-    private static readonly string[] ProtectedMachineKeys = [@"SAM", @"SECURITY", @"SYSTEM\CurrentControlSet\Control\Lsa", @"SYSTEM\ControlSet001\Control\Lsa"];
+    private static readonly string[] ProtectedMachineKeys = [@"SAM", @"SECURITY", @"SYSTEM\CurrentControlSet\Control\Lsa"];
+
+    // The hive names KillerShell opens. Any other form, such as HKCU: or Registry::, is refused rather than
+    // trusted, so a KillerShell that learns a new spelling can never walk around the protected keys.
+    private static readonly Regex ControlSetPattern = new(@"^SYSTEM\\ControlSet\d{3}(?=\\|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    private static readonly string[] KnownHives =["HKEY_CLASSES_ROOT", "HKCR", "HKEY_CURRENT_USER", "HKCU", "HKEY_LOCAL_MACHINE", "HKLM", "HKEY_USERS", "HKU", "HKEY_CURRENT_CONFIG", "HKCC"];
 
     internal static bool ProtectedRegistryKey(string key)
     {
@@ -372,6 +378,10 @@ public static class KillerShellAdapter
         var split = path.IndexOf('\\');
         var hive = (split < 0 ? path : path[..split]).ToUpperInvariant();
         var rest = split < 0 ? string.Empty : path[(split + 1)..];
+        if (!KnownHives.Contains(hive, StringComparer.Ordinal)) return true;
+        // Every numbered control set holds the same LSA secrets as CurrentControlSet.
+        if (hive is "HKEY_LOCAL_MACHINE" or "HKLM" && ControlSetPattern.Match(rest) is { Success: true } controlSet)
+            rest = @"SYSTEM\CurrentControlSet" + rest[controlSet.Length..];
         if (hive is "HKEY_USERS" or "HKU")
         {
             // HKEY_USERS\<SID>\... is the same tree as HKEY_CURRENT_USER for that account.
