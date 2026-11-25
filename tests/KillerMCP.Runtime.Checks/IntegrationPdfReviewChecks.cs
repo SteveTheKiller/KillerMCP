@@ -34,6 +34,7 @@ internal static class IntegrationPdfReviewChecks
         var root = Environment.GetEnvironmentVariable("KILLERMCP_PDF_CHECK_ROOT")
             ?? throw new InvalidOperationException("Set KILLERMCP_PDF_CHECK_ROOT to an owned scratch folder.");
         Directory.CreateDirectory(root);
+        using var allowed = TestOutputRoot.Allow(root);
         var output = Path.Combine(root, Guid.NewGuid().ToString("N") + ".pdf");
         var tool = IntegrationAdapter.Create(null, null, null, null, null, new IntegrationPdfOptions
         {
@@ -155,6 +156,7 @@ internal static class IntegrationPdfReviewChecks
         var root = Environment.GetEnvironmentVariable("KILLERMCP_PDF_CHECK_ROOT")
             ?? throw new InvalidOperationException("Set KILLERMCP_PDF_CHECK_ROOT to an owned scratch folder.");
         Directory.CreateDirectory(root);
+        using var allowed = TestOutputRoot.Allow(root);
         var output = Path.Combine(root, Guid.NewGuid().ToString("N") + ".pdf");
         var compatibility = Environment.GetEnvironmentVariable("__COMPAT_LAYER");
         try

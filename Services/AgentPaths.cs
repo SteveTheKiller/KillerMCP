@@ -366,6 +366,14 @@ public static class AgentPaths
             }
         }
         if ((InstructionRefusal(Path.GetFullPath(path)) ?? InstructionRefusal(target)) is { } instruction) return instruction;
+        try
+        {
+            if (!OutputRoots().Any(root => IsInside(target, Resolve(root)))) return OutsideMessage;
+        }
+        catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return "The output path could not be checked.";
+        }
         foreach (var folder in new[]
         {
             Environment.GetFolderPath(Environment.SpecialFolder.Startup),
@@ -385,6 +393,53 @@ public static class AgentPaths
             }
         }
         return null;
+    }
+
+    public const string OutsideMessage = "Agents save only into your Downloads, Documents, Desktop, Pictures, Videos, Music or Temp folders, or a folder listed in output-folders.json in the KillerMCP settings folder.";
+
+    /// <summary>The user's own list of extra folders agents may save into, as {"folders":["C:\\..."]}.</summary>
+    public static string OutputFoldersPath => Path.Combine(KillerBenchSettings.Folder, "output-folders.json");
+
+    // The running user's standard folders, looked up each time so a redirected folder is honored, and
+    // the folders the user listed. Nothing here is fixed to one PC or one person.
+    private static IEnumerable<string> OutputRoots()
+    {
+        string? downloads = null;
+        try { downloads = Features.Tools.DownloadFiles.DownloadsFolder; }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or COMException) { }
+        foreach (var folder in new[]
+        {
+            downloads,
+            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
+            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+            Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
+            Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
+            Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
+            Path.GetTempPath(),
+        })
+            if (!string.IsNullOrEmpty(folder)) yield return folder;
+        foreach (var folder in ListedOutputFolders()) yield return folder;
+    }
+
+    private static List<string> ListedOutputFolders()
+    {
+        var folders = new List<string>();
+        try
+        {
+            var file = new FileInfo(OutputFoldersPath);
+            if (!file.Exists || file.Length > 65_536) return folders;
+            using var document = JsonDocument.Parse(File.ReadAllText(file.FullName));
+            if (document.RootElement.ValueKind != JsonValueKind.Object || !document.RootElement.TryGetProperty("folders", out var list) || list.ValueKind != JsonValueKind.Array) return folders;
+            foreach (var item in list.EnumerateArray())
+                if (item.ValueKind == JsonValueKind.String && item.GetString()?.Trim() is { Length: > 0 } folder && Path.IsPathFullyQualified(folder))
+                    folders.Add(folder);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            // A list that cannot be read opens nothing.
+            folders.Clear();
+        }
+        return folders;
     }
 
     public const string InstructionMessage = "Agents cannot write into dot-folders, agent instruction files, PowerShell profile folders or build configuration files.";

@@ -40,6 +40,7 @@ internal static class RealAppCompatibilityChecks
         string oldRoot = Environment.GetEnvironmentVariable("KILLERMCP_REAL_SHOT_ROOT") ?? "";
         Environment.SetEnvironmentVariable("KILLERMCP_REAL_SHOT", executable);
         Environment.SetEnvironmentVariable("KILLERMCP_REAL_SHOT_ROOT", root);
+        using var allowed = TestOutputRoot.Allow(root);
         try
         {
             // The released app's existing self-test entry isolates settings and the album. Its real

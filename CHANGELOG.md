@@ -9,6 +9,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 ### Security
 
 - Agent writes refuse dot-folders such as `.claude` and `.git`, agent instruction files such as `CLAUDE.md` and `AGENTS.md`, PowerShell profile folders and build configuration files.
+- Agents save new files only into the user's Downloads, Documents, Desktop, Pictures, Videos, Music and Temp folders. More folders can be listed in `%LOCALAPPDATA%\KillerMCP\output-folders.json`.
 - Folder results such as extracted attachments are checked file by file before they appear. A link, a dot-name, an instruction file or a file Windows would run stops the whole result.
 
 ### Added
