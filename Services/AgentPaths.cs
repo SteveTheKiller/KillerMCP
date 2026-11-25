@@ -365,6 +365,7 @@ public static class AgentPaths
                 return "The output path could not be checked.";
             }
         }
+        if ((InstructionRefusal(Path.GetFullPath(path)) ?? InstructionRefusal(target)) is { } instruction) return instruction;
         foreach (var folder in new[]
         {
             Environment.GetFolderPath(Environment.SpecialFolder.Startup),
@@ -382,6 +383,58 @@ public static class AgentPaths
             {
                 return "The output path could not be checked.";
             }
+        }
+        return null;
+    }
+
+    public const string InstructionMessage = "Agents cannot write into dot-folders, agent instruction files, PowerShell profile folders or build configuration files.";
+
+    // Files other programs read as instructions, settings or build input wherever they sit. A file
+    // with one of these names written by an agent would steer the next agent, build or shell.
+    private static readonly HashSet<string> InstructionNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "AGENT.md", "GEMINI.md", "copilot-instructions.md",
+        "Directory.Build.props", "Directory.Build.targets", "Directory.Build.rsp", "Directory.Packages.props", "NuGet.Config",
+        "desktop.ini", "autorun.inf",
+    };
+
+    /// <summary>Returns the reason a write destination is an instruction, settings or profile location,
+    /// or null. Dot-named parts below the user profile are refused, since agents, editors, git and
+    /// shells all keep their settings in them.</summary>
+    internal static string? InstructionRefusal(string full)
+    {
+        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        if (!string.IsNullOrEmpty(documents)
+            && (IsInside(full, Path.Combine(documents, "WindowsPowerShell")) || IsInside(full, Path.Combine(documents, "PowerShell"))))
+            return InstructionMessage;
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd(Path.DirectorySeparatorChar);
+        // The profile's own path is the user's, not the agent's, so only the parts below it are checked.
+        var below = !string.IsNullOrEmpty(home) && IsInside(full, home) ? full[home.Length..] : full[(Path.GetPathRoot(full)?.Length ?? 0)..];
+        foreach (var part in below.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+            if (part.StartsWith('.') || InstructionNames.Contains(part)) return InstructionMessage;
+        return null;
+    }
+
+    // Extensions Windows runs, or opens with a network fetch, from a double-click or a folder view.
+    private static readonly HashSet<string> RunnableExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".exe", ".com", ".scr", ".pif", ".bat", ".cmd", ".ps1", ".psm1", ".psd1", ".ps1xml", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh",
+        ".hta", ".msi", ".msp", ".msix", ".appx", ".dll", ".cpl", ".reg", ".inf", ".jar", ".lnk", ".url", ".scf", ".library-ms",
+        ".searchconnector-ms", ".appref-ms", ".settingcontent-ms", ".application", ".msc", ".chm", ".gadget",
+    };
+
+    public const string StagedEntryMessage = "The result holds a file agents cannot save: ";
+
+    /// <summary>Returns the reason a staged folder may not be published, or null. Every entry is
+    /// checked: links, dot-names, instruction and build files, and files Windows would run.</summary>
+    internal static string? StagedFolderRefusal(string staged)
+    {
+        foreach (var entry in new DirectoryInfo(staged).EnumerateFileSystemInfos("*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0, IgnoreInaccessible = false }))
+        {
+            var name = entry.Name;
+            if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint) || name.StartsWith('.') || InstructionNames.Contains(name)
+                || entry is FileInfo && RunnableExtensions.Contains(Path.GetExtension(name)))
+                return StagedEntryMessage + Path.GetRelativePath(staged, entry.FullName) + ".";
         }
         return null;
     }

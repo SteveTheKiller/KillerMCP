@@ -37,6 +37,7 @@ if (args.SequenceEqual(["--review-positional-input"]))
 if (args.SequenceEqual(["--review-integration-pdf"])) { await IntegrationPdfReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-integration-pdf-real"])) { await IntegrationPdfReviewChecks.RunRealAsync(); return; }
 if (args.SequenceEqual(["--review-download-paths"])) { DownloadWriteReviewChecks.Run(); PathPolicyReviewChecks.Run(); ProtectedReadReviewChecks.Run(); return; }
+if (args.SequenceEqual(["--review-agent-writes"])) { AgentWriteBoundaryChecks.Run(); return; }
 if (args.SequenceEqual(["--review-data-moves"])) { DataMoveLimitReviewChecks.Run(); await PdfDataMoveReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-repair-trust"])) { RepairTrustReviewChecks.Run(); await ElevatedOutputReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-elevated-request"])) { await ElevatedRequestReviewChecks.RunAsync(); return; }

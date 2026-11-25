@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ## [Unreleased]
 
+### Security
+
+- Agent writes refuse dot-folders such as `.claude` and `.git`, agent instruction files such as `CLAUDE.md` and `AGENTS.md`, PowerShell profile folders and build configuration files.
+- Folder results such as extracted attachments are checked file by file before they appear. A link, a dot-name, an instruction file or a file Windows would run stops the whole result.
+
 ### Added
 
 - Lookup tools answer in Swedish (`sv`) and Korean (`ko`), from the updated KillerTools reference catalogs.

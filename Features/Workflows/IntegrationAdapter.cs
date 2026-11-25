@@ -446,6 +446,8 @@ public static partial class IntegrationAdapter
     internal static void PublishFolder(string staged, string output)
     {
         RecheckDestination(output);
+        // Every name inside came from the document, so each entry is checked before the folder appears.
+        if (AgentPaths.StagedFolderRefusal(staged) is { } refusal) throw new UnauthorizedAccessException(refusal);
         Directory.Move(staged, output);
     }
 
