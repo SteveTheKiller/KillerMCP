@@ -1,4 +1,5 @@
 using KillerMCP;
+using KillerMCP.Models;
 
 // Agent writes must never land where another program reads instructions, settings or code:
 // dot-folders, agent instruction files, PowerShell profiles and build configuration.
@@ -33,10 +34,55 @@ internal static class AgentWriteBoundaryChecks
             if (AgentPaths.WriteRefusal(path) is null) failures.Add("Write accepted an instruction or config destination: " + path);
         foreach (var path in new[] { Path.Combine(temp, "report.pdf"), Path.Combine(temp, "notes", "claude-notes.md"), Path.Combine(temp, "v1.2", "out.pdf") })
             if (AgentPaths.WriteRefusal(path) is { } refusal) failures.Add("Write refused an ordinary destination " + path + ": " + refusal);
-        try { StagedFolders(temp, failures); Allowlist(temp, failures); }
+        try { StagedFolders(temp, failures); Allowlist(temp, failures); ToolCalls(failures); }
         finally { if (Directory.Exists(temp)) Directory.Delete(temp, true); }
         if (failures.Count > 0) throw new Exception(string.Join(Environment.NewLine, failures));
         Console.WriteLine("PASS: agent writes refuse dot-folders, instruction files, PowerShell profiles, build configuration and unsafe entries in published folders.");
+    }
+
+    // Every tool that creates a file or folder an agent names, by the argument it names it with. The
+    // call goes through the host's tools/call path, the way a client sends it, and must be refused
+    // before the app runs.
+    private static readonly (string Tool, string Argument)[] Writers =
+    [
+        ("killer_create_pdf", "output"), ("killernotes_export_pdf", "output"), ("killernotes_export_notes_pdf", "output"),
+        ("killerscan_export_report_pdf", "output"), ("killerscan_export_report_html", "output"), ("killendar_export_agenda_pdf", "output"),
+        ("killershell_export_directory_pdf", "output"), ("killernotes_export", "output"),
+        ("killershot_capture_monitor", "output"), ("killershot_capture_all", "output"), ("killershot_capture_window", "output"),
+        ("killershot_capture_region", "output"), ("killershot_record", "output"), ("killershot_export_capture", "output"), ("killershot_edit_image", "output"),
+        ("killerpdf_merge", "output"), ("killerpdf_scan_to_text", "output"), ("killerpdf_scan_to_text", "reviewFolder"),
+        ("killerpdf_split", "outputFolder"), ("killerpdf_extract_attachments", "outputFolder"), ("killerpdf_render_pages", "outputFolder"),
+        ("killerpdf_bates", "outputFolder"), ("killerpdf_data_merge", "outputFolder"),
+    ];
+
+    private static void ToolCalls(List<string> failures)
+    {
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var reached = new List<string>();
+        var open = new System.Text.Json.Nodes.JsonObject { ["type"] = "object" };
+        KillerMCP.Services.Mcp.ToolRegistry.SetAdapters(Writers.Select(item => item.Tool).Distinct().Select(name =>
+            new AppAdapter(new RuntimeTool(name, "Write boundary fixture", open.DeepClone().AsObject()), (_, _) => { reached.Add(name); return Task.FromResult(new AppCallResult("{}", false)); })));
+        try
+        {
+            var destinations = new[] { Path.Combine(home, ".claude", "agents", "x.pdf"), Path.Combine(home, ".claude"), Path.Combine(home, "killermcp-unlisted", "x.pdf") };
+            foreach (var (tool, argument) in Writers)
+            foreach (var destination in destinations)
+                Expect(tool, new Dictionary<string, object> { [argument] = destination }, failures);
+            foreach (var tool in new[] { "write_text_file_local", "decode_file_base64_local" })
+                Expect(tool, new Dictionary<string, object> { ["path"] = Path.Combine(home, ".claude", "CLAUDE.md"), [tool == "write_text_file_local" ? "text" : "base64"] = tool == "write_text_file_local" ? "x" : "eA==" }, failures);
+            if (reached.Count > 0) failures.Add("A refused write reached the app: " + string.Join(", ", reached.Distinct()));
+        }
+        finally { KillerMCP.Services.Mcp.ToolRegistry.SetAdapters([]); }
+    }
+
+    private static void Expect(string tool, Dictionary<string, object> arguments, List<string> failures)
+    {
+        var call = System.Text.Json.JsonSerializer.SerializeToElement(new { name = tool, arguments });
+        var result = System.Text.Json.JsonSerializer.SerializeToElement(KillerMCP.Services.Mcp.ToolRegistry.Call(call, new System.Text.Json.JsonSerializerOptions()));
+        var text = result.GetProperty("content")[0].GetProperty("text").GetString();
+        if (!result.TryGetProperty("isError", out var error) || !error.GetBoolean()
+            || text is not (AgentPaths.InstructionMessage or AgentPaths.OutsideMessage))
+            failures.Add(tool + " did not refuse " + string.Join(", ", arguments.Values) + ": " + text);
     }
 
     // Agents write only into the user's own standard folders and folders the user lists.
