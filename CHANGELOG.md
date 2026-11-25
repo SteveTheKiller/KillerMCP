@@ -16,6 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - `killerpdf_sign` asks you to approve each signature in a KillerMCP window first. The window names the source, the signed copy, the certificate and the timestamp server, and never the certificate password.
 - Signing timestamps come only from DigiCert, GlobalSign, SSL.com or FreeTSA, so an agent cannot send the request to a server it chose.
 - Registry reads protect the LSA key in every control set, and refuse key paths that do not start with a plain hive name such as `HKCU`.
+- The browser companion link carries its token after `#`, so the browser never sends it in a request, and the page sends it in a header. The page clears it from the address bar on load.
 - KillerShot capture and recording tools are marked as taking in outside content, so clients treat what they return like a web page.
 
 ### Added

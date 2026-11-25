@@ -41,6 +41,7 @@ if (args.SequenceEqual(["--review-agent-writes"])) { AgentWriteBoundaryChecks.Ru
 if (args.SequenceEqual(["--review-dns-caps"])) { await DnsCapReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-sign-confirm"])) { await SignConfirmReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-annotations"])) { AnnotationReviewChecks.Run(); return; }
+if (args.SequenceEqual(["--review-companion-token"])) { await CompanionTokenReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-data-moves"])) { DataMoveLimitReviewChecks.Run(); await PdfDataMoveReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-repair-trust"])) { RepairTrustReviewChecks.Run(); await ElevatedOutputReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-elevated-request"])) { await ElevatedRequestReviewChecks.RunAsync(); return; }

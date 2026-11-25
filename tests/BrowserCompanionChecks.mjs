@@ -31,9 +31,13 @@ class Recorder {
     this.onstop();
   }
 }
+let addressBar;
+const requests = [];
 runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1], {
   URL,
-  location: { href: 'http://127.0.0.1/?token=test' },
+  URLSearchParams,
+  location: { href: 'http://127.0.0.1/#token=test' },
+  history: { replaceState: (_, __, url) => { addressBar = url; } },
   document: { querySelector: element, createElement: () => element('canvas') },
   navigator: { mediaDevices: { getUserMedia: async () => ({ getTracks: () => [{ stop() { stopped++; } }] }) } },
   screen: {},
@@ -43,9 +47,17 @@ runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1], {
   window: { MediaRecorder: Recorder },
   MediaRecorder: Recorder,
   addEventListener() {},
-  fetch: async (_, request) => ({ ok: !(failCameraUpload && JSON.parse(request.body).type === 'camera') }),
+  fetch: async (url, request) => { requests.push({ url, request }); return { ok: !(failCameraUpload && JSON.parse(request.body).type === 'camera') }; },
 });
 const settled = () => new Promise(resolve => setImmediate(resolve));
+// The token comes from the fragment, leaves the address bar, and travels only in a header.
+await settled();
+assert.equal(addressBar, '/');
+assert.ok(requests.length > 0);
+for (const { url, request } of requests) {
+  assert.equal(url, '/state');
+  assert.equal(request.headers['X-KillerMCP-Token'], 'test');
+}
 element('#enableCamera').onclick();
 await settled();
 assert.equal(element('#enableCamera').disabled, true);
@@ -63,4 +75,4 @@ assert.match(element('#cameraStatus').textContent, /size limit/);
 element('#disableCamera').onclick();
 assert.equal(stopped, 1);
 assert.equal(element('#enableCamera').disabled, false);
-console.log('PASS capture disclosure, photo transfer errors, recording limit and camera shutdown.');
+console.log('PASS capture disclosure, token header, photo transfer errors, recording limit and camera shutdown.');
