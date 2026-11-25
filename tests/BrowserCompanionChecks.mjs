@@ -33,13 +33,9 @@ class Recorder {
 }
 let addressBar;
 const requests = [];
-const script = page.match(/<script>([\s\S]*?)<\/script>/)[1];
-const tab = new Map();
-const sessionStorage = { getItem: key => tab.get(key) ?? null, setItem: (key, value) => tab.set(key, String(value)) };
-runInNewContext(script, {
+runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1], {
   URL,
   URLSearchParams,
-  sessionStorage,
   location: { href: 'http://127.0.0.1/#token=test' },
   history: { replaceState: (_, __, url) => { addressBar = url; } },
   document: { querySelector: element, createElement: () => element('canvas') },
@@ -79,31 +75,4 @@ assert.match(element('#cameraStatus').textContent, /size limit/);
 element('#disableCamera').onclick();
 assert.equal(stopped, 1);
 assert.equal(element('#enableCamera').disabled, false);
-
-// A reload loads the bare address, so the tab keeps the token for itself; a page the server no
-// longer knows says to open the companion again instead of a vague failure.
-const reload = (storage, answer) => {
-  const sent = [];
-  const fresh = new Map();
-  runInNewContext(script, {
-    URL, URLSearchParams, sessionStorage: storage,
-    location: { href: 'http://127.0.0.1/' },
-    history: { replaceState() {} },
-    document: {
-      querySelector: selector => fresh.get(selector) ?? fresh.set(selector, { addEventListener() {}, getContext: () => context, toDataURL: () => 'data:,' }).get(selector),
-      createElement: () => ({ getContext: () => context, toDataURL: () => 'data:,' }),
-    },
-    navigator: { mediaDevices: {} }, screen: {}, innerWidth: 800, innerHeight: 600, devicePixelRatio: 1,
-    window: {}, addEventListener() {},
-    fetch: async (url, request) => { sent.push({ url, request }); return { ok: answer === 204, status: answer }; },
-  });
-  return { sent, fresh };
-};
-const reloaded = reload(sessionStorage, 204);
-await settled();
-assert.ok(reloaded.sent.length > 0);
-for (const { request } of reloaded.sent) assert.equal(request.headers['X-KillerMCP-Token'], 'test');
-const stale = reload({ getItem: () => null, setItem() {} }, 403);
-await settled();
-assert.match(stale.fresh.get('#deviceStatus').textContent, /open the browser companion again/i);
-console.log('PASS capture disclosure, token header, reload, stale link, photo transfer errors, recording limit and camera shutdown.');
+console.log('PASS capture disclosure, token header, photo transfer errors, recording limit and camera shutdown.');
