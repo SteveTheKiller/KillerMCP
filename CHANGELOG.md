@@ -15,6 +15,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - DNS lookups refuse names longer than host names need and are limited to 30 a minute, so an agent cannot spell much of a secret into lookups.
 - `killerpdf_sign` asks you to approve each signature in a KillerMCP window first. The window names the source, the signed copy, the certificate and the timestamp server, and never the certificate password.
 
+### Fixed
+
+- Store preflight checks the listing updater before publication, and Store updates use the installer with its runtime bundled.
+
 ### Added
 
 - Lookup tools answer in Swedish (`sv`) and Korean (`ko`), from the updated KillerTools reference catalogs.

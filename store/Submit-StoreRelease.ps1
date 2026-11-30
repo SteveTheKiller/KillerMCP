@@ -40,6 +40,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $api = "https://api.store.microsoft.com/submission/v1/product/$ProductId"
 
+# Verify the reviewed listing updater before authentication, build preflight or publication.
+$listingScript = Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'KillerHarness\scripts\StoreUpdate.ps1'
+if (-not (Test-Path -LiteralPath $listingScript)) { throw "Store listing updater is missing: $listingScript" }
+$listingPin = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'StoreUpdate.sha256') -Raw).Trim()
+$listingHash = (Get-FileHash -LiteralPath $listingScript -Algorithm SHA256).Hash
+if ($listingHash -ne $listingPin) { throw "The Store listing updater changed since it was pinned ($listingHash). Review $listingScript, then put its hash in store\StoreUpdate.sha256." }
+
 # The client secret lives in Windows Credential Manager as KillerTools.StoreClientSecret, never in the
 # environment that every process, agent clients included, inherits.
 function Read-StoreSecret {
@@ -157,13 +164,6 @@ Write-Host "  Package $($package.packageId): $($package.packageUrl)"
 if ($PreflightOnly) { Write-Host "  Store preflight OK."; return }
 
 # Sync translated listings before submitting the installer, including newly added languages.
-$listingScript = Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'KillerHarness\scripts\StoreUpdate.ps1'
-if (-not (Test-Path -LiteralPath $listingScript)) { throw "Store listing updater is missing: $listingScript" }
-# The updater lives outside this repo and runs with the Store credentials, so it runs only while it is the
-# reviewed version pinned in StoreUpdate.sha256. A deliberate harness change updates the pin.
-$listingPin = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'StoreUpdate.sha256') -Raw).Trim()
-$listingHash = (Get-FileHash -LiteralPath $listingScript -Algorithm SHA256).Hash
-if ($listingHash -ne $listingPin) { throw "The Store listing updater changed since it was pinned ($listingHash). Review $listingScript, then put its hash in store\StoreUpdate.sha256." }
 $listingArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $listingScript,
     '-App', 'KillerMCP', '-ListingsOnly', '-StoreProductId', $ProductId, '-StoreDirectory', $PSScriptRoot)
 if (-not $DryRun) { $listingArgs += '-DraftOnly' }
