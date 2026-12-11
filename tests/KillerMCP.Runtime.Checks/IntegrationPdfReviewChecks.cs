@@ -10,9 +10,15 @@ internal static class IntegrationPdfReviewChecks
         {
             using var browserLock = new FileStream(Path.Combine(Path.GetDirectoryName(args[1])!, "browser.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
             Thread.Sleep(2400);
-            File.WriteAllText(args[1], "%PDF-1.7\npartial");
-            Thread.Sleep(900);
-            File.AppendAllText(args[1], "\ncompleted\n%%EOF\n");
+            // Like a real browser, the writer holds the PDF open while it writes. Reopening it between the
+            // two writes would race the adapter's exclusive check and kill the writer with a sharing violation.
+            using (var pdf = new FileStream(args[1], FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                pdf.Write("%PDF-1.7\npartial"u8);
+                pdf.Flush();
+                Thread.Sleep(900);
+                pdf.Write("\ncompleted\n%%EOF\n"u8);
+            }
             Thread.Sleep(1500);
             return true;
         }
