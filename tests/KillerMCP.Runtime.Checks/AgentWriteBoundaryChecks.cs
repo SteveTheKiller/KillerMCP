@@ -26,6 +26,9 @@ internal static class AgentWriteBoundaryChecks
             Path.Combine(temp, "repo", "Directory.Build.targets"),
             Path.Combine(temp, "repo", "Directory.Build.rsp"),
             Path.Combine(temp, "repo", "NuGet.Config"),
+            Path.Combine(temp, "repo", "global.json"),
+            Path.Combine(temp, "repo", "Directory.Solution.props"),
+            Path.Combine(temp, "repo", "Directory.Solution.targets"),
             Path.Combine(temp, "repo", "desktop.ini"),
             Path.Combine(temp, "repo", "autorun.inf"),
             Path.Combine(documents, "WindowsPowerShell", "profile.pdf"),
@@ -123,7 +126,9 @@ internal static class AgentWriteBoundaryChecks
     private static void StagedFolders(string temp, List<string> failures)
     {
         var index = 0;
-        foreach (var entry in new[] { ".claude/settings.json", "sub/.git/config", "CLAUDE.md", "docs/AGENTS.md", "Directory.Build.targets", "run.ps1", "start.LNK", "share.url", "icon.scf", "tool.exe", "macro.vbs", "setup.bat", "desktop.ini" })
+        foreach (var entry in new[] { ".claude/settings.json", "sub/.git/config", "CLAUDE.md", "docs/AGENTS.md", "Directory.Build.targets", "run.ps1", "start.LNK", "share.url", "icon.scf", "tool.exe", "macro.vbs", "setup.bat", "desktop.ini",
+            "global.json", "Directory.Solution.props", "console.psc1", "scriptlet.sct", "component.wsc", "script.ws", "addin.xll", "fix.diagcab",
+            "remote.rdp", "pinned.website", "letter.docm", "budget.xlsm", "deck.pptm" })
         {
             var staged = Path.Combine(temp, "staged" + index);
             var output = Path.Combine(temp, "out" + index++);

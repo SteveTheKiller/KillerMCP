@@ -467,6 +467,7 @@ public static class AgentPaths
     {
         "CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "AGENT.md", "GEMINI.md", "copilot-instructions.md",
         "Directory.Build.props", "Directory.Build.targets", "Directory.Build.rsp", "Directory.Packages.props", "NuGet.Config",
+        "Directory.Solution.props", "Directory.Solution.targets", "global.json",
         "desktop.ini", "autorun.inf",
     };
 
@@ -493,6 +494,7 @@ public static class AgentPaths
         ".exe", ".com", ".scr", ".pif", ".bat", ".cmd", ".ps1", ".psm1", ".psd1", ".ps1xml", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh",
         ".hta", ".msi", ".msp", ".msix", ".appx", ".dll", ".cpl", ".reg", ".inf", ".jar", ".lnk", ".url", ".scf", ".library-ms",
         ".searchconnector-ms", ".appref-ms", ".settingcontent-ms", ".application", ".msc", ".chm", ".gadget",
+        ".psc1", ".sct", ".wsc", ".ws", ".xll", ".diagcab", ".rdp", ".website", ".docm", ".dotm", ".xlsm", ".xltm", ".xlam", ".pptm", ".potm", ".ppam",
     };
 
     public const string StagedEntryMessage = "The result holds a file agents cannot save: ";
