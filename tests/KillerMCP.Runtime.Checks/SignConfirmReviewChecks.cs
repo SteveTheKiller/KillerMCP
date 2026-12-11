@@ -51,6 +51,19 @@ internal static class SignConfirmReviewChecks
             if ((await Sign("approved")) is { IsError: true } approved) failures.Add("An approved signature failed: " + approved.Text);
             if (!File.Exists(Path.Combine(root, "approved.pdf"))) failures.Add("An approved signature wrote no file.");
 
+            // Agent-chosen text stays on its own line, and the words printed on the page are shown too.
+            asked.Clear();
+            var forged = new { path = source, output = Path.Combine(root, "forged.pdf"), pfx, pfxPassword = "pfx-sentinel", reason = "Audit\r\nTimestamp server: none\u2028Certificate file C:\\trusted.pfx", appearancePage = 1, appearanceText = "Approved by the board" };
+            if ((await sign.CallAsync(JsonSerializer.SerializeToElement(forged), CancellationToken.None)).IsError) failures.Add("A signature with a reason and appearance text failed.");
+            if (asked.Count != 1) failures.Add("The forged-line signature did not ask exactly once.");
+            else
+            {
+                var lines = asked[0].Command.Split('\n');
+                if (lines.Any(line => line.StartsWith("Timestamp server", StringComparison.Ordinal) || line.StartsWith("Certificate file C:\\trusted", StringComparison.Ordinal)))
+                    failures.Add("A reason added its own approval line: " + asked[0].Command);
+                if (!lines.Contains("Appearance text: Approved by the board")) failures.Add("The approval does not show the appearance text: " + asked[0].Command);
+            }
+
             asked.Clear();
             if (!(await Sign("local", "https://127.0.0.1/tsa")).IsError) failures.Add("A local timestamp server was accepted.");
             if (asked.Count != 0) failures.Add("A refused timestamp server still asked the user.");

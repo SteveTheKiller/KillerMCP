@@ -267,19 +267,28 @@ public static partial class KillerPdfAdapter
         var source = String(input, "path");
         var output = String(input, "output");
         var certificate = input.TryGetProperty("pfx", out var pfx) && pfx.ValueKind == JsonValueKind.String
-            ? "Certificate file " + pfx.GetString()
-            : input.TryGetProperty("certificate", out var stored) && stored.ValueKind == JsonValueKind.String ? "Windows certificate " + stored.GetString() : "No certificate named";
+            ? "Certificate file " + OneLine(pfx.GetString()!)
+            : input.TryGetProperty("certificate", out var stored) && stored.ValueKind == JsonValueKind.String ? "Windows certificate " + OneLine(stored.GetString()!) : "No certificate named";
         var timestamped = input.TryGetProperty("timestamp", out var flag) && flag.ValueKind == JsonValueKind.True || input.TryGetProperty("timestampServer", out _);
-        var server = input.TryGetProperty("timestampServer", out var named) && named.ValueKind == JsonValueKind.String ? named.GetString()! : "KillerPDF's default";
-        var details = new List<string> { "Source: " + source, "Signed copy: " + output, certificate };
+        var server = input.TryGetProperty("timestampServer", out var named) && named.ValueKind == JsonValueKind.String ? OneLine(named.GetString()!) : "KillerPDF's default";
+        var details = new List<string> { "Source: " + OneLine(source), "Signed copy: " + OneLine(output), certificate };
         if (timestamped) details.Add("Timestamp server: " + server);
-        foreach (var (property, label) in new[] { ("reason", "Reason"), ("location", "Location"), ("contact", "Contact") })
-            if (input.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String) details.Add(label + ": " + value.GetString());
-        if (input.TryGetProperty("appearancePage", out var page)) details.Add("Visible signature on page " + page.GetRawText());
+        foreach (var (property, label) in new[] { ("reason", "Reason"), ("location", "Location"), ("contact", "Contact"), ("appearanceText", "Appearance text") })
+            if (input.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String) details.Add(label + ": " + OneLine(value.GetString()!));
+        if (input.TryGetProperty("appearancePage", out var page)) details.Add("Visible signature on page " + OneLine(page.GetRawText()));
         return new KillerBenchConfirmation("killerpdf_sign", "Sign " + Path.GetFileName(source), "Signature",
             "An agent asked KillerPDF to sign this PDF with your certificate, which puts your name on it. KillerPDF writes a signed copy and leaves the source unchanged."
                 + (timestamped ? " The signature hash goes to the timestamp server." : string.Empty),
             output, string.Join("\n", details));
+    }
+
+    // An agent's text gets exactly one approval line: line breaks, Unicode line separators and other control
+    // characters become spaces, so a value can never add a line of its own to what the user approves.
+    private static string OneLine(string value)
+    {
+        var flat = new string(value.Select(c => char.IsControl(c) || char.GetUnicodeCategory(c) is System.Globalization.UnicodeCategory.LineSeparator
+            or System.Globalization.UnicodeCategory.ParagraphSeparator ? ' ' : c).ToArray()).Trim();
+        return flat.Length <= 300 ? flat : flat[..300] + "...";
     }
 
     private static List<string> SignArguments(JsonElement input, string output)

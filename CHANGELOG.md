@@ -13,7 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - Folder results such as extracted attachments are checked file by file before they appear. A link, a dot-name, an instruction file or a file Windows would run stops the whole result.
 - File reads refuse PowerShell history, Thunderbird, FileZilla, WinSCP and rclone profiles, Cargo, Gradle and Maven credentials, repository `.git\config` files and the KillerNotes and Killendar data folders.
 - DNS lookups refuse names longer than host names need and are limited to 30 a minute, so an agent cannot spell much of a secret into lookups.
-- `killerpdf_sign` asks you to approve each signature in a KillerMCP window first. The window names the source, the signed copy, the certificate and the timestamp server, and never the certificate password.
+- `killerpdf_sign` asks you to approve each signature in a KillerMCP window first. The window names the source, the signed copy, the certificate, the timestamp server and any text printed on the page, keeps each value the agent chose on its own line, and never shows the certificate password.
 - `build_powershell_command` doubles the Unicode single quotes PowerShell also accepts, so a value can no longer break out of its quotes.
 - `markdown_to_html` escapes raw HTML and keeps links and images only for http, https and mailto addresses.
 - `json_to_csv` quotes fields per RFC 4180 and prefixes cells that look like formulas with an apostrophe.
