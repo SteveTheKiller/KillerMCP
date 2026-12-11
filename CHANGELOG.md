@@ -19,6 +19,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 - Store preflight checks the listing updater before publication, and Store updates use the installer with its runtime bundled.
 
+### Changed
+
+- Updated the .NET build tools to 10.0.16.
+
 ### Added
 
 - Lookup tools answer in Swedish (`sv`) and Korean (`ko`), from the updated KillerTools reference catalogs.
