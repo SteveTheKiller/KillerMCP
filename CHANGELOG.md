@@ -14,6 +14,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - File reads refuse PowerShell history, Thunderbird, FileZilla, WinSCP and rclone profiles, Cargo, Gradle and Maven credentials, repository `.git\config` files and the KillerNotes and Killendar data folders.
 - DNS lookups refuse names longer than host names need and are limited to 30 a minute, so an agent cannot spell much of a secret into lookups.
 - `killerpdf_sign` asks you to approve each signature in a KillerMCP window first. The window names the source, the signed copy, the certificate and the timestamp server, and never the certificate password.
+- `build_powershell_command` doubles the Unicode single quotes PowerShell also accepts, so a value can no longer break out of its quotes.
+- `markdown_to_html` escapes raw HTML and keeps links and images only for http, https and mailto addresses.
+- `json_to_csv` quotes fields per RFC 4180 and prefixes cells that look like formulas with an apostrophe.
 
 ### Fixed
 
@@ -22,10 +25,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 ### Changed
 
 - Updated the .NET build tools to 10.0.16.
+- Updated the KillerTools engine, with System.Security.Cryptography.Pkcs 10.0.16, libphonenumber-csharp 9.0.45, Markdig 1.4.2, QRCoder 1.8.1, Tomlyn 2.10.2 and YamlDotNet 18.1.1.
 
 ### Added
 
-- Lookup tools answer in Swedish (`sv`) and Korean (`ko`), from the updated KillerTools reference catalogs.
+- Lookup tools answer in Swedish (`sv`), Korean (`ko`), Arabic (`ar`), Hebrew (`he`), Persian (`fa`), Urdu (`ur`), Hindi (`hi`) and Indonesian (`id`), from the updated KillerTools reference catalogs.
+- `lookup_cve` knows Java4Shell, HTTP2Shell, NemesIIS, IIS2Bleed, Ruby2Shell, NGINX2Root and NFS2ROOT. The error, event, port, Exchange NDR, HTTP status and Microsoft 365 license lookups gained Windows Update, Intune enrollment, Schannel, Netlogon, High Volume Email, AWS load balancer and unbundled Teams entries.
 - Port lookups describe the newer firewall ports in every supported language. A few Group Policy, Exchange, Microsoft 365, error and event labels no longer fall back to English.
 
 ## [0.9.7] - 2026-11-21

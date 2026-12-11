@@ -37,6 +37,20 @@ internal static class ReleaseGapReviewChecks
 
     public static async Task RunAsync()
     {
+        // Every reference catalog the engine ships must be offered by every lookup tool.
+        var expected = new[] { "en" }.Concat(KillerTools.Engine.Reference.ReferenceTranslations.SupportedLocales).OrderBy(code => code, StringComparer.Ordinal).ToArray();
+        var lookups = KillerMCP.Features.Tools.BuiltInTools.Definitions.Select(definition => JsonSerializer.SerializeToElement(definition))
+            .Where(definition => definition.GetProperty("inputSchema").GetProperty("properties").TryGetProperty("locale", out _)).ToArray();
+        if (lookups.Length == 0) throw new Exception("No lookup tool offers a locale.");
+        foreach (var lookup in lookups)
+        {
+            var offered = lookup.GetProperty("inputSchema").GetProperty("properties").GetProperty("locale").GetProperty("enum")
+                .EnumerateArray().Select(code => code.GetString()!).OrderBy(code => code, StringComparer.Ordinal).ToArray();
+            if (!offered.SequenceEqual(expected))
+                throw new Exception($"{lookup.GetProperty("name").GetString()} offers [{string.Join(", ", offered)}], expected [{string.Join(", ", expected)}].");
+        }
+        Console.WriteLine($"PASS {lookups.Length} lookup tools offer all {expected.Length} reference locales (1 selected regression)");
+
         string root = Path.Combine(Path.GetTempPath(), "killermcp-release-gaps-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         using var settings = KillerBenchSettings.UseTestFolders(Path.Combine(root, "mcp"), Path.Combine(root, "bench"));
