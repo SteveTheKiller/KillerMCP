@@ -39,13 +39,13 @@ Opening a file on a network server sends your Windows sign-in to that server. Fi
 
 ### Tool call history
 
-On Windows, KillerMCP writes a local JSON Lines log at `%LOCALAPPDATA%\KillerMCP\tool-calls.jsonl`. Each entry records the UTC time, tool name, whether the call started, completed, or returned an error, and how long a finished call took. Arguments and results are not logged, so passwords, note content, and other tool data are not copied into this file. A call interrupted by a crash may have only a `started` entry. The file is stored under the current user's profile. KillerMCP does not upload it. When the log reaches 5 MB, it is renamed to `tool-calls.1.jsonl`, replacing any earlier copy, and a new log begins.
+KillerMCP writes a local JSON Lines log at `%LOCALAPPDATA%\KillerMCP\tool-calls.jsonl`, or normally `~/.local/share/KillerMCP/tool-calls.jsonl` on Linux. Each entry records the UTC time, tool name, whether the call started, completed, or returned an error, and how long a finished call took. Arguments and results are not logged, so passwords, note content, and other tool data are not copied into this file. A call interrupted by a crash may have only a `started` entry. The file is stored under the current user's profile. KillerMCP does not upload it. When the log reaches 5 MB, it is renamed to `tool-calls.1.jsonl`, replacing any earlier copy, and a new log begins.
 
 ### Linux
 
-The MCP host also runs on Linux when built from source. There is no Linux package yet. The KillerTools utilities work there, and a Killer app with a Linux command line is used when its `_CLI` variable names it. KillerMCP's settings, server list and tool call log are in `~/.local/share/KillerMCP`.
+The MCP host also runs on Linux when built from source. There is no Linux package yet. The KillerTools utilities work there, and a Killer app with a Linux command line is used when its `_CLI` variable names it. KillerMCP's settings, server list and tool call log are normally in `~/.local/share/KillerMCP`. [Architecture](ARCHITECTURE.md#build-and-verification) has the build command.
 
-The file rules are the same, with the Linux locations added: keyrings, password stores, browser profiles, Snap and Flatpak app data, and shell and database history are never read. Paths under `/proc`, `/sys`, `/dev` and `/run` are refused, except for drives mounted in `/run/media`. A folder mounted from a server follows the same server rules as a Windows share.
+The file rules are the same, with the Linux locations added: keyrings, password stores, browser profiles, Snap and Flatpak app data, and shell and database history are never read. Paths under `/proc`, `/sys`, `/dev` and `/run` are refused, except for drives mounted in `/run/media`. A folder mounted from a server follows the same server rules as a Windows share, so a home folder mounted by server name needs that server in `network-servers.json`. A folder search is refused when a refused location is mounted inside it.
 
 Tools that create a PDF from HTML need Microsoft Edge and are not listed on Linux. PDF signing and KillerBench repairs need the Windows approval window, so they are refused there.
 

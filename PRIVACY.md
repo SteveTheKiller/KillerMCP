@@ -25,7 +25,7 @@ Each of these services receives your IP address with the request, as any web req
 
 ## Data stored on your computer
 
-KillerMCP writes a tool call log to `%LOCALAPPDATA%\KillerMCP\tool-calls.jsonl`. Each entry records the time, the tool name, whether the call finished or failed, and how long it took. Arguments and results are never logged, and the log is never uploaded. The installed Killer apps keep their own data, such as notes and calendar entries, on your computer.
+KillerMCP writes a tool call log to `%LOCALAPPDATA%\KillerMCP\tool-calls.jsonl`, or normally `~/.local/share/KillerMCP/tool-calls.jsonl` on Linux. Each entry records the time, the tool name, whether the call finished or failed, and how long it took. Arguments and results are never logged, and the log is never uploaded. The installed Killer apps keep their own data, such as notes and calendar entries, on your computer.
 
 ## Contact
 
