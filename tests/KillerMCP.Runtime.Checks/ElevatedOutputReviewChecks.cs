@@ -17,6 +17,7 @@ internal static class ElevatedOutputReviewChecks
 
     public static async Task RunAsync()
     {
+        if (UacConsentReviewChecks.SkipHere("the elevated repair output check")) return;
         var victim = Path.Combine(Path.GetTempPath(), "killermcp-output-victim-" + Guid.NewGuid().ToString("N") + ".txt");
         File.WriteAllText(victim, "untouched");
         KillerBenchAdapter.ElevatedProcessStartForChecks = start =>

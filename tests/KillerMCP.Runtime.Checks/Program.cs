@@ -631,9 +631,14 @@ try
     approve = false;
     await Bench("killerbench_repair_execute", new { token = safeToken }, true);
 
-    var privacy = Finished(await Bench("killerbench_repair_preview", new { action = "privacy_setting", options = new { key = "camera-access", state = "off" } }));
-    var privacyRun = Finished(await Bench("killerbench_repair_execute", new { token = privacy.GetProperty("token").GetString() }));
-    Equal("Completed", privacyRun.GetProperty("outcome").GetString() + (privacyRun.TryGetProperty("detail", out var privacyDetail) ? ": " + privacyDetail.GetString() : ""));
+    // A privacy setting runs as the user after a consent-only approval, so it needs the approval fixture.
+    var skipPrivacy = UacConsentReviewChecks.SkipHere("the privacy setting repairs");
+    if (!skipPrivacy)
+    {
+        var privacy = Finished(await Bench("killerbench_repair_preview", new { action = "privacy_setting", options = new { key = "camera-access", state = "off" } }));
+        var privacyRun = Finished(await Bench("killerbench_repair_execute", new { token = privacy.GetProperty("token").GetString() }));
+        Equal("Completed", privacyRun.GetProperty("outcome").GetString() + (privacyRun.TryGetProperty("detail", out var privacyDetail) ? ": " + privacyDetail.GetString() : ""));
+    }
     Equal(1, elevated.Count);
     Equal(2, confirmations.Count);
 
@@ -669,7 +674,7 @@ try
     Equal(false, Finished(await Bench("killerbench_repair_preview", new { action = "dns_cache_flush", options = new { host = "missing.example" } })).GetProperty("canExecute").GetBoolean());
     Equal("Recovered", Finished(await Bench("killerbench_repair_recover", new { action = "dns_cache_flush", options = new { host = "missing.example" } })).GetProperty("data").GetProperty("outcome").GetString());
     Equal(true, KillerBenchSettings.ClearLock());
-    Equal(3, File.ReadAllLines(KillerBenchSettings.AuditPath).Count(line => line.Contains("\"completed\"")));
+    Equal(skipPrivacy ? 2 : 3, File.ReadAllLines(KillerBenchSettings.AuditPath).Count(line => line.Contains("\"completed\"")));
 
     // A repair running in another KillerMCP host blocks this one; the hold is a file in the KillerMCP state folder.
     var otherHost = Finished(await Bench("killerbench_repair_preview", new { action = "dns_cache_flush", options = new { host = "missing.example" } }));
@@ -693,7 +698,7 @@ try
     // example because the agent client closed, so the PC is not left half repaired. The host can wait for it.
     // Both the elevated path and the direct path used for privacy settings are checked.
     Environment.SetEnvironmentVariable("KILLERMCP_FAKE_BENCH_SLOW_REPAIR", "1");
-    foreach (var unattendedPlan in new object[] { new { action = "dns_cache_flush", options = new { host = "missing.example" } }, new { action = "privacy_setting", options = new { key = "camera-access", state = "off" } } })
+    foreach (var unattendedPlan in new object[] { new { action = "dns_cache_flush", options = new { host = "missing.example" } }, new { action = "privacy_setting", options = new { key = "camera-access", state = "off" } } }.Take(skipPrivacy ? 1 : 2))
     {
     var unattended = Finished(await Bench("killerbench_repair_preview", unattendedPlan));
     using (var closing = new CancellationTokenSource())

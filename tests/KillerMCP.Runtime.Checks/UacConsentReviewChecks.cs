@@ -90,8 +90,17 @@ internal static class UacConsentReviewChecks
         Console.WriteLine("PASS LIVE: consent-only helper " + consent.Output + "; original-user operation " + user.StandardOutput);
     }
 
+    // The approval fixtures stay off this PC, so a check that needs them says it was skipped here.
+    public static bool SkipHere(string checks)
+    {
+        if (!string.Equals(Environment.MachineName, "SHREDDER", StringComparison.OrdinalIgnoreCase)) return false;
+        Console.WriteLine("SKIP on SHREDDER: " + checks + ". Run them on SN01 or in the Checks workflow.");
+        return true;
+    }
+
     public static async Task RunAsync()
     {
+        if (SkipHere("the administrator approval checks")) return;
         RequireGuest();
         var root = Path.Combine(Path.GetTempPath(), "killermcp-uac-" + Guid.NewGuid().ToString("N"));
         using var folders = KillerBenchSettings.UseTestFolders(root, Path.Combine(root, "bench"));

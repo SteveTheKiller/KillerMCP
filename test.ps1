@@ -5,6 +5,7 @@
 #
 # These are the same checks the Checks workflow runs, with isolated fixtures in a temp folder,
 # plus the Linux checks and the .deb package, which need WSL and are skipped without it.
+# The administrator approval tests are skipped on SHREDDER; SN01 and the Checks workflow run them.
 # The approval window render, the configurator lifetime test and the executable installer reviews
 # refuse to run on SHREDDER; they stay on the disposable lab with scripts\Test-All.ps1.
 
@@ -44,7 +45,6 @@ try {
     Check 'Workflow checks' { & (Join-Path $PSScriptRoot 'scripts\Test-Workflows.ps1') }
     Check 'Workflow gate' { & (Join-Path $PSScriptRoot 'scripts\Test-WorkflowGate.ps1') }
 
-    # Before the runtime checks, which stop this script on SHREDDER, the PC that has WSL.
     Step "Running the Linux checks and building the Linux package"
     Check 'Linux checks' { & (Join-Path $PSScriptRoot 'scripts\Test-Linux.ps1') -ArtifactRoot (Join-Path $work 'linux') }
 
@@ -75,5 +75,8 @@ try {
 }
 
 Write-Host ""
+if ($env:COMPUTERNAME -eq 'SHREDDER') {
+    Write-Host "SKIPPED HERE: the administrator approval tests. SN01 and the Checks workflow run them." -ForegroundColor Yellow
+}
 Write-Host "GREEN: release.ps1 is clear to run." -ForegroundColor Green
 exit 0
