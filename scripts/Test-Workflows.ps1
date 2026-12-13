@@ -50,6 +50,8 @@ foreach ($workflow in Get-ChildItem -LiteralPath $folder -Filter '*.yml') {
 }
 
 if ((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'New-WinGetManifest.ps1') -Raw) -notmatch 'Assert-ReleaseInstaller') { $problems.Add('New-WinGetManifest.ps1 submits an installer without checking its signature.') }
+# WinGet asks for DisplayVersion only when it differs from PackageVersion, and here they always match.
+if ((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'New-WinGetManifest.ps1') -Raw) -match '(?m)^\s*DisplayVersion:') { $problems.Add('New-WinGetManifest.ps1 writes a DisplayVersion that repeats PackageVersion.') }
 
 # The Chocolatey package runs only the setup copy it verified, never a path from the user's registry, and
 # never publishes a prerelease or passes its API key on a command line.
@@ -87,6 +89,21 @@ if (-not $WorkflowFolder) {
     finally { Remove-Item -LiteralPath $fixture -Recurse -Force }
     Write-Output 'The workflow check refuses event data run as a step script.'
 }
+
+# Chocolatey puts every exe in the package folder on the PATH unless an .ignore file sits next to it.
+# The install script runs here against stand-ins for the download and for setup.
+$package = Join-Path ([IO.Path]::GetTempPath()) ('killermcp-choco-' + [guid]::NewGuid().ToString('N'))
+[IO.Directory]::CreateDirectory($package) | Out-Null
+try {
+    Copy-Item -LiteralPath (Join-Path $root 'choco\tools\chocolateyInstall.ps1') -Destination $package
+    [IO.File]::WriteAllText((Join-Path $package 'Invoke-KillerMcpSetup.ps1'), 'function Invoke-KillerMcpSetup { param($Setup, $Arguments) 0 }')
+    function Get-ChocolateyWebFile { param($PackageName, $FileFullPath, $Url64bit, $Checksum64, $ChecksumType64) [IO.File]::WriteAllText($FileFullPath, 'setup') }
+    & (Join-Path $package 'chocolateyInstall.ps1')
+    if (-not (Test-Path -LiteralPath (Join-Path $package 'KillerMCP-Setup.exe') -PathType Leaf)) { throw 'The Chocolatey install did not keep the setup copy that uninstall runs.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $package 'KillerMCP-Setup.exe.ignore') -PathType Leaf)) { throw 'The Chocolatey install lets Chocolatey put KillerMCP-Setup.exe on the PATH.' }
+}
+finally { Remove-Item -LiteralPath $package -Recurse -Force }
+Write-Output 'The Chocolatey install keeps its setup copy off the PATH.'
 
 # The WinGet manifest takes the same exact version tags as the Chocolatey workflow.
 $tagParameter = (Get-Command (Join-Path $PSScriptRoot 'New-WinGetManifest.ps1')).Parameters['Tag']

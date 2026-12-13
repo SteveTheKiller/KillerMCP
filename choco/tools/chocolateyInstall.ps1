@@ -14,6 +14,8 @@ $fileArgs = @{
     ChecksumType64 = 'sha256'
 }
 Get-ChocolateyWebFile @fileArgs | Out-Null
+# Chocolatey would otherwise put the setup copy on the PATH as a command.
+New-Item -ItemType File -Path "$setup.ignore" -Force | Out-Null
 
 # Setup runs as the signed-in account's standard token, even when Chocolatey itself is elevated.
 $exitCode = Invoke-KillerMcpSetup -Setup $setup -Arguments '/silent'

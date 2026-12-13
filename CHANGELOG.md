@@ -6,6 +6,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ## [0.9.9] - Unreleased
 
+### Fixed
+
+- The Chocolatey package no longer puts `KillerMCP-Setup.exe` on the PATH.
+- The WinGet manifest leaves out `DisplayVersion`, which only repeated the package version.
+
 ## [0.9.8] - 2026-12-10
 
 0.9.8 makes PDF signing ask you first, keeps agent writes out of instruction and settings files, and adds six more lookup languages.

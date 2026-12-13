@@ -67,7 +67,6 @@ Dependencies:
 AppsAndFeaturesEntries:
 - DisplayName: KillerMCP
   Publisher: Steve the Killer
-  DisplayVersion: $version
   ProductCode: KillerMCP
 ReleaseDate: $date
 Installers:
