@@ -94,6 +94,12 @@ internal static class UnixPaths
         return Server(holder.Source) is { } server ? AgentPaths.ServerRefusal(server) : AgentPaths.NetworkMessage;
     }
 
+    /// <summary>Checks a folder search, which goes into everything mounted below its root.</summary>
+    internal static string? WalkRefusal(string path) => WalkRefusal(path, ParseMounts(File.ReadLines("/proc/self/mountinfo")));
+
+    internal static string? WalkRefusal(string path, IReadOnlyList<Mount> mounts) => PlaceRefusal(path, mounts)
+        ?? mounts.Where(mount => IsInside(mount.Folder, path)).Select(mount => PlaceRefusal(mount.Folder, mounts)).FirstOrDefault(refusal => refusal is not null);
+
     // The server in a mount source: server:/export, //server/share, user@server:/folder or a web address.
     private static string? Server(string source)
     {

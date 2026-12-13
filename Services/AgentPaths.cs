@@ -367,7 +367,7 @@ public static class AgentPaths
             foreach (var store in CredentialFolders().Concat(CredentialFiles()))
                 if (IsInside(Path.GetFullPath(store), target) || IsInside(Resolve(store), target))
                     return CredentialMessage + " Choose a folder that does not contain one.";
-            return null;
+            return OperatingSystem.IsWindows() ? null : UnixPaths.WalkRefusal(target);
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
         {

@@ -110,6 +110,11 @@ internal static class LinuxReviewChecks
             if (UnixPaths.PlaceRefusal(path, UnixPaths.ParseMounts(mounts)) is null) failures.Add("A file was accepted on the mount " + path);
         foreach (var path in new[] { "/mnt/lan/x", "/mnt/usb/x", "/mnt/named/local/x", "/mnt/namedother/x", "/home/x" })
             if (UnixPaths.PlaceRefusal(path, UnixPaths.ParseMounts(mounts)) is { } refusal) failures.Add("A file was refused on the mount " + path + ": " + refusal);
+        // A folder search goes into whatever is mounted below its root.
+        foreach (var path in new[] { "/", "/mnt", "/mnt/named", "/srv", "/srv/jail" })
+            if (UnixPaths.WalkRefusal(path, UnixPaths.ParseMounts(mounts)) is null) failures.Add("A folder search was accepted through the mounts in " + path);
+        foreach (var path in new[] { "/home", "/mnt/usb", "/mnt/lan", "/mnt/name" })
+            if (UnixPaths.WalkRefusal(path, UnixPaths.ParseMounts(mounts)) is { } refusal) failures.Add("A folder search was refused in " + path + ": " + refusal);
         Directory.CreateDirectory(KillerBenchSettings.Folder);
         File.WriteAllText(AgentPaths.AllowlistPath, """{"servers":["files.example.test"]}""");
         if (UnixPaths.PlaceRefusal("/mnt/named/x", UnixPaths.ParseMounts(mounts)) is { } listed) failures.Add("A listed server was refused: " + listed);
