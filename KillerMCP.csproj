@@ -12,8 +12,8 @@
     <!-- The regular package publishes as one file, which turns this analyzer on and adds its package.
          Turning it on for every build keeps the build and the publish on one locked package set. -->
     <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
-    <!-- Both shipping runtimes are restored every time, so the lock file also covers each package's publish. -->
-    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <!-- Every shipping runtime is restored every time, so the lock file also covers each package's publish. -->
+    <RuntimeIdentifiers>win-x64;win-arm64;linux-x64</RuntimeIdentifiers>
     <DefaultItemExcludes>$(DefaultItemExcludes);**\bin\**;**\obj\**;artifacts\**;dist\**;**\node_modules\**;**\.git</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>

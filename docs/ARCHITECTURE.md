@@ -56,7 +56,13 @@ The former Runtime library is compiled into the main host. Client registration i
 
 Build `KillerMCP.slnx` from the root. This builds the host, configuration helper, notifier and checks. The installer is built through `scripts/Build-WindowsInstaller.ps1`, which first prepares its embedded native package.
 
-On Linux, build the host alone with `dotnet build KillerMCP.csproj -c Release -p:RuntimeIdentifiers=`, which leaves out the Windows runtimes. That build rewrites `packages.lock.json` in the checkout, so do not commit the change. The Linux path rules are checked by running the runtime check project on Linux with `--review-linux`.
+On Linux, build the host alone with `dotnet build KillerMCP.csproj -c Release -p:RuntimeIdentifiers=`, which leaves out the Windows runtimes. That build rewrites `packages.lock.json` in the checkout, so do not commit the change.
+
+### Linux package
+
+`scripts/Build-LinuxPackage.ps1` builds `killermcp_<version>_amd64.deb` on Windows, using WSL to pack it. The package installs the host, the configuration helper and the .NET runtime in `/opt/KillerMCP`, and links `killermcp` and `killermcp-configure` into `/usr/bin`. It runs no scripts as root, so connecting agent clients is left to each user. The build then installs the package into a temporary folder with `dpkg`, starts it, connects and disconnects a client, and removes it.
+
+`scripts/Test-Linux.ps1` runs the Linux checks of both check projects in WSL and then builds and checks the package. `test.ps1` includes it, and it says what it skipped when WSL or its .NET 10 runtime is missing. The Checks workflow runs on Windows only and does not include it.
 
 Packaging, installer checks and `release.ps1` share `-ArtifactRoot`, defaulting to `scratch/KillerMCP-packaging` under the current user's home directory. Packages, staging, installers, checksums and release notes stay there. Output inside a Git repository is rejected. Existing `-Installer` inputs remain supported for testing an exact package.
 

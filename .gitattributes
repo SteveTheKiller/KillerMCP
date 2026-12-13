@@ -1,0 +1,2 @@
+# Linux runs these from a Windows checkout, and bash reads a carriage return as part of the command.
+*.sh text eol=lf

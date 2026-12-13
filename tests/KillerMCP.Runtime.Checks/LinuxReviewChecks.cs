@@ -24,8 +24,8 @@ internal static class LinuxReviewChecks
         {
             foreach (var (name, check) in new (string, Action<string, string, List<string>>)[]
             {
-                ("state folders", StateFolders), ("reads", Reads), ("links", Links), ("mounts", Mounts), ("writes", Writes),
-                ("standard folders", StandardFolders), ("file tools", FileTools), ("published folders", PublishedFolders), ("private folders", PrivateFolders), ("update notice", UpdateNotice),
+                ("state folders", StateFolders), ("app packages", AppPackages),("reads", Reads), ("links", Links), ("mounts", Mounts), ("writes", Writes),
+                ("standard folders", StandardFolders), ("file tools", FileTools), ("published folders", PublishedFolders), ("private folders", PrivateFolders), ("update notice", UpdateNotice), ("signing", Signing),
             })
                 try { check(home, temp, failures); }
                 catch (Exception exception) { failures.Add("The " + name + " check ended with " + exception.GetType().Name + ": " + exception.Message); }
@@ -39,6 +39,23 @@ internal static class LinuxReviewChecks
     {
         foreach (var (folder, expected) in new[] { (KillerBenchSettings.Folder, "KillerMCP"), (KillerBenchSettings.BenchFolder, "KillerBench") })
             if (folder != Path.Combine(home, ".local", "share", expected)) failures.Add("A new account keeps settings in " + folder);
+    }
+
+    // Each Killer app's package installs the app in a folder of its own name under /opt.
+    private static void AppPackages(string home, string temp, List<string> failures)
+    {
+        var packages = temp + "/opt";
+        var environment = new Dictionary<string, string?>();
+        if (AppDiscovery.Discover("killerscan", environment, packages) is { } missing) failures.Add("KillerScan was found before it was installed: " + missing);
+        foreach (var name in new[] { "KillerScan", "KillerPDF" })
+        {
+            Directory.CreateDirectory(packages + "/" + name);
+            File.WriteAllText(packages + "/" + name + "/" + name, "x");
+        }
+        if (AppDiscovery.Discover("killerscan", environment, packages) != packages + "/KillerScan/KillerScan") failures.Add("The KillerScan package was not found.");
+        if (AppDiscovery.Discover("killerpdf", environment, packages) != packages + "/KillerPDF/KillerPDF") failures.Add("The KillerPDF package was not found.");
+        environment["KILLERSCAN_CLI"] = "/nonexistent/KillerScan";
+        if (AppDiscovery.Discover("killerscan", environment, packages) is { } overridden) failures.Add("The package replaced KILLERSCAN_CLI: " + overridden);
     }
 
     private static void Reads(string home, string temp, List<string> failures)
@@ -196,6 +213,28 @@ internal static class LinuxReviewChecks
         Directory.CreateDirectory(temp + "/good");
         File.WriteAllText(temp + "/good/invoice.pdf", "x");
         IntegrationAdapter.PublishFolder(temp + "/good", temp + "/good-out");
+    }
+
+    // There is no approval window on Linux, so a signature is refused before KillerPDF starts.
+    private static void Signing(string home, string temp, List<string> failures)
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var log = temp + "/pdf-arguments.json";
+        var app = temp + "/KillerPDF";
+        // Started through dotnet, this program is not a file of its own, so a script stands in for the app.
+        var program = Path.GetFileNameWithoutExtension(Environment.ProcessPath) == "dotnet" ? $"'{Environment.ProcessPath}' '{typeof(LinuxReviewChecks).Assembly.Location}'" : $"'{Environment.ProcessPath}'";
+        File.WriteAllText(app, "#!/bin/sh\nexec " + program + " \"$@\"\n");
+        File.SetUnixFileMode(app, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF", "1");
+        Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_VERSION", "1.9.5");
+        Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_ARGS_LOG", log);
+        foreach (var name in new[] { "contract.pdf", "signer.pfx" }) File.WriteAllText(temp + "/" + name, "fixture");
+        var sign = KillerPdfAdapter.CreateAsync(app, CancellationToken.None).GetAwaiter().GetResult().SingleOrDefault(item => item.Tool.Name == "killerpdf_sign");
+        if (sign is null) { failures.Add("The signing tool was not offered by the stand-in app."); return; }
+        if (File.Exists(log)) File.Delete(log);
+        var answer = sign.CallAsync(JsonSerializer.SerializeToElement(new { path = temp + "/contract.pdf", output = temp + "/signed.pdf", pfx = temp + "/signer.pfx", pfxPassword = "x" }), CancellationToken.None).GetAwaiter().GetResult();
+        if (!answer.IsError || !answer.Text.Contains("only available on Windows", StringComparison.Ordinal)) failures.Add("Signing without an approval window answered: " + answer.Text);
+        if (File.Exists(log) || File.Exists(temp + "/signed.pdf")) failures.Add("KillerPDF started without the user's approval.");
     }
 
     // Setup is a Windows program, so a Linux user is sent to the release page.

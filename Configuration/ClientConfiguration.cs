@@ -117,9 +117,11 @@ public static class ClientConfiguration
         var values = environment ?? Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
             .ToDictionary(item => (string)item.Key, item => item.Value?.ToString(), StringComparer.OrdinalIgnoreCase);
         var profile = Value(values, "USERPROFILE") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var roaming = Value(values, "APPDATA") ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        var local = Value(values, "LOCALAPPDATA") ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var programFiles = Value(values, "ProgramFiles") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        // A new Linux account has no ~/.config yet. Without DoNotVerify its path is empty, and the clients
+        // would be looked for in the current folder.
+        var roaming = Value(values, "APPDATA") ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify);
+        var local = Value(values, "LOCALAPPDATA") ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
+        var programFiles =Value(values, "ProgramFiles") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         var clients = new List<JsonClient>();
         Add(clients, values, "KILLERMCP_TEST_CLAUDE_CONFIG", "Claude Code", Path.Combine(profile, ".claude.json"),
             FindExecutable("CLAUDE_CLI_PATH", OperatingSystem.IsWindows() ? "claude.exe" : "claude", values) is not null || File.Exists(Path.Combine(profile, ".claude.json")), true);

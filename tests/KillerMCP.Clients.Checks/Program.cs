@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json.Nodes;
 using KillerMCP.Configuration;
 
+if (args.SequenceEqual(["--review-linux"])) return LinuxClientChecks.Run();
 var fakeCodexState = Environment.GetEnvironmentVariable("KILLERMCP_FAKE_CODEX_STATE");
 if (!string.IsNullOrWhiteSpace(fakeCodexState))
 {

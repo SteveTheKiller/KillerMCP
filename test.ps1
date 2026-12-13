@@ -3,7 +3,8 @@
 #
 #   .\test.ps1
 #
-# These are the same checks the Checks workflow runs, with isolated fixtures in a temp folder.
+# These are the same checks the Checks workflow runs, with isolated fixtures in a temp folder,
+# plus the Linux checks and the .deb package, which need WSL and are skipped without it.
 # The approval window render, the configurator lifetime test and the executable installer reviews
 # refuse to run on SHREDDER; they stay on the disposable lab with scripts\Test-All.ps1.
 
@@ -61,6 +62,9 @@ try {
     }
     Check 'Review drivers' { node (Join-Path $PSScriptRoot 'scripts\Test-ReviewDrivers.mjs') --root (Join-Path $work 'driver-checks') }
     Check 'Store updater pin' { & (Join-Path $PSScriptRoot 'scripts\Test-StoreUpdaterPin.ps1') -ScratchRoot (Join-Path $work 'store-pin') }
+
+    Step "Running the Linux checks and building the Linux package"
+    Check 'Linux checks' { & (Join-Path $PSScriptRoot 'scripts\Test-Linux.ps1') -ArtifactRoot (Join-Path $work 'linux') }
 
     Step "Building the installer review"
     Check 'Installer review build' { & (Join-Path $PSScriptRoot 'scripts\Test-InstallerReview.ps1') -ArtifactRoot (Join-Path $work 'installer-review') -BuildOnly }

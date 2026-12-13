@@ -1,9 +1,15 @@
 using System.Security.Principal;
 using KillerMCP.Configuration;
 
+// Registration names only the KillerMCP program installed beside this configurator, so a caller cannot point every
+// agent client at some other program. On Linux a user types this command, so the path can be left out.
+string program = OperatingSystem.IsWindows() ? "KillerMCP.exe" : "KillerMCP";
+string beside = Path.Combine(AppContext.BaseDirectory, program);
+if (args.Length == 1 && OperatingSystem.IsLinux()) args = [args[0], beside];
 if (args.Length != 2 || args[0] is not ("register" or "unregister") || !Path.IsPathFullyQualified(args[1]))
 {
-    Console.Error.WriteLine("Usage: KillerMCP.Configure register|unregister <absolute KillerMCP executable path>");
+    Console.Error.WriteLine(OperatingSystem.IsLinux() ? "Usage: killermcp-configure register|unregister"
+        : "Usage: KillerMCP.Configure register|unregister <absolute KillerMCP executable path>");
     return 2;
 }
 
@@ -26,13 +32,16 @@ using (var identity = WindowsIdentity.GetCurrent())
         return 11;
     }
 }
-
-// Registration names only the KillerMCP.exe installed beside this configurator, so a caller cannot point every
-// agent client at some other program.
-string beside = Path.Combine(AppContext.BaseDirectory, "KillerMCP.exe");
-if (args[0] == "register" && !string.Equals(Path.GetFullPath(args[1]), Path.GetFullPath(beside), StringComparison.OrdinalIgnoreCase))
+else if (!isolated && Environment.IsPrivilegedProcess)
 {
-    Console.Error.WriteLine("KillerMCP.Configure registers only the KillerMCP.exe installed beside it.");
+    Console.Error.WriteLine("KillerMCP connects the clients in your own account. Run this again without sudo.");
+    return 11;
+}
+
+if (args[0] == "register" && !string.Equals(Path.GetFullPath(args[1]), Path.GetFullPath(beside),
+    OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+{
+    Console.Error.WriteLine($"KillerMCP.Configure registers only the {program} installed beside it.");
     return 2;
 }
 

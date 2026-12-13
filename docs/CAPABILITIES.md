@@ -43,7 +43,9 @@ KillerMCP writes a local JSON Lines log at `%LOCALAPPDATA%\KillerMCP\tool-calls.
 
 ### Linux
 
-The MCP host also runs on Linux when built from source. There is no Linux package yet. The KillerTools utilities work there, and a Killer app with a Linux command line is used when its `_CLI` variable names it. KillerMCP's settings, server list and tool call log are normally in `~/.local/share/KillerMCP`. [Architecture](ARCHITECTURE.md#build-and-verification) has the build command.
+The MCP host also runs on Linux when built from source. [Architecture](ARCHITECTURE.md#linux-package) covers building a `.deb` package for 64-bit Debian 12, Ubuntu 22.04 and later; it is not a release download yet. After installing it, run `killermcp-configure register` from your own account, without `sudo`, to connect your agent clients. Run `killermcp-configure unregister` before removing the package.
+
+The KillerTools utilities work on Linux. A Killer app is found at `/opt/<App>/<App>`, such as `/opt/KillerScan/KillerScan`, or where its `_CLI` variable points. KillerMCP's settings, server list and tool call log are normally in `~/.local/share/KillerMCP`. [Architecture](ARCHITECTURE.md#build-and-verification) has the build command.
 
 The file rules are the same, with the Linux locations added: keyrings, password stores, browser profiles, Snap and Flatpak app data, and shell and database history are never read. Paths under `/proc`, `/sys`, `/dev` and `/run` are refused, except for drives mounted in `/run/media`. A folder mounted from a server follows the same server rules as a Windows share, so a home folder mounted by server name needs that server in `network-servers.json`. A folder search is refused when a refused location is mounted inside it.
 

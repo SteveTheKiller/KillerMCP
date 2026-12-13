@@ -239,9 +239,9 @@ public static class ClientRegistration
         if (File.Exists(recovery)) throw new IOException("An interrupted settings update needs review. Recovery copy: " + recovery);
         try
         {
-            File.WriteAllText(temporary, root.ToJsonString(Json) + Environment.NewLine, new UTF8Encoding(false));
+            using (var staged = CreatePrivate(temporary)) staged.Write(new UTF8Encoding(false).GetBytes(root.ToJsonString(Json) + Environment.NewLine));
             BeforeReplace?.Invoke(target);
-            using var held = new FileStream(target, original is null ? FileMode.CreateNew : FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            using var held = original is null ? CreatePrivate(target) : new FileStream(target, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
             byte[] previous = new byte[held.Length];
             held.ReadExactly(previous);
             string? current = null;
@@ -253,7 +253,7 @@ public static class ClientRegistration
             if (!string.Equals(current, original, StringComparison.Ordinal)) return false;
             if (original is not null)
             {
-                using var backup = new FileStream(recovery, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                using var backup = CreatePrivate(recovery);
                 backup.Write(previous);
                 backup.Flush(true);
             }
@@ -281,6 +281,15 @@ public static class ClientRegistration
                 File.Delete(temporary);
             }
         }
+    }
+
+    // Client settings can hold sign-in details. Windows profiles are private already; on Linux a new file is
+    // open to every account unless it is created for its owner alone.
+    private static FileStream CreatePrivate(string path)
+    {
+        var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.ReadWrite, Share = FileShare.None };
+        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        return new FileStream(path, options);
     }
 
     internal static string TargetPath(string path)

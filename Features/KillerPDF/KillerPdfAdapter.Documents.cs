@@ -258,7 +258,8 @@ public static partial class KillerPdfAdapter
 
     private const string TimestampServerRefusal = "The timestamp server must be an https address on a public host name, not an IP address, this PC or a private network.";
 
-    private const string SignDeclined = "The signature was not approved, so the PDF was not signed.";
+    private static string SignDeclined => OperatingSystem.IsWindows() ? "The signature was not approved, so the PDF was not signed."
+        : "Signing needs the KillerMCP approval window, which is only available on Windows, so the PDF was not signed.";
 
     // What the user approves before a signature is made. It names everything the agent chose and never the
     // certificate password, because the record reaches the approval window on its command line.

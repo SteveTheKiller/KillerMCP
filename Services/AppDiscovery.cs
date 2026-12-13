@@ -15,7 +15,7 @@ public static class AppDiscovery
         ["killershot"] = new("KILLERSHOT_CLI", "KillerShot", "KillerShot.exe"),
     };
 
-    public static string? Discover(string app, IReadOnlyDictionary<string, string?>? environment = null)
+    public static string? Discover(string app, IReadOnlyDictionary<string, string?>? environment = null, string packages = "/opt")
     {
         if (!Apps.TryGetValue(app, out var definition))
         {
@@ -28,7 +28,7 @@ public static class AppDiscovery
             return IsFile(configured) ? Path.GetFullPath(configured!) : null;
         }
 
-        foreach (var candidate in Candidates(definition, environment))
+        foreach (var candidate in Candidates(definition, environment, packages))
         {
             if (IsFile(candidate))
             {
@@ -44,8 +44,15 @@ public static class AppDiscovery
         .Where(result => result.Path is not null)
         .ToDictionary(result => result.App, result => result.Path!, StringComparer.OrdinalIgnoreCase);
 
-    private static IEnumerable<string> Candidates(Definition definition, IReadOnlyDictionary<string, string?> environment)
+    private static IEnumerable<string> Candidates(Definition definition, IReadOnlyDictionary<string, string?> environment, string packages)
     {
+        if (OperatingSystem.IsLinux())
+        {
+            // Every Linux package installs its app as /opt/<App>/<App>.
+            yield return Path.Combine(packages, definition.Directory, definition.Directory);
+            yield break;
+        }
+
         if (environment.TryGetValue("LOCALAPPDATA", out var local) && !string.IsNullOrWhiteSpace(local))
         {
             yield return Path.Combine(local, "Programs", definition.Directory, definition.Executable);
