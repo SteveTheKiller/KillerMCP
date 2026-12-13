@@ -44,6 +44,10 @@ try {
     Check 'Workflow checks' { & (Join-Path $PSScriptRoot 'scripts\Test-Workflows.ps1') }
     Check 'Workflow gate' { & (Join-Path $PSScriptRoot 'scripts\Test-WorkflowGate.ps1') }
 
+    # Before the runtime checks, which stop this script on SHREDDER, the PC that has WSL.
+    Step "Running the Linux checks and building the Linux package"
+    Check 'Linux checks' { & (Join-Path $PSScriptRoot 'scripts\Test-Linux.ps1') -ArtifactRoot (Join-Path $work 'linux') }
+
     Step "Running the client, runtime and setup checks"
     Check 'Client checks' { dotnet run --project (Join-Path $PSScriptRoot 'tests\KillerMCP.Clients.Checks\KillerMCP.Clients.Checks.csproj') -c Release --no-build }
     Check 'Runtime checks' { dotnet run --project $runtime -c Release --no-build }
@@ -62,9 +66,6 @@ try {
     }
     Check 'Review drivers' { node (Join-Path $PSScriptRoot 'scripts\Test-ReviewDrivers.mjs') --root (Join-Path $work 'driver-checks') }
     Check 'Store updater pin' { & (Join-Path $PSScriptRoot 'scripts\Test-StoreUpdaterPin.ps1') -ScratchRoot (Join-Path $work 'store-pin') }
-
-    Step "Running the Linux checks and building the Linux package"
-    Check 'Linux checks' { & (Join-Path $PSScriptRoot 'scripts\Test-Linux.ps1') -ArtifactRoot (Join-Path $work 'linux') }
 
     Step "Building the installer review"
     Check 'Installer review build' { & (Join-Path $PSScriptRoot 'scripts\Test-InstallerReview.ps1') -ArtifactRoot (Join-Path $work 'installer-review') -BuildOnly }
