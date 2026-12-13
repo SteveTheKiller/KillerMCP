@@ -74,10 +74,11 @@ internal static class UpdateChecker
     }
 
     public static string Instruction(UpdateStatus status) => status.UpdateAvailable
-        ? $" KillerMCP {status.LatestVersion} is available. This computer has {status.InstalledVersion}. The user can download the signed installer from {status.InstallerUrl}. Do not download or install it without the user's approval."
+        ? $" KillerMCP {status.LatestVersion} is available. This computer has {status.InstalledVersion}. The user can download {(OperatingSystem.IsWindows() ? "the signed installer" : "it")} from {status.InstallerUrl}. Do not download or install it without the user's approval."
         : string.Empty;
 
-    private static string InstallerUrlFor(string installFolder) => ReleaseUrl + "/download/" + Updates.SetupAsset.For(installFolder);
+    // Setup is a Windows program, so any other system is sent to the release page.
+    private static string InstallerUrlFor(string installFolder) => OperatingSystem.IsWindows() ? ReleaseUrl + "/download/" + Updates.SetupAsset.For(installFolder) : ReleaseUrl;
 
     public static UpdateStatus InitialStatus(string currentVersion, string? installFolder = null) =>
         new(currentVersion, null, false, null, false, InstallerUrlFor(installFolder ?? AppContext.BaseDirectory), ReleaseUrl, true);
@@ -165,7 +166,7 @@ internal static class UpdateChecker
         // document or program the user owns.
         if (ProcessText.TestPath("KILLERMCP_UPDATE_CACHE", ".json") is { } configured) return configured;
 
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KillerMCP", "update-status.json");
+        return Path.Combine(UserFolders.Get(Environment.SpecialFolder.LocalApplicationData), "KillerMCP", "update-status.json");
     }
 
     private static void ShowNotification(UpdateStatus status)

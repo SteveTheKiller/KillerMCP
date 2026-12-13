@@ -10,6 +10,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 - The Chocolatey package no longer puts `KillerMCP-Setup.exe` on the PATH.
 - The WinGet manifest leaves out `DisplayVersion`, which only repeated the package version.
+- `check_pdf_signatures_local` says when a PDF is not found instead of calling it too large.
+
+### Added
+
+- The MCP host runs on Linux when built from source, with the KillerTools utilities, file tools and KillerScan's command line. Agent file rules cover Linux credential stores, system folders, links and network mounts. PDF creation and tools that need the Windows approval window are not available there yet.
 
 ## [0.9.8] - 2026-12-10
 

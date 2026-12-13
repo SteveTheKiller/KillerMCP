@@ -46,7 +46,7 @@ public static partial class IntegrationAdapter
 
     private static void CreateTemporaryFolder(string path)
     {
-        Directory.CreateDirectory(path);
+        UserFolders.CreatePrivate(path);
         TemporaryLeases[path] = new FileStream(Path.Combine(path, ".killermcp-active"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
     }
 
@@ -68,6 +68,8 @@ public static partial class IntegrationAdapter
         if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool("killerpdf_save_text_as_note", "Export the text of a local PDF as Markdown with KillerPDF and save it as one new KillerNotes note. Scanned pages need killerpdf_ocr or killerpdf_scan_to_text first.", PdfTextNoteSchema(), (input, token) => PdfTextToNote(pdf!, notes!, input, token)));
         if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool("killerpdf_save_report_as_note", "Run a KillerPDF report on a local PDF, such as its signatures, comments, measurements or preflight findings, and save the report as a new KillerNotes note. Never changes the PDF.", PdfReportNoteSchema(), (input, token) => PdfReportToNote(pdf!, notes!, input, token)));
         if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool("killerpdf_save_pages_as_notes", "Render up to 100 selected KillerPDF pages and save each PNG of up to 32 MiB as a new KillerNotes note.", PdfNotesSchema(), (input, token) => PdfPagesToNotes(pdf!, notes!, input, token)));
+        // Every tool that creates a PDF prints it with Microsoft Edge, which is only looked for on Windows.
+        if (!OperatingSystem.IsWindows() && pdfOptions?.EdgePath is null) tools.RemoveAll(tool => tool.Tool.Name.EndsWith("_pdf", StringComparison.Ordinal));
         return tools;
     }
 

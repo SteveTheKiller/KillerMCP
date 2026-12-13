@@ -9,7 +9,7 @@ internal static partial class BuiltInTools
         .GetCustomAttributes<AssemblyMetadataAttribute>()
         .Any(attribute => attribute.Key == "KillerTools.SecurityFormats" && attribute.Value == "2");
 
-    public static object[] Definitions { get; } = OperatingSystem.IsWindows()
+    public static object[] Definitions { get; } = OperatingSystem.IsWindows() || OperatingSystem.IsLinux()
         ? AllDefinitions
         : AllDefinitions.Where(tool => (string?)tool.GetType().GetProperty("name")!.GetValue(tool)
             is not ("decode_file_base64_local" or "write_text_file_local")).ToArray();

@@ -250,7 +250,7 @@ public static partial class KillerPdfAdapter
         var temporary = Path.Combine(Path.GetTempPath(), "killermcp-pdf-" + Guid.NewGuid().ToString("N"));
         try
         {
-            Directory.CreateDirectory(temporary);
+            UserFolders.CreatePrivate(temporary);
             var staged = Path.Combine(temporary, "merged.pdf");
             var inputs = input.GetProperty("inputs").EnumerateArray().Select(item => item.GetString()!).ToArray();
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
@@ -334,7 +334,7 @@ public static partial class KillerPdfAdapter
                 }
                 catch (JsonException) { return Error("KillerPDF returned an invalid report"); }
             }
-            Directory.CreateDirectory(temporary);
+            UserFolders.CreatePrivate(temporary);
             var staged = definition.Kind == OutputKind.File ? Path.Combine(temporary, "output" + Path.GetExtension(String(input, "output")).ToLowerInvariant()) : Path.Combine(temporary, "output");
             var arguments = definition.Arguments(input, staged);
             // The arguments are checked first, so refused input never prompts, and the user's time to decide

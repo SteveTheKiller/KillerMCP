@@ -57,7 +57,7 @@ internal static class ProcessRunner
         // Each app starts in its own empty folder, so a bare file name an agent passes can never resolve
         // against the agent client's working folder.
         var workingFolder = Path.Combine(Path.GetTempPath(), "KillerMCP-run-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(workingFolder);
+        UserFolders.CreatePrivate(workingFolder);
         try
         {
             return await RunInAsync(workingFolder, executable, arguments, timeout, maximumCharacters, cancellationToken, standardInput, environment).ConfigureAwait(false);

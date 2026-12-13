@@ -33,6 +33,7 @@ public static class AgentPaths
     private static string? AccessRefusal(string path, int hops)
     {
         if (string.IsNullOrWhiteSpace(path)) return null;
+        if (!OperatingSystem.IsWindows()) return UnixPaths.AccessRefusal(path);
         if (hops > LinkHops) return NetworkMessage;
         var normalized = path.Replace('/', '\\');
         var ordinary = normalized.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase) ? @"\\" + normalized[8..]
@@ -109,7 +110,7 @@ public static class AgentPaths
         return null;
     }
 
-    private static string? ServerRefusal(string uncWithoutPrefix)
+    internal static string? ServerRefusal(string uncWithoutPrefix)
     {
         var server = uncWithoutPrefix.Split('\\', 2)[0];
         // WebDAV paths name the server as host@SSL or host@port.
@@ -251,9 +252,9 @@ public static class AgentPaths
     // needs a secret should be given it, not sent to find it.
     private static IEnumerable<string> CredentialFolders()
     {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var home = UserFolders.Get(Environment.SpecialFolder.UserProfile);
+        var roaming = UserFolders.Get(Environment.SpecialFolder.ApplicationData);
+        var local = UserFolders.Get(Environment.SpecialFolder.LocalApplicationData);
         foreach (var name in new[] { ".ssh", ".aws", ".azure", ".kube", ".docker", ".gnupg", Path.Combine(".config", "gcloud"), Path.Combine(".config", "gh"), Path.Combine(".claude", "backups") })
             yield return Path.Combine(home, name);
         // Claude Desktop keeps a browser profile here, like the browser User Data folders below.
@@ -276,12 +277,22 @@ public static class AgentPaths
         foreach (var root in new[] { roaming, local })
             foreach (var name in new[] { "KillerNotes", "Killendar" })
                 yield return Path.Combine(root, name);
+        if (OperatingSystem.IsWindows()) yield break;
+        // Linux programs keep the same things here. Snap and Flatpak hold each app's whole profile.
+        foreach (var name in new[] { ".password-store", ".mozilla", ".thunderbird", ".filezilla", ".remmina", "snap", Path.Combine(".var", "app") })
+            yield return Path.Combine(home, name);
+        foreach (var root in new[] { roaming, Path.Combine(home, ".config") }.Distinct())
+            foreach (var name in new[] { "gcloud", "gh", "google-chrome", "google-chrome-beta", "chromium", "microsoft-edge", "BraveSoftware", "vivaldi", "opera", "mozilla", "filezilla", "remmina", "rclone" })
+                yield return Path.Combine(root, name);
+        foreach (var root in new[] { local, Path.Combine(home, ".local", "share") }.Distinct())
+            foreach (var name in new[] { "keyrings", "kwalletd", "remmina", Path.Combine("powershell", "PSReadLine"), Path.Combine("fish", "fish_history") })
+                yield return Path.Combine(root, name);
     }
 
     private static IEnumerable<string> CredentialFiles()
     {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var home = UserFolders.Get(Environment.SpecialFolder.UserProfile);
+        var roaming = UserFolders.Get(Environment.SpecialFolder.ApplicationData);
         foreach (var name in new[] { ".git-credentials", ".netrc", "_netrc", ".npmrc", ".pypirc", Path.Combine(".claude", ".credentials.json"), Path.Combine(".codex", "auth.json"), Path.Combine(".gemini", "oauth_creds.json"),
             // Agent and MCP client settings keep server tokens in their env blocks.
             ".claude.json", Path.Combine(".cursor", "mcp.json"), Path.Combine(".codeium", "windsurf", "mcp_config.json"),
@@ -296,18 +307,25 @@ public static class AgentPaths
         yield return Path.Combine(roaming, "Code - Insiders", "User", "mcp.json");
         yield return Path.Combine(roaming, "NuGet", "NuGet.Config");
         yield return Path.Combine(roaming, "WinSCP.ini");
+        if (OperatingSystem.IsWindows()) yield break;
+        foreach (var name in new[] { ".bash_history", ".zsh_history", ".ash_history", ".python_history", ".node_repl_history", ".psql_history", ".mysql_history", ".sqlite_history", ".rediscli_history",
+            ".pgpass", ".my.cnf", ".Xauthority", ".ICEauthority", Path.Combine(".nuget", "NuGet", "NuGet.Config") })
+            yield return Path.Combine(home, name);
+        foreach (var root in new[] { roaming, Path.Combine(home, ".config") }.Distinct())
+            foreach (var name in new[] { Path.Combine("git", "credentials"), Path.Combine("containers", "auth.json") })
+                yield return Path.Combine(root, name);
     }
 
     // Claude Code writes copies of .claude.json next to it, such as .claude.json.backup.
     private static bool IsClaudeConfigCopy(string full) =>
         Path.GetFileName(full).StartsWith(".claude.json", StringComparison.OrdinalIgnoreCase)
-        && string.Equals(Path.GetDirectoryName(full), Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+        && string.Equals(Path.GetDirectoryName(full), UserFolders.Get(Environment.SpecialFolder.UserProfile).TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>True for a path in a well-known credential store or a .env file. Search results inside
     /// these are dropped as well, so a content search cannot quote them.</summary>
     public static bool IsCredentialLocation(string path)
     {
-        var full = Path.GetFullPath(path).TrimEnd('\\');
+        var full = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar);
         var name = Path.GetFileName(full);
         if (name.Equals(".env", StringComparison.OrdinalIgnoreCase)
             || name.StartsWith(".env.", StringComparison.OrdinalIgnoreCase) && !(name.EndsWith(".example", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".sample", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".template", StringComparison.OrdinalIgnoreCase)))
@@ -424,17 +442,23 @@ public static class AgentPaths
         string? downloads = null;
         try { downloads = Features.Tools.DownloadFiles.DownloadsFolder; }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or COMException) { }
+        var home = UserFolders.Get(Environment.SpecialFolder.UserProfile);
         foreach (var folder in new[]
         {
             downloads,
-            Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-            Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-            Environment.GetFolderPath(Environment.SpecialFolder.MyPictures),
-            Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
-            Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
+            UserFolders.Get(Environment.SpecialFolder.MyDocuments),
+            UserFolders.Get(Environment.SpecialFolder.DesktopDirectory),
+            UserFolders.Get(Environment.SpecialFolder.MyPictures),
+            UserFolders.Get(Environment.SpecialFolder.MyVideos),
+            UserFolders.Get(Environment.SpecialFolder.MyMusic),
             Path.GetTempPath(),
         })
-            if (!string.IsNullOrEmpty(folder)) yield return folder;
+        {
+            if (string.IsNullOrEmpty(folder)) continue;
+            // A Linux desktop points a standard folder the user deleted at the home folder itself.
+            if (!OperatingSystem.IsWindows() && IsInside(home, Path.GetFullPath(folder))) continue;
+            yield return folder;
+        }
         foreach (var folder in ListedOutputFolders()) yield return folder;
     }
 
@@ -476,11 +500,11 @@ public static class AgentPaths
     /// shells all keep their settings in them.</summary>
     internal static string? InstructionRefusal(string full)
     {
-        var documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        var documents = UserFolders.Get(Environment.SpecialFolder.MyDocuments);
         if (!string.IsNullOrEmpty(documents)
             && (IsInside(full, Path.Combine(documents, "WindowsPowerShell")) || IsInside(full, Path.Combine(documents, "PowerShell"))))
             return InstructionMessage;
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd(Path.DirectorySeparatorChar);
+        var home = UserFolders.Get(Environment.SpecialFolder.UserProfile).TrimEnd(Path.DirectorySeparatorChar);
         // The profile's own path is the user's, not the agent's, so only the parts below it are checked.
         var below = !string.IsNullOrEmpty(home) && IsInside(full, home) ? full[home.Length..] : full[(Path.GetPathRoot(full)?.Length ?? 0)..];
         foreach (var part in below.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
@@ -497,6 +521,16 @@ public static class AgentPaths
         ".psc1", ".sct", ".wsc", ".ws", ".xll", ".diagcab", ".rdp", ".website", ".docm", ".dotm", ".xlsm", ".xltm", ".xlam", ".pptm", ".potm", ".ppam",
     };
 
+    // Launchers, scripts and packages a Linux desktop opens from a double-click, besides any file marked
+    // as a program.
+    private static readonly HashSet<string> LinuxRunnableExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".desktop", ".sh", ".run", ".appimage", ".deb", ".rpm", ".snap", ".flatpak", ".flatpakref", ".flatpakrepo",
+    };
+
+    private static bool RunsOnLinux(FileInfo file) => !OperatingSystem.IsWindows()
+        && (LinuxRunnableExtensions.Contains(file.Extension) || (file.UnixFileMode & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0);
+
     public const string StagedEntryMessage = "The result holds a file agents cannot save: ";
 
     /// <summary>Returns the reason a staged folder may not be published, or null. Every entry is
@@ -507,7 +541,7 @@ public static class AgentPaths
         {
             var name = entry.Name;
             if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint) || name.StartsWith('.') || InstructionNames.Contains(name)
-                || entry is FileInfo && RunnableExtensions.Contains(Path.GetExtension(name)))
+                || entry is FileInfo file && (RunnableExtensions.Contains(Path.GetExtension(name)) || RunsOnLinux(file)))
                 return StagedEntryMessage + Path.GetRelativePath(staged, entry.FullName) + ".";
         }
         return null;
@@ -520,6 +554,7 @@ public static class AgentPaths
     internal static string Resolve(string path)
     {
         var full = Path.GetFullPath(path);
+        if (!OperatingSystem.IsWindows()) return UnixPaths.Resolve(full);
         var existing = full;
         var missing = new Stack<string>();
         while (!Directory.Exists(existing) && !File.Exists(existing))
@@ -529,7 +564,7 @@ public static class AgentPaths
             missing.Push(Path.GetFileName(existing));
             existing = parent;
         }
-        var resolved = OperatingSystem.IsWindows() ? FinalPath(existing) : ResolveLinks(existing);
+        var resolved = FinalPath(existing);
         while (missing.Count > 0) resolved = Path.Combine(resolved, missing.Pop());
         return resolved;
     }
@@ -539,18 +574,6 @@ public static class AgentPaths
         var root = folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         return target.Equals(root, Comparison) || target.StartsWith(root + Path.DirectorySeparatorChar, Comparison)
             || target.StartsWith(root + ":", Comparison);
-    }
-
-    private static string ResolveLinks(string path)
-    {
-        var current = Path.GetPathRoot(path) ?? string.Empty;
-        foreach (var part in path[current.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
-        {
-            current = Path.Combine(current, part);
-            FileSystemInfo info = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
-            if (info.LinkTarget is not null && info.ResolveLinkTarget(true) is { } target) current = target.FullName;
-        }
-        return current;
     }
 
     private static string FinalPath(string path)

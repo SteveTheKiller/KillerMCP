@@ -492,7 +492,10 @@ internal static partial class BuiltInTools
     {
         try
         {
-            var result = PdfSignatures.Inspect(arguments.GetProperty("path").GetString()!);
+            var path = arguments.GetProperty("path").GetString()!;
+            // The engine reports a file that is not there as one that is too large.
+            if (!File.Exists(path)) throw new ToolCallException("PDF not found");
+            var result = PdfSignatures.Inspect(path);
             if (JsonSerializer.Serialize(result, CamelCaseJson).Length > 65_536) throw new ToolCallException("Signature details exceed output limit");
             return result;
         }

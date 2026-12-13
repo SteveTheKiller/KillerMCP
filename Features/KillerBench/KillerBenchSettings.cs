@@ -24,10 +24,10 @@ public static class KillerBenchSettings
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> ApprovedSettings = new(StringComparer.Ordinal);
 
     public static string Folder => TestFolders.Value?.Mcp
-        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KillerMCP");
+        ?? Path.Combine(UserFolders.Get(Environment.SpecialFolder.LocalApplicationData), "KillerMCP");
 
     public static string BenchFolder => TestFolders.Value?.Bench
-        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KillerBench");
+        ?? Path.Combine(UserFolders.Get(Environment.SpecialFolder.LocalApplicationData), "KillerBench");
 
     public static string SettingsPath => Path.Combine(BenchFolder, "agent-repairs.json");
     public static string LockPath => Path.Combine(BenchFolder, "agent-repair-lock.json");

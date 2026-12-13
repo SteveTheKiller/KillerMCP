@@ -47,6 +47,8 @@ internal static class DownloadWriteReviewChecks
                 Require(Call(name, args).GetProperty("isError").GetBoolean(), name + " accepted a path outside Downloads.");
                 Require(!File.Exists(outside), "Refused output created a file.");
             }
+            var missing = Call("check_pdf_signatures_local", new { path = Path.ChangeExtension(outside, ".pdf") });
+            Require(missing.GetProperty("content")[0].GetProperty("text").GetString() == "PDF not found", "A missing PDF was reported as: " + missing);
             var annotations = JsonSerializer.SerializeToElement(ToolSafety.For("write_text_file_local"));
             Require(!annotations.GetProperty("readOnlyHint").GetBoolean(), "Writer marked read-only.");
             Console.WriteLine("PASS: direct UTF-8 text, large report, no overwrite, Downloads boundaries and annotation.");

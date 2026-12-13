@@ -18,6 +18,7 @@ internal static class DownloadFiles
     {
         get
         {
+            if (!OperatingSystem.IsWindows()) return UserFolders.LinuxDownloads;
             var id = new Guid("374DE290-123F-4565-9164-39C4925E467B");
             Marshal.ThrowExceptionForHR(SHGetKnownFolderPath(ref id, 0, IntPtr.Zero, out var pointer));
             try { return Marshal.PtrToStringUni(pointer)!; }
@@ -37,7 +38,7 @@ internal static class DownloadFiles
     private static object Write(string path, byte[] bytes)
     {
         if (bytes.Length > MaximumBytes) throw new ToolCallException("File content exceeds 4 MiB.");
-        if (!Path.IsPathFullyQualified(path) || path.Replace('/', '\\').IndexOf(':', 2) >= 0)
+        if (!Path.IsPathFullyQualified(path) || OperatingSystem.IsWindows() && path.IndexOf(':', 2) >= 0)
             throw new ToolCallException("Choose a fully qualified path for a new file in Downloads.");
         if (!InertExtensions.Contains(Path.GetExtension(path)))
             throw new ToolCallException("Choose a data file name, such as .txt, .md, .csv, .json or .pdf. Programs, shortcuts and web pages cannot be saved.");
@@ -48,7 +49,7 @@ internal static class DownloadFiles
             if (AgentPaths.WriteRefusal(path) is { } refusal) throw new ToolCallException(refusal);
             var downloads = AgentPaths.Resolve(DownloadsFolder);
             var target = AgentPaths.Resolve(path);
-            if (!string.Equals(Path.GetDirectoryName(target), downloads, StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(Path.GetDirectoryName(target), downloads, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
                 throw new ToolCallException("Files can only be saved directly in your Downloads folder.");
             if (File.Exists(target) || Directory.Exists(target)) throw new ToolCallException("Output already exists. Choose a new filename.");
             temporary = Path.Combine(downloads, ".killermcp-" + Guid.NewGuid().ToString("N") + ".tmp");
@@ -58,7 +59,7 @@ internal static class DownloadFiles
                 stream.Flush(true);
             }
             // The Internet zone travels with the file, so Windows warns before anything opens it as trusted.
-            File.WriteAllText(temporary + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n", Encoding.ASCII);
+            if (OperatingSystem.IsWindows()) File.WriteAllText(temporary + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n", Encoding.ASCII);
             File.Move(temporary, target, false);
             temporary = null;
             return new { path = target, bytes = bytes.Length };

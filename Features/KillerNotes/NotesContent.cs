@@ -112,7 +112,7 @@ internal static class NotesContent
     private static void CreatePrivateFolder(string folder)
     {
         Directory.CreateDirectory(StagingRoot);
-        if (!OperatingSystem.IsWindows()) { Directory.CreateDirectory(folder); return; }
+        if (!OperatingSystem.IsWindows()) { UserFolders.CreatePrivate(folder); return; }
         var security = new System.Security.AccessControl.DirectorySecurity();
         security.SetAccessRuleProtection(true, false);
         security.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(System.Security.Principal.WindowsIdentity.GetCurrent().User!,
