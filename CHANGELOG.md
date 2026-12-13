@@ -12,6 +12,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - The WinGet manifest leaves out `DisplayVersion`, which only repeated the package version.
 - `check_pdf_signatures_local` says when a PDF is not found instead of calling it too large.
 
+### Changed
+
+- Panes in the setup, update, repair and confirmation windows are lighter than the window behind them, and the tray menu is lighter too, so each one stands out.
+
 ### Added
 
 - The MCP host runs on Linux when built from source, with the KillerTools utilities, file tools and KillerScan's command line. The source also builds a `.deb` package that installs KillerMCP in `/opt/KillerMCP`, carries its own .NET runtime and connects agent clients with `killermcp-configure register`. Killer apps installed under `/opt` are found by themselves. Agent file rules cover Linux credential stores, system folders, links and network mounts. PDF creation and tools that need the Windows approval window are not available there yet.
