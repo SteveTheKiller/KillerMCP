@@ -4,6 +4,8 @@ All notable changes to KillerMCP are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.9] - Unreleased
+
 ## [0.9.8] - 2026-12-10
 
 0.9.8 makes PDF signing ask you first, keeps agent writes out of instruction and settings files, and adds six more lookup languages.
