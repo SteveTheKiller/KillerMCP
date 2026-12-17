@@ -174,8 +174,23 @@ if ($SkipSign) {
     }
 }
 
+Step 'Building the Linux packages'
+# Build-LinuxPackage.ps1 builds the .deb, .rpm and .tar.gz in WSL and checks them. They are copied
+# beside the installers under names without a version, so download links never go stale.
+try { $linuxBuilt = @(& (Join-Path $PSScriptRoot 'scripts\Build-LinuxPackage.ps1') -ArtifactRoot $ArtifactRoot) }
+catch { Fail "The Linux packages failed: $($_.Exception.Message)" }
+$linuxNames = [ordered]@{ '.deb' = 'KillerMCP-linux-amd64.deb'; '.rpm' = 'KillerMCP-linux-x86_64.rpm'; '.tar.gz' = 'KillerMCP-linux-x86_64.tar.gz' }
+$linuxAssets = foreach ($kind in $linuxNames.Keys) {
+    $built = @($linuxBuilt | Where-Object { "$_".EndsWith($kind) })
+    if ($built.Count -ne 1 -or -not (Test-Path -LiteralPath $built[0] -PathType Leaf)) { Fail "The Linux $kind package was not produced." }
+    $target = Join-Path $ArtifactRoot "installer\$($linuxNames[$kind])"
+    Copy-Item -LiteralPath $built[0] -Destination $target -Force
+    $target
+}
+$deb, $rpm, $tgz = $linuxAssets
+
 Step 'Writing release artifacts'
-$checksumLines = foreach ($setup in $setups) { "$((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant())  $(Split-Path -Leaf $setup)" }
+$checksumLines = foreach ($setup in @($setups) + @($linuxAssets)) { "$((Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant())  $(Split-Path -Leaf $setup)" }
 [IO.File]::WriteAllLines($sumsFile, @($checksumLines), [Text.Encoding]::ASCII)
 $changelogLines = Get-Content -LiteralPath $changelogFile
 $notes = New-Object System.Collections.Generic.List[string]
@@ -191,9 +206,18 @@ $notesFile = Join-Path $ArtifactRoot "installer\KillerMCP-$Version-notes.md"
 
 if (-not $DryRun) {
     Step "Publishing KillerMCP $Tag"
-    try { & (Join-Path $PSScriptRoot 'scripts\Publish-Release.ps1') -Repository $PSScriptRoot -Tag $Tag -Assets @($installer, $storeInstaller, $sumsFile) -NotesFile $notesFile }
+    try { & (Join-Path $PSScriptRoot 'scripts\Publish-Release.ps1') -Repository $PSScriptRoot -Tag $Tag -Assets @($installer, $storeInstaller, $deb, $rpm, $tgz, $sumsFile) -NotesFile $notesFile }
     catch { Fail $_.Exception.Message }
     gh release view $Tag --json url --jq '.url'
+    Step 'Publishing the Linux packages to packages.killertools.net'
+    # The shared Killer Tools package repository. The release is already public, so a failure here
+    # is reported with the retry command instead of failing the release.
+    $packageRepo = Join-Path (Split-Path $PSScriptRoot -Parent) 'killertools-apt\Publish-Release.ps1'
+    try { & $packageRepo -Repo KillerMCP -Tag $Tag -Deb $deb -Rpm $rpm }
+    catch {
+        Write-Host "WARNING: packages.killertools.net was not updated: $($_.Exception.Message)" -ForegroundColor Yellow
+        Write-Host "Retry only this step with: & '$packageRepo' -Repo KillerMCP -Tag $Tag -Deb '$deb' -Rpm '$rpm'" -ForegroundColor Yellow
+    }
     if ($SkipStore) {
         Write-Host 'Microsoft Store submission skipped. Add the published installer package manually when ready.' -ForegroundColor Yellow
     } else {
