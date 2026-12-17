@@ -1,7 +1,9 @@
 param([string]$ArtifactRoot = '', [switch]$SkipTest)
 
-# Build killermcp_<version>_amd64.deb, which installs KillerMCP in /opt/KillerMCP. WSL packs it with dpkg-deb.
-# The package carries the .NET runtime, because most Linux systems have no .NET 10 package to depend on.
+# Build the Linux packages, which install KillerMCP in /opt/KillerMCP or run from an unpacked folder:
+#   killermcp_<version>_amd64.deb, killermcp-<version>-1.x86_64.rpm and killermcp-<version>-linux-x86_64.tar.gz
+# WSL packs them with dpkg-deb, rpmbuild and tar, so it needs those, plus rpm2cpio and cpio for the check.
+# The packages carry the .NET runtime, because most Linux systems have no .NET 10 package to depend on.
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $ArtifactRoot = & (Join-Path $PSScriptRoot 'Get-ArtifactRoot.ps1') -ArtifactRoot $ArtifactRoot
@@ -17,11 +19,13 @@ function Get-LinuxPath([string]$Path) {
 }
 $output = Join-Path $ArtifactRoot 'packages\linux-x64'
 New-Item -ItemType Directory -Path $output -Force | Out-Null
-$package = Join-Path $output "killermcp_${version}_amd64.deb"
-& wsl.exe -e bash (Get-LinuxPath (Join-Path $PSScriptRoot 'linux\build-deb.sh')) (Get-LinuxPath (Join-Path $ArtifactRoot 'staging\linux-x64-store')) $version (Get-LinuxPath $output) | Out-Null
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $package)) { throw 'The Linux package was not built.' }
+$packages = @("killermcp_${version}_amd64.deb", "killermcp-$version-1.x86_64.rpm", "killermcp-$version-linux-x86_64.tar.gz") | ForEach-Object { Join-Path $output $_ }
+foreach ($package in $packages) { Remove-Item -LiteralPath $package -Force -ErrorAction SilentlyContinue }
+& wsl.exe -e bash (Get-LinuxPath (Join-Path $PSScriptRoot 'linux\build-packages.sh')) (Get-LinuxPath (Join-Path $ArtifactRoot 'staging\linux-x64-store')) $version (Get-LinuxPath $output) | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'The Linux packages were not built.' }
+foreach ($package in $packages) { if (-not (Test-Path -LiteralPath $package)) { throw "The Linux package was not built: $package" } }
 if (-not $SkipTest) {
-    & wsl.exe -e bash (Get-LinuxPath (Join-Path $PSScriptRoot 'linux\test-deb.sh')) (Get-LinuxPath $package) $version | Out-Host
-    if ($LASTEXITCODE -ne 0) { throw 'The Linux package failed its check.' }
+    & wsl.exe -e bash (Get-LinuxPath (Join-Path $PSScriptRoot 'linux\test-packages.sh')) (Get-LinuxPath $output) $version | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw 'The Linux packages failed their check.' }
 }
-Write-Output $package
+Write-Output $packages

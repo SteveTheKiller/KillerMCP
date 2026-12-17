@@ -4,7 +4,7 @@
 #   .\test.ps1
 #
 # These are the same checks the Checks workflow runs, with isolated fixtures in a temp folder,
-# plus the Linux checks and the .deb package, which need WSL and are skipped without it.
+# plus the Linux checks and the .deb, .rpm and .tar.gz packages, which need WSL and are skipped without it.
 # The administrator approval tests are skipped on SHREDDER; SN01 and the Checks workflow run them.
 # The approval window render, the configurator lifetime test and the executable installer reviews
 # refuse to run on SHREDDER; they stay on the disposable lab with scripts\Test-All.ps1.

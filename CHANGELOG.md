@@ -18,7 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ### Added
 
-- The MCP host runs on Linux when built from source, with the KillerTools utilities, file tools and KillerScan's command line. The source also builds a `.deb` package that installs KillerMCP in `/opt/KillerMCP`, carries its own .NET runtime and connects agent clients with `killermcp-configure register`. Killer apps installed under `/opt` are found by themselves. Agent file rules cover Linux credential stores, system folders, links and network mounts. PDF creation and tools that need the Windows approval window are not available there yet.
+- The MCP host runs on Linux when built from source, with the KillerTools utilities, file tools and KillerScan's command line. The source also builds a `.deb` and an `.rpm` that install KillerMCP in `/opt/KillerMCP`, and a `.tar.gz` that runs from any folder. They carry their own .NET runtime and connect agent clients with `killermcp-configure register`. Killer apps installed under `/opt` are found by themselves. Agent file rules cover Linux credential stores, system folders, links and network mounts. PDF creation and tools that need the Windows approval window are not available there yet.
 
 ## [0.9.8] - 2026-12-10
 

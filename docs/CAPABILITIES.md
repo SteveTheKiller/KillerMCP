@@ -43,7 +43,7 @@ KillerMCP writes a local JSON Lines log at `%LOCALAPPDATA%\KillerMCP\tool-calls.
 
 ### Linux
 
-The MCP host also runs on Linux when built from source. [Architecture](ARCHITECTURE.md#linux-package) covers building a 64-bit `.deb` package; it is not a release download yet. It is tested on Ubuntu 26.04, and its dependencies are named for Debian 12, Ubuntu 22.04 and later. After installing it, run `killermcp-configure register` from your own account, without `sudo`, to connect your agent clients. Run `killermcp-configure unregister` before removing the package.
+The MCP host also runs on Linux when built from source. [Architecture](ARCHITECTURE.md#linux-package) covers building a 64-bit `.deb`, `.rpm` and `.tar.gz`; they are not release downloads yet. It is tested on Ubuntu 26.04, and its dependencies are named for Debian 12, Ubuntu 22.04 and later. After installing it, run `killermcp-configure register` from your own account, without `sudo`, to connect your agent clients. Run `killermcp-configure unregister` before removing the package.
 
 The KillerTools utilities work on Linux. A Killer app is found at `/opt/<App>/<App>`, such as `/opt/KillerScan/KillerScan`, or where its `_CLI` variable points. KillerMCP's settings, server list and tool call log are normally in `~/.local/share/KillerMCP`. [Architecture](ARCHITECTURE.md#build-and-verification) has the build command.
 
