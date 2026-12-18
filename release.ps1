@@ -105,6 +105,12 @@ if (-not $SkipSign -and -not $SkipStore) {
     catch { Fail "Microsoft Store preflight failed: $($_.Exception.Message)" }
 }
 
+# The package repository is published after the release is public, so its login and signing key are
+# checked here, where -DryRun sees them, instead of failing after the tag.
+Step 'Checking the package repository'
+try { & (Join-Path (Split-Path $PSScriptRoot -Parent) 'killertools-apt\Test-PublishReady.ps1') }
+catch { Fail "packages.killertools.net could not be published: $($_.Exception.Message)" }
+
 Step 'Checking dependencies'
 Invoke-Checked { dotnet restore KillerMCP.slnx } 'KillerMCP dependency restore failed.'
 # The vulnerability listing exits 0 even when it finds something, so its report is read instead.
