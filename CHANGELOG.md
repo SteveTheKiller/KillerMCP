@@ -4,21 +4,42 @@ All notable changes to KillerMCP are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.9.9] - Unreleased
+## [2.0.0] - Unreleased
+
+2.0.0 runs on Linux, describes every tool argument to your agent, speaks the current MCP version, and reaches more of KillerNotes, KillerPDF, KillerBench and KillerShell.
+
+### Security
+
+- File reads on Windows also refuse Google Cloud, GitHub CLI, PostgreSQL and .NET user secrets, Terraform and Yarn credentials, and Bash, Python, Node and database history. The git settings of submodules and worktrees are refused as well.
+- `killershell_storage_report` leaves out protected folders and files, and the registry tool refuses Windows account secrets under every control set.
 
 ### Fixed
 
+- A malformed request no longer stops the whole MCP server.
+- One client's unusable settings no longer stop KillerMCP from connecting or disconnecting the others.
+- Scan results and saved scan reports say when the device limit cut the list.
+- A KillerBench check can be saved as a note, and a failed or cancelled scan can no longer be saved as an empty report.
+- Large saved versions of a note can be read with `killernotes_version_get`.
+- App timeouts, oversized files, long text with emoji and photo calculations out of range explain what went wrong.
+- Working copies of documents left behind by a forced stop are cleaned up.
 - The Chocolatey package no longer puts `KillerMCP-Setup.exe` on the PATH.
 - The WinGet manifest leaves out `DisplayVersion`, which only repeated the package version.
 - `check_pdf_signatures_local` says when a PDF is not found instead of calling it too large.
 
 ### Changed
 
+- Every tool argument has a description, and many tool descriptions are clearer about limits and defaults.
+- Results show accented letters, symbols and other scripts as plain text instead of escape codes.
 - Panes in the setup, update, repair and confirmation windows are lighter than the window behind them, and the tray menu is lighter too, so each one stands out.
 
 ### Added
 
-- The MCP host runs on Linux when built from source, with the KillerTools utilities, file tools and KillerScan's command line. The source also builds a `.deb` and an `.rpm` that install KillerMCP in `/opt/KillerMCP`, and a `.tar.gz` that runs from any folder. They carry their own .NET runtime and connect agent clients with `killermcp-configure register`. Killer apps installed under `/opt` are found by themselves. Agent file rules cover Linux credential stores, system folders, links and network mounts. PDF creation and tools that need the Windows approval window are not available there yet.
+- KillerMCP supports MCP 2026-07-28 and still works with clients that use the older versions.
+- KillerNotes tools move a note to the trash, convert it between Markdown and rich text, export every note, import a folder of notes and save a vault backup, when the installed KillerNotes supports them.
+- `killerpdf_preview_redaction` shows what a redaction would remove without writing a file. With KillerPDF 1.9.5 or newer, the PDF tools that read a document also take its password.
+- `killerbench_check` offers 76 more read-only checks, covering printing, Windows Update, installers, storage, firewall, proxy and network settings. Each appears when the installed KillerBench has it.
+- `killershell_read_event_log` can return one level or only entries that match a text.
+- The MCP host runs on Linux, with the KillerTools utilities, file tools and KillerScan's command line. A `.deb` and an `.rpm` install KillerMCP in `/opt/KillerMCP`, and a `.tar.gz` runs from any folder. They carry their own .NET runtime and connect agent clients with `killermcp-configure register`. KillerScan, KillerPDF and Killendar are found by themselves when installed under `/opt`. Agent file rules cover Linux credential stores, system folders, links and network mounts. PDF creation and tools that need the Windows approval window are not available there yet.
 
 ## [0.9.8] - 2026-12-10
 
