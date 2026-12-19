@@ -34,6 +34,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ### Added
 
+- The setup, update, repair approval and signing windows and the notification area menu follow your Windows display language, in 28 languages. Arabic, Hebrew, Persian and Urdu read right to left.
 - KillerMCP supports MCP 2026-07-28 and still works with clients that use the older versions.
 - KillerNotes tools move a note to the trash, convert it between Markdown and rich text, export every note, import a folder of notes and save a vault backup, when the installed KillerNotes supports them.
 - `killerpdf_preview_redaction` shows what a redaction would remove without writing a file. With KillerPDF 1.9.5 or newer, the PDF tools that read a document also take its password.

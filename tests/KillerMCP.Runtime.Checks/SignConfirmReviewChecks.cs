@@ -58,6 +58,7 @@ internal static class SignConfirmReviewChecks
             if (asked.Count != 1) failures.Add("The forged-line signature did not ask exactly once.");
             else
             {
+                failures.AddRange(ApprovalTextReviewChecks.UntranslatedSignature(asked[0]));
                 var lines = asked[0].Command.Split('\n');
                 if (lines.Any(line => line.StartsWith("Timestamp server", StringComparison.Ordinal) || line.StartsWith("Certificate file C:\\trusted", StringComparison.Ordinal)))
                     failures.Add("A reason added its own approval line: " + asked[0].Command);
@@ -72,6 +73,7 @@ internal static class SignConfirmReviewChecks
             if (listed.IsError) failures.Add("A public timestamp server was refused: " + listed.Text);
             else if (asked.Count != 1 || !asked[0].Command.Contains("https://timestamp.digicert.com", StringComparison.Ordinal))
                 failures.Add("The approval does not name the timestamp server.");
+            else failures.AddRange(ApprovalTextReviewChecks.UntranslatedSignature(asked[0]));
 
             using var hints = JsonDocument.Parse(JsonSerializer.Serialize(ToolSafety.For("killerpdf_sign")));
             if (!hints.RootElement.GetProperty("destructiveHint").GetBoolean()) failures.Add("killerpdf_sign is not annotated as destructive.");

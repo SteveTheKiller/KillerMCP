@@ -3,6 +3,7 @@ using System.Web.Script.Serialization;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using KillerMCP.Localization;
 
 namespace KillerMCP.Notify;
 
@@ -18,20 +19,25 @@ public partial class RepairConfirmWindow : Window
     private RepairConfirmWindow(RepairApprovalText request)
     {
         InitializeComponent();
+        LocalizedWindow.Apply(this);
+        if (request.TargetShown == request.Target) LocalizedWindow.KeepLeftToRight(TargetText);
+        // Signature details are lines of translated labels, so only a command keeps its own direction.
+        if (!request.IsSignature) LocalizedWindow.KeepLeftToRight(CommandText);
         TaskbarIdentity.Track(this);
         GrainLayer.Background = UpdateWindow.CreateGrain();
         PaneGrain.Background = GrainLayer.Background;
         Title = request.WindowTitle;
+        LocalizedWindow.Heading(HeadingText);
         HeadingText.Text = request.Heading;
         SidebarLabel.Text = request.SidebarLabel;
         TargetLabel.Text = request.TargetLabel;
         DetailsExpander.Header = request.DetailsHeader;
         FooterText.Text = request.Footer;
-        TitleText.Text = request.Title;
-        TargetText.Text = request.Target;
+        TitleText.Text = request.TitleShown;
+        TargetText.Text = request.TargetShown;
         TierText.Text = request.KindText;
-        EffectsText.Text = request.Effects;
-        CommandText.Text = request.Command;
+        EffectsText.Text = request.EffectsShown;
+        CommandText.Text = request.CommandShown;
         _timer.Tick += Timer_Tick;
         Closed += (_, _) => { _closed = true; _timer.Stop(); };
         Loaded += (_, _) =>
@@ -61,7 +67,7 @@ public partial class RepairConfirmWindow : Window
         UpdateTimer();
     }
 
-    private void UpdateTimer() => TimerText.Text = $"Closes in {_remaining / 60}:{_remaining % 60:00}";
+    private void UpdateTimer() => TimerText.Text = Loc.Format("Str_Approve_ClosesIn", $"{_remaining / 60}:{_remaining % 60:00}");
 
     private void Approve_Click(object sender, RoutedEventArgs e)
     {

@@ -18,8 +18,8 @@ switch ($Kind) {
     }
     'SetupDialog' {
         $type = $assembly.GetType('KillerMCP.Setup.SetupDialog', $true)
-        $constructor = $type.GetConstructor([Reflection.BindingFlags]'Instance,NonPublic', $null, [type[]]@([string],[string],[bool],[string]), $null)
-        $window = $constructor.Invoke(@('Uninstall KillerMCP?', 'This removes KillerMCP and disconnects it from compatible agent clients on this computer.', $true, 'Uninstall'))
+        $constructor = $type.GetConstructor([Reflection.BindingFlags]'Instance,NonPublic', $null, [type[]]@([string],[string],[bool],[string],[bool]), $null)
+        $window = $constructor.Invoke(@('Uninstall KillerMCP?', 'This removes KillerMCP and disconnects it from compatible agent clients on this computer.', $true, 'Uninstall', $false))
         $targetName = 'OkButton'
     }
     'UpdateWindow' {
@@ -29,7 +29,7 @@ switch ($Kind) {
     }
     'RepairConfirmWindow' {
         $type = $assembly.GetType('KillerMCP.Notify.RepairConfirmWindow', $true)
-        $request = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"Title":"Confirm repair","Effects":"Review the proposed repair before continuing.","Command":"example repair"}'))
+        $request = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes('{"Action":"example","Title":"Confirm repair","Tier":"Safe","Target":"Example","Effects":"Review the proposed repair before continuing.","Command":"example repair"}'))
         $window = $type.GetMethod('TryCreate').Invoke($null, @($request))
         $targetName = 'DenyButton'
     }

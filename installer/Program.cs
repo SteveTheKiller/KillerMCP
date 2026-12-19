@@ -51,6 +51,7 @@ namespace KillerMCP.Setup
             bool notify = args.Any(value => value.Equals("/notify", StringComparison.OrdinalIgnoreCase));
             bool uninstall = args.Any(value => value.Equals("/uninstall", StringComparison.OrdinalIgnoreCase));
             bool checkUpdate = args.Any(value => value.Equals("/check-update", StringComparison.OrdinalIgnoreCase));
+            KillerMCP.Localization.Loc.UseWindowsLanguage();
             if (ElevationRefusal(IsSystem(), isolated) is { } elevated)
             {
                 Console.Error.WriteLine(elevated);

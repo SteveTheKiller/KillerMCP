@@ -5,5 +5,9 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../KillerMCP.csproj" />
+    <!-- The approval window's translation, checked against the records the host really sends it. -->
+    <Compile Include="../../Shell/Loc.cs" Link="Loc.cs" />
+    <Compile Include="../../Shell/ApprovalTranslation.cs" Link="ApprovalTranslation.cs" />
   </ItemGroup>
+  <Import Project="../../Strings/Strings.props" />
 </Project>

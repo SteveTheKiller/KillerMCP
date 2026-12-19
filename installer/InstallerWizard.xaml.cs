@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using KillerMCP.Localization;
 
 namespace KillerMCP.Setup
 {
@@ -24,6 +25,9 @@ namespace KillerMCP.Setup
             _destination = destination;
             _isolated = isolated;
             InitializeComponent();
+            LocalizedWindow.Apply(this);
+            LocalizedWindow.Heading(Heading);
+            LocalizedWindow.KeepLeftToRight(InstallLocation);
             _preferencesPath = UpdatePreferences.PathFor(destination, isolated);
             _initialBehavior = UpdatePreferences.Read(_preferencesPath);
             foreach (ComboBoxItem option in UpdateBehaviorBox.Items)
@@ -58,7 +62,7 @@ namespace KillerMCP.Setup
                 return;
             }
             bool ready = Program.HasRuntime10(_isolated);
-            RuntimeStatus.Text = ready ? ".NET 10 runtime detected" : ".NET 10 runtime required before installation";
+            RuntimeStatus.Text = Loc.Get(ready ? "Str_Setup_RuntimeReady" : "Str_Setup_RuntimeMissing");
             RuntimeStatus.Foreground = ready ? (Brush)FindResource("PrimaryBrush") : new SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 190, 80));
             RuntimeLink.Visibility = ready ? Visibility.Collapsed : Visibility.Visible;
             InstallButton.IsEnabled = ready;
@@ -72,9 +76,9 @@ namespace KillerMCP.Setup
             if (!present) return;
 
             bool current = string.Equals(_installedVersion, Program.CurrentVersion, StringComparison.Ordinal);
-            Heading.Text = current ? "KillerMCP is already installed" : "KillerMCP is ready to upgrade";
-            Status.Text = "Installed version " + _installedVersion;
-            InstallButton.Content = current ? "Reinstall" : "Upgrade";
+            Heading.Text = Loc.Get(current ? "Str_Setup_AlreadyInstalled" : "Str_Setup_ReadyToUpgrade");
+            Status.Text = Loc.Format("Str_Setup_InstalledVersion", _installedVersion);
+            InstallButton.Content = Loc.Get(current ? "Str_Reinstall" : "Str_Upgrade");
         }
 
         private async void Install_Click(object sender, RoutedEventArgs e)
@@ -86,23 +90,23 @@ namespace KillerMCP.Setup
                 string behavior = (string)((ComboBoxItem)UpdateBehaviorBox.SelectedItem).Tag;
                 UpdateBehaviorBox.IsEnabled = false;
                 InstallButton.IsEnabled = false;
-                Heading.Text = "Installing KillerMCP";
-                Status.Text = "Verifying the native runtime and connecting compatible agent clients...";
+                Heading.Text = Loc.Get("Str_Setup_Installing");
+                Status.Text = Loc.Get("Str_Setup_InstallingStatus");
                 await Task.WhenAll(Task.Run(() => Program.Install(_destination)), Task.Delay(700));
                 UpdatePreferences.Save(_preferencesPath, behavior, _initialBehavior);
                 _installed = true;
-                Heading.Text = "KillerMCP is installed";
-                Status.Text = "Installed. Restart your agent client, then start a new chat to load KillerMCP tools."
-                    + (Program.InstallWarnings.Count == 0 ? string.Empty : Environment.NewLine + string.Join(Environment.NewLine, Program.InstallWarnings.Select(warning => warning.Substring("Warning: ".Length))));
+                Heading.Text = Loc.Get("Str_Setup_Installed");
+                Status.Text = Loc.Get("Str_Setup_InstalledStatus")
+                    + (Program.InstallWarnings.Count == 0 ? string.Empty : Environment.NewLine + string.Join(Environment.NewLine, Program.InstallWarnings.Select(warning => Loc.Translate(warning.Substring("Warning: ".Length)))));
                 Status.Foreground = (Brush)FindResource("PrimaryBrush");
-                InstallButton.Content = "Done";
+                InstallButton.Content = Loc.Get("Str_Done");
                 InstallButton.IsEnabled = true;
                 UninstallButton.Visibility = Visibility.Collapsed;
             }
             catch (Exception exception)
             {
                 UpdateBehaviorBox.IsEnabled = true;
-                Status.Text = exception.Message;
+                Status.Text = Loc.Translate(exception.Message);
                 Status.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(227, 93, 106));
                 InstallButton.IsEnabled = true;
             }
@@ -115,21 +119,21 @@ namespace KillerMCP.Setup
             {
                 InstallButton.IsEnabled = false;
                 UninstallButton.IsEnabled = false;
-                Heading.Text = "Uninstalling KillerMCP";
-                Status.Text = "Removing the native runtime and agent connections...";
+                Heading.Text = Loc.Get("Str_Setup_Uninstalling");
+                Status.Text = Loc.Get("Str_Setup_UninstallingStatus");
                 var uninstall = Task.Run(() => Program.UninstallRegistered(_destination));
                 await Task.WhenAll(uninstall, Task.Delay(700));
                 _installed = true;
-                Heading.Text = "KillerMCP was uninstalled";
-                Status.Text = uninstall.Result.Count == 0 ? "KillerMCP and its agent connections were removed." : Program.ClientWarningText(uninstall.Result);
+                Heading.Text = Loc.Get("Str_Setup_Uninstalled");
+                Status.Text = uninstall.Result.Count == 0 ? Loc.Get("Str_Setup_UninstalledStatus") : Loc.Translate(Program.ClientWarningText(uninstall.Result));
                 Status.Foreground = (Brush)FindResource("PrimaryBrush");
-                InstallButton.Content = "Done";
+                InstallButton.Content = Loc.Get("Str_Done");
                 InstallButton.IsEnabled = true;
                 UninstallButton.Visibility = Visibility.Collapsed;
             }
             catch (Exception exception)
             {
-                Status.Text = exception.Message;
+                Status.Text = Loc.Translate(exception.Message);
                 Status.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(227, 93, 106));
                 InstallButton.IsEnabled = true;
                 UninstallButton.IsEnabled = true;

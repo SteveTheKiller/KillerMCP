@@ -7,6 +7,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using KillerMCP.Localization;
 
 namespace KillerMCP.Notify;
 
@@ -43,9 +44,7 @@ public partial class UpdateWindow : Window
 
     internal bool OffersUpdate => !_updated && _latestVersion is not null;
 
-    internal string TrayTip => _runs.Busy && Automatic
-        ? $"Downloading KillerMCP {_latestVersion}"
-        : $"KillerMCP {_latestVersion} is available";
+    internal string TrayTip => Loc.Format(_runs.Busy && Automatic ? "Str_Tray_Downloading" : "Str_Tray_Available", _latestVersion);
 
     public UpdateWindow(string[] args) : this(args, new UpdateWindowOptions()) { }
 
@@ -53,6 +52,8 @@ public partial class UpdateWindow : Window
     {
         _options = options;
         InitializeComponent();
+        LocalizedWindow.Apply(this);
+        LocalizedWindow.Heading(HeadingText);
         TaskbarIdentity.Track(this);
         GrainLayer.Background = CreateGrain();
         PaneGrain.Background = GrainLayer.Background;
@@ -102,26 +103,27 @@ public partial class UpdateWindow : Window
         SelectBehavior(ReadBehavior());
         _loadingPreferences = false;
 
-        SetHeading("A new KillerMCP is ready");
-        BodyText.Text = "Update the local host, reconnect supported agent clients, and pick up the newest Killer tools.";
-        UpdateButton.Content = "Update now";
+        SetHeading(Loc.Get("Str_Update_NewHeading"));
+        BodyText.Text = Loc.Get("Str_Update_NewBody");
+        UpdateButton.Content = Loc.Get("Str_Update_Now");
         UpdateButton.Visibility = Visibility.Visible;
         UpdateButton.IsEnabled = true;
-        LaterButton.Content = "Later";
+        LaterButton.Content = Loc.Get("Str_Update_Later");
         LaterButton.Margin = new Thickness(0, 0, 6, 0);
         SetSidebarVersion(_latestVersion ?? _installedVersion);
-        VersionText.Text = _latestVersion is null ? $"Installed v{_installedVersion}" : $"Installed v{_installedVersion}\nAvailable v{_latestVersion}";
-        SetStatus("Signed Windows installer from GitHub Releases");
+        VersionText.Text = Loc.Format("Str_Update_Installed", _installedVersion)
+            + (_latestVersion is null ? string.Empty : "\n" + Loc.Format("Str_Update_Available", _latestVersion));
+        SetStatus(Loc.Get("Str_Update_Source"));
         ShowNotes(_latestVersion is null ? null : ReleaseNotes.Read(_statusPath, _latestVersion));
         UpdateStateChanged?.Invoke();
         if (_updated) ShowSuccess();
         else if (_latestVersion is null)
         {
-            SetHeading("Update KillerMCP");
-            BodyText.Text = "Open a new agent chat to check for a newer release.";
-            StatusText.Text = "No update has been selected";
+            SetHeading(Loc.Get("Str_Update_NoneHeading"));
+            BodyText.Text = Loc.Get("Str_Update_NoneBody");
+            StatusText.Text = Loc.Get("Str_Update_NoneStatus");
             UpdateButton.Visibility = Visibility.Collapsed;
-            LaterButton.Content = "Close";
+            LaterButton.Content = Loc.Get("Str_Close");
             LaterButton.Margin = new Thickness(0);
         }
     }
@@ -157,19 +159,19 @@ public partial class UpdateWindow : Window
                 _options.Exit(this);
                 return;
             }
-            SetHeading("Your update is ready");
-            BodyText.Text = "The signed installer has been downloaded and verified. Install it when you are ready.";
-            SetStatus("SHA256 and Windows signature verified");
-            UpdateButton.Content = "Install now";
+            SetHeading(Loc.Get("Str_Update_ReadyHeading"));
+            BodyText.Text = Loc.Get("Str_Update_ReadyBody");
+            SetStatus(Loc.Get("Str_Update_ReadyStatus"));
+            UpdateButton.Content = Loc.Get("Str_Update_InstallNow");
             _options.Show(this);
         }
         catch (Exception exception)
         {
             if (!_runs.IsCurrent(run)) return;
-            SetHeading("The update needs your attention");
-            BodyText.Text = "KillerMCP could not download and verify the update automatically.";
-            SetStatus(exception.Message);
-            UpdateButton.Content = "Open release";
+            SetHeading(Loc.Get("Str_Update_FailedHeading"));
+            BodyText.Text = Loc.Get("Str_Update_FailedBody");
+            SetStatus(Loc.Translate(exception.Message));
+            UpdateButton.Content = Loc.Get("Str_Update_OpenRelease");
             _openReleaseOnClick = true;
             _options.Show(this);
         }
@@ -196,7 +198,7 @@ public partial class UpdateWindow : Window
         {
             if (_downloadedInstaller is null)
             {
-                SetStatus("Downloading and verifying the signed update...");
+                SetStatus(Loc.Get("Str_Update_Downloading"));
                 var installer = await _options.Download(_latestVersion);
                 // A newer notification arrived during the download; the window now offers that one.
                 if (!_runs.IsCurrent(run)) return;
@@ -204,7 +206,7 @@ public partial class UpdateWindow : Window
             }
             // The download may have waited in the temporary folder since it was checked, so it is checked again
             // through the same open file that starts.
-            SetStatus("Starting the verified upgrade...");
+            SetStatus(Loc.Get("Str_Update_Starting"));
             if (!_options.StartInstaller(_downloadedInstaller, _latestVersion, "/silent /notify"))
             {
                 _downloadedInstaller = null;
@@ -215,9 +217,9 @@ public partial class UpdateWindow : Window
         catch (Exception exception)
         {
             if (!_runs.IsCurrent(run)) return;
-            SetStatus("Automatic update failed. Opening the release page.");
+            SetStatus(Loc.Get("Str_Update_FailedOpening"));
             UpdateButton.IsEnabled = true;
-            if (!OpenUrl(_releaseUrl)) SetStatus("Automatic update failed. Open the release page manually: " + _releaseUrl);
+            if (!OpenUrl(_releaseUrl)) SetStatus(Loc.Format("Str_Update_FailedManual", _releaseUrl));
             Debug.WriteLine(exception);
         }
         finally
@@ -228,13 +230,13 @@ public partial class UpdateWindow : Window
 
     private void ShowSuccess()
     {
-        SetHeading("KillerMCP is up to date");
+        SetHeading(Loc.Get("Str_Update_DoneHeading"));
         SetSidebarVersion(_latestVersion ?? _installedVersion);
-        VersionText.Text = $"Updated to v{_latestVersion}";
-        BodyText.Text = "The update finished successfully. Open a new agent chat to use the newest Killer tools.";
-        StatusText.Text = "Update installed and client connections refreshed";
+        VersionText.Text = Loc.Format("Str_Update_DoneVersion", _latestVersion);
+        BodyText.Text = Loc.Get("Str_Update_DoneBody");
+        StatusText.Text = Loc.Get("Str_Update_DoneStatus");
         UpdateButton.Visibility = Visibility.Collapsed;
-        LaterButton.Content = "Close";
+        LaterButton.Content = Loc.Get("Str_Close");
         LaterButton.Margin = new Thickness(0);
     }
 
@@ -273,7 +275,7 @@ public partial class UpdateWindow : Window
         try { KillerMCP.Setup.UpdatePreferences.Write(PreferencesPath(), behavior); }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            SetStatus("Your update choice could not be saved: " + exception.Message);
+            SetStatus(Loc.Format("Str_Update_ChoiceNotSaved", exception.Message));
         }
     }
 
@@ -298,7 +300,7 @@ public partial class UpdateWindow : Window
     private void Later_Click(object sender, RoutedEventArgs e) => Close();
 
     private void SetSidebarVersion(string version) =>
-        SidebarVersion.SetVersion(version, () => OpenUrl(ReleaseNotes.ReleaseUrl(version)), $"Open the {version} release notes");
+        SidebarVersion.SetVersion(version, () => OpenUrl(ReleaseNotes.ReleaseUrl(version)), Loc.Format("Str_Update_OpenNotes", version));
 
     private void ReleaseNotes_Click(object sender, RoutedEventArgs e) => OpenReleaseNotes();
 
@@ -347,12 +349,10 @@ public partial class UpdateWindow : Window
         bool show = notes is not null;
         NotesPanel.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         NotesRow.Height = show ? new GridLength(1, GridUnitType.Star) : GridLength.Auto;
-        // The notes get the extra height; without them the window keeps the family setup size.
-        Height = show ? 450 : 390;
         if (notes is null) return;
-        NotesHeading.Text = $"What's new in {_latestVersion}";
-        NotesLink.ToolTip = $"Open the {_latestVersion} release notes on GitHub";
-        System.Windows.Automation.AutomationProperties.SetName(NotesLink, "Full release notes");
+        NotesHeading.Text = Loc.Format("Str_Update_WhatsNew", _latestVersion);
+        NotesLink.ToolTip = Loc.Format("Str_Update_OpenNotesGitHub", _latestVersion);
+        System.Windows.Automation.AutomationProperties.SetName(NotesLink, Loc.Get("Str_Update_FullNotes"));
         var text = (Brush)FindResource("MutedTextBrush");
         var muted = (Brush)FindResource("DimTextBrush");
         var accent = (Brush)FindResource("PrimaryBrush");

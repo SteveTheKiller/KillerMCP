@@ -18,6 +18,8 @@ File.WriteAllText(Path.Combine(installed, "sub", "a.dll"), "fixture");
 File.WriteAllText(Path.Combine(outside, "secret.txt"), "outside");
 try
 {
+    TranslationChecks.Run();
+
     // The repair approval shows what the agent chose: the target, the tier and the exact command.
     var approval = KillerMCP.Notify.RepairApprovalText.Parse(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new Dictionary<string, object>
     {

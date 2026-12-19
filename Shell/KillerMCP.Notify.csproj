@@ -34,4 +34,5 @@
     <Page Include="..\Themes\Black.xaml" Link="Themes\Black.xaml" />
     <Page Include="..\Themes\Accents\Black\Magenta.xaml" Link="Themes\Accents\Black\Magenta.xaml" />
   </ItemGroup>
+  <Import Project="..\Strings\Strings.props" />
 </Project>

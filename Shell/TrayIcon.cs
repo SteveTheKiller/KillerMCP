@@ -84,6 +84,7 @@ internal sealed class TrayIcon : IDisposable
     private void ShowMenu()
     {
         var menu = new ContextMenu { Placement = PlacementMode.MousePoint };
+        KillerMCP.Localization.LocalizedWindow.Apply(menu);
         MenuItem Item(string header, Action click)
         {
             var item = new MenuItem { Header = header };
@@ -91,10 +92,10 @@ internal sealed class TrayIcon : IDisposable
             menu.Items.Add(item);
             return item;
         }
-        Item("Open update", () => OpenRequested?.Invoke()).FontWeight = FontWeights.SemiBold;
-        Item("Release notes", () => ReleaseNotesRequested?.Invoke());
+        Item(KillerMCP.Localization.Loc.Get("Str_Tray_Open"), () => OpenRequested?.Invoke()).FontWeight = FontWeights.SemiBold;
+        Item(KillerMCP.Localization.Loc.Get("Str_Tray_Notes"), () => ReleaseNotesRequested?.Invoke());
         menu.Items.Add(new Separator());
-        Item("Exit", () => ExitRequested?.Invoke());
+        Item(KillerMCP.Localization.Loc.Get("Str_Tray_Exit"), () => ExitRequested?.Invoke());
         // The menu closes on an outside click only when this process owns the foreground.
         SetForegroundWindow(_source.Handle);
         menu.IsOpen = true;

@@ -1,0 +1,7 @@
+<Project>
+  <!-- Embeds the window text in every language. Shell\Loc.cs reads it back by these names. -->
+  <ItemGroup>
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)*.xaml" Link="Strings\%(Filename).xaml"
+                      LogicalName="KillerMCP.Strings.%(Filename).xaml" WithCulture="false" />
+  </ItemGroup>
+</Project>

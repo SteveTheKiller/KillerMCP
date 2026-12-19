@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using KillerMCP.Localization;
 
 namespace KillerMCP.Setup
 {
@@ -13,11 +14,13 @@ namespace KillerMCP.Setup
         private SetupDialog(string heading, string detail, bool confirmation, string? confirmLabel = null, bool cancelIsDefault = false)
         {
             InitializeComponent();
+            LocalizedWindow.Apply(this);
             TaskbarIdentity.Track(this);
+            LocalizedWindow.Heading(HeadingText);
             HeadingText.Text = heading;
             DetailText.Text = detail;
             CancelButton.Visibility = confirmation ? Visibility.Visible : Visibility.Collapsed;
-            OkButton.Content = confirmLabel ?? (confirmation ? "Uninstall" : "OK");
+            OkButton.Content = confirmLabel ?? Loc.Get(confirmation ? "Str_Uninstall" : "Str_OK");
             // For a step that cannot be undone, a stray Enter cancels instead of confirming.
             OkButton.IsDefault = !cancelIsDefault;
             CancelButton.IsDefault = cancelIsDefault;
@@ -35,8 +38,8 @@ namespace KillerMCP.Setup
             bool ownsApplication = Application.Current == null;
             Application? application = ownsApplication ? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown } : null;
             var dialog = new SetupDialog(
-                "Uninstall KillerMCP?",
-                "This removes KillerMCP and disconnects it from compatible agent clients on this computer.",
+                Loc.Get("Str_Dialog_UninstallHeading"),
+                Loc.Get("Str_Dialog_UninstallDetail"),
                 confirmation: true,
                 cancelIsDefault: true);
             if (owner != null) { dialog.Owner = owner; dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner; }
@@ -50,10 +53,10 @@ namespace KillerMCP.Setup
         {
             var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             var dialog = new SetupDialog(
-                "KillerMCP " + version + " is ready",
-                "A signed update is available. Install it now to refresh the local MCP host and agent connections.",
+                Loc.Format("Str_Dialog_UpdateHeading", version),
+                Loc.Get("Str_Dialog_UpdateDetail"),
                 confirmation: true,
-                confirmLabel: "Update");
+                confirmLabel: Loc.Get("Str_Update"));
             dialog.ShowDialog();
             bool result = dialog._confirmed;
             application.Shutdown();
@@ -63,7 +66,7 @@ namespace KillerMCP.Setup
         internal static void ShowFailure(string message)
         {
             var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-            var dialog = new SetupDialog("KillerMCP setup could not continue", message, confirmation: false);
+            var dialog = new SetupDialog(Loc.Get("Str_Dialog_FailureHeading"), Loc.Translate(message), confirmation: false);
             dialog.ShowDialog();
             application.Shutdown();
         }

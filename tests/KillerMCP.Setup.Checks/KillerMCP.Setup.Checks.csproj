@@ -13,5 +13,8 @@
     <Compile Include="../../installer/ManifestPaths.cs" Link="ManifestPaths.cs" />
     <Compile Include="../../installer/UpdatePreferences.cs" Link="UpdatePreferences.cs" />
     <Compile Include="../../Shell/RepairApprovalText.cs" Link="RepairApprovalText.cs" />
+    <Compile Include="../../Shell/ApprovalTranslation.cs" Link="ApprovalTranslation.cs" />
+    <Compile Include="../../Shell/Loc.cs" Link="Loc.cs" />
   </ItemGroup>
+  <Import Project="../../Strings/Strings.props" />
 </Project>
