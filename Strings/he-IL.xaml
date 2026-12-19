@@ -23,9 +23,9 @@
     <sys:String x:Key="Str_Setup_WorksWith">פועל עם</sys:String>
     <sys:String x:Key="Str_Setup_Location">מיקום ההתקנה</sys:String>
     <sys:String x:Key="Str_Setup_Explain">ההתקנה מתקינה את סביבת ההרצה המאומתת, מזהה אפליקציות Killer נתמכות ורושמת חיבור MCP משותף אחד.</sys:String>
-    <sys:String x:Key="Str_Setup_RuntimeReady">זוהתה סביבת הרצה של .NET 10</sys:String>
-    <sys:String x:Key="Str_Setup_RuntimeMissing">נדרשת סביבת הרצה של .NET 10 לפני ההתקנה</sys:String>
-    <sys:String x:Key="Str_Setup_RuntimeLink">הורדת סביבת ההרצה של .NET 10</sys:String>
+    <sys:String x:Key="Str_Setup_RuntimeReady">זוהתה סביבת הרצה של &#x200E;.NET 10</sys:String>
+    <sys:String x:Key="Str_Setup_RuntimeMissing">נדרשת סביבת הרצה של &#x200E;.NET 10 לפני ההתקנה</sys:String>
+    <sys:String x:Key="Str_Setup_RuntimeLink">הורדת סביבת ההרצה של &#x200E;.NET 10</sys:String>
     <sys:String x:Key="Str_Setup_UpdateBehavior">התנהגות עדכון</sys:String>
     <sys:String x:Key="Str_Setup_Ready">מוכן להתקנה</sys:String>
     <sys:String x:Key="Str_Setup_AlreadyInstalled">KillerMCP כבר מותקן</sys:String>

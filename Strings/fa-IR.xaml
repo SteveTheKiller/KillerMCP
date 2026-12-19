@@ -23,9 +23,9 @@
     <sys:String x:Key="Str_Setup_WorksWith">سازگار با</sys:String>
     <sys:String x:Key="Str_Setup_Location">محل نصب</sys:String>
     <sys:String x:Key="Str_Setup_Explain">راه‌اندازی، محیط اجرای تأییدشده را نصب می‌کند، برنامه‌های Killer پشتیبانی‌شده را شناسایی می‌کند و یک اتصال MCP مشترک ثبت می‌کند.</sys:String>
-    <sys:String x:Key="Str_Setup_RuntimeReady">محیط اجرای .NET 10 شناسایی شد</sys:String>
-    <sys:String x:Key="Str_Setup_RuntimeMissing">پیش از نصب، محیط اجرای .NET 10 لازم است</sys:String>
-    <sys:String x:Key="Str_Setup_RuntimeLink">دانلود محیط اجرای .NET 10</sys:String>
+    <sys:String x:Key="Str_Setup_RuntimeReady">محیط اجرای &#x200E;.NET 10 شناسایی شد</sys:String>
+    <sys:String x:Key="Str_Setup_RuntimeMissing">پیش از نصب، محیط اجرای &#x200E;.NET 10 لازم است</sys:String>
+    <sys:String x:Key="Str_Setup_RuntimeLink">دانلود محیط اجرای &#x200E;.NET 10</sys:String>
     <sys:String x:Key="Str_Setup_UpdateBehavior">رفتار به‌روزرسانی</sys:String>
     <sys:String x:Key="Str_Setup_Ready">آماده نصب</sys:String>
     <sys:String x:Key="Str_Setup_AlreadyInstalled">KillerMCP از قبل نصب شده است</sys:String>

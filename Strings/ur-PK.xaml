@@ -23,9 +23,9 @@
     <sys:String x:Key="Str_Setup_WorksWith">ان کے ساتھ کام کرتا ہے</sys:String>
     <sys:String x:Key="Str_Setup_Location">انسٹالیشن کا مقام</sys:String>
     <sys:String x:Key="Str_Setup_Explain">سیٹ اپ تصدیق شدہ رن ٹائم انسٹال کرتا ہے، معاون Killer ایپس کا پتہ لگاتا ہے، اور ایک مشترکہ MCP کنکشن رجسٹر کرتا ہے۔</sys:String>
-    <sys:String x:Key="Str_Setup_RuntimeReady">.NET 10 رن ٹائم مل گیا</sys:String>
-    <sys:String x:Key="Str_Setup_RuntimeMissing">انسٹالیشن سے پہلے .NET 10 رن ٹائم درکار ہے</sys:String>
-    <sys:String x:Key="Str_Setup_RuntimeLink">.NET 10 رن ٹائم ڈاؤن لوڈ کریں</sys:String>
+    <sys:String x:Key="Str_Setup_RuntimeReady">&#x200E;.NET 10 رن ٹائم مل گیا</sys:String>
+    <sys:String x:Key="Str_Setup_RuntimeMissing">انسٹالیشن سے پہلے &#x200E;.NET 10 رن ٹائم درکار ہے</sys:String>
+    <sys:String x:Key="Str_Setup_RuntimeLink">&#x200E;.NET 10رن ٹائم ڈاؤن لوڈ کریں</sys:String>
     <sys:String x:Key="Str_Setup_UpdateBehavior">اپ ڈیٹ کا طریقہ</sys:String>
     <sys:String x:Key="Str_Setup_Ready">انسٹال کے لیے تیار</sys:String>
     <sys:String x:Key="Str_Setup_AlreadyInstalled">KillerMCP پہلے سے انسٹال ہے</sys:String>
