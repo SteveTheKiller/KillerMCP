@@ -22,6 +22,9 @@ public static class AppDiscovery
             throw new ArgumentException($"Unknown app: {app}", nameof(app));
         }
 
+        // These tools read and repair Windows, so a Linux program under either name is never started.
+        if (OperatingSystem.IsLinux() && definition.Directory is "KillerShell" or "KillerBench") return null;
+
         environment ??= ReadEnvironment();
         if (environment.TryGetValue(definition.Variable, out var configured))
         {
@@ -48,7 +51,9 @@ public static class AppDiscovery
     {
         if (OperatingSystem.IsLinux())
         {
-            // Every Linux package installs its app as /opt/<App>/<App>.
+            // Every Linux package installs its app as /opt/<App>/<App>. KillerNotes and KillerShot have no
+            // commands there yet and open their window when asked for help, so they need their variable.
+            if (definition.Directory is "KillerNotes" or "KillerShot") yield break;
             yield return Path.Combine(packages, definition.Directory, definition.Directory);
             yield break;
         }

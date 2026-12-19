@@ -54,6 +54,27 @@ internal static class LinuxReviewChecks
         }
         if (AppDiscovery.Discover("killerscan", environment, packages) != packages + "/KillerScan/KillerScan") failures.Add("The KillerScan package was not found.");
         if (AppDiscovery.Discover("killerpdf", environment, packages) != packages + "/KillerPDF/KillerPDF") failures.Add("The KillerPDF package was not found.");
+        // The Linux KillerNotes and KillerShot have no commands yet and answer --help by opening their window, so
+        // they are only asked when someone names the file themselves.
+        foreach (var name in new[] { "KillerNotes", "KillerShot" })
+        {
+            var file = packages + "/" + name + "/" + name;
+            Directory.CreateDirectory(packages + "/" + name);
+            File.WriteAllText(file, "x");
+            if (AppDiscovery.Discover(name, environment, packages) is not null) failures.Add(name + " would be started to ask for commands it does not have.");
+            environment[name.ToUpperInvariant() + "_CLI"] = file;
+            if (AppDiscovery.Discover(name, environment, packages) != file) failures.Add(name + " was not used where its variable named it.");
+        }
+        // KillerShell and KillerBench are Windows apps. A program under either name here is something else.
+        foreach (var name in new[] { "KillerShell", "KillerBench" })
+        {
+            var file = packages + "/" + name + "/" + name;
+            Directory.CreateDirectory(packages + "/" + name);
+            File.WriteAllText(file, "x");
+            if (AppDiscovery.Discover(name, environment, packages) is not null) failures.Add(name + " was looked for on Linux.");
+            environment[name.ToUpperInvariant() + "_CLI"] = file;
+            if (AppDiscovery.Discover(name, environment, packages) is not null) failures.Add(name + " was used on Linux where its variable named it.");
+        }
         environment["KILLERSCAN_CLI"] = "/nonexistent/KillerScan";
         if (AppDiscovery.Discover("killerscan", environment, packages) is { } overridden) failures.Add("The package replaced KILLERSCAN_CLI: " + overridden);
     }
@@ -122,8 +143,17 @@ internal static class LinuxReviewChecks
             "27 20 8:2 / /mnt/usb rw - vfat /dev/sdb1 rw",
             "28 21 8:3 / /mnt/named/local rw - ext4 /dev/sdc1 rw",
             "29 20 0:46 / /srv/jail/proc rw - proc proc rw",
+            "30 20 0:47 / /cloud/gcs rw - fuse.gcsfuse bucket rw",
+            "31 20 0:48 / /cloud/goofys rw - fuse.goofys bucket rw",
+            "32 20 0:49 / /cloud/ceph rw - fuse.ceph-fuse ceph-fuse rw",
+            "33 20 0:50 / /cloud/drive rw - fuse.google-drive-ocamlfuse google-drive-ocamlfuse rw",
+            "34 20 0:51 / /pool rw - fuse.mergerfs a:b rw",
+            "35 20 0:52 / /private rw - fuse.gocryptfs /home/x/cipher rw",
+            "36 20 0:53 / /mnt/c rw - 9p C:\\134 rw",
         ];
-        foreach (var path in new[] { "/mnt/named/x", "/mnt/with space/x", "/mnt/ssh/x", "/mnt/cloud/x", "/net/host/x", "/srv/jail/proc/1/environ" })
+        foreach (var path in new[] { "/pool/x", "/private/x", "/mnt/c/x" })
+            if (UnixPaths.PlaceRefusal(path, UnixPaths.ParseMounts(mounts)) is { } local) failures.Add("A local file was refused on the mount " + path + ": " + local);
+        foreach (var path in new[] { "/cloud/gcs/x", "/cloud/goofys/x", "/cloud/ceph/x", "/cloud/drive/x", "/mnt/named/x", "/mnt/with space/x", "/mnt/ssh/x", "/mnt/cloud/x", "/net/host/x", "/srv/jail/proc/1/environ" })
             if (UnixPaths.PlaceRefusal(path, UnixPaths.ParseMounts(mounts)) is null) failures.Add("A file was accepted on the mount " + path);
         foreach (var path in new[] { "/mnt/lan/x", "/mnt/usb/x", "/mnt/named/local/x", "/mnt/namedother/x", "/home/x" })
             if (UnixPaths.PlaceRefusal(path, UnixPaths.ParseMounts(mounts)) is { } refusal) failures.Add("A file was refused on the mount " + path + ": " + refusal);
@@ -229,11 +259,15 @@ internal static class LinuxReviewChecks
         Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_VERSION", "1.9.5");
         Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_ARGS_LOG", log);
         foreach (var name in new[] { "contract.pdf", "signer.pfx" }) File.WriteAllText(temp + "/" + name, "fixture");
-        var sign = KillerPdfAdapter.CreateAsync(app, CancellationToken.None).GetAwaiter().GetResult().SingleOrDefault(item => item.Tool.Name == "killerpdf_sign");
-        if (sign is null) { failures.Add("The signing tool was not offered by the stand-in app."); return; }
+        // Signing needs the approval window, which only Windows has, so the tool is not offered here.
+        var tools = KillerPdfAdapter.CreateAsync(app, CancellationToken.None).GetAwaiter().GetResult();
+        if (tools.Count == 0) failures.Add("The stand-in app offered no tools.");
+        if (tools.Any(item => item.Tool.Name == "killerpdf_sign")) failures.Add("Signing was offered without an approval window.");
+        // With an approval of its own it is offered, and a refusal still stops it.
+        var sign = KillerPdfAdapter.CreateAsync(app, CancellationToken.None, (_, _) => Task.FromResult(false)).GetAwaiter().GetResult().Single(item => item.Tool.Name == "killerpdf_sign");
         if (File.Exists(log)) File.Delete(log);
         var answer = sign.CallAsync(JsonSerializer.SerializeToElement(new { path = temp + "/contract.pdf", output = temp + "/signed.pdf", pfx = temp + "/signer.pfx", pfxPassword = "x" }), CancellationToken.None).GetAwaiter().GetResult();
-        if (!answer.IsError || !answer.Text.Contains("only available on Windows", StringComparison.Ordinal)) failures.Add("Signing without an approval window answered: " + answer.Text);
+        if (!answer.IsError) failures.Add("A refused signature answered: " + answer.Text);
         if (File.Exists(log) || File.Exists(temp + "/signed.pdf")) failures.Add("KillerPDF started without the user's approval.");
     }
 

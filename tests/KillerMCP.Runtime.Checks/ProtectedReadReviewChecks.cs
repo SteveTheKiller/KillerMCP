@@ -45,6 +45,17 @@ internal static class ProtectedReadReviewChecks
             Path.Combine(home, ".cargo", "credentials.toml"), Path.Combine(home, ".cargo", "credentials"), Path.Combine(home, ".gradle", "gradle.properties"),
             Path.Combine(home, ".m2", "settings.xml"), Path.Combine(home, ".m2", "settings-security.xml"),
             Path.Combine(Path.GetTempPath(), "repo", ".git", "config"), Path.Combine(Path.GetTempPath(), "repo", ".GIT", "CONFIG"),
+            Path.Combine(Path.GetTempPath(), "repo", ".git", "config.worktree"), Path.Combine(Path.GetTempPath(), "repo", ".git", "modules", "engine", "config"),
+            // Command-line tools keep their Windows sign-ins in the roaming folder.
+            Path.Combine(roaming, "gcloud", "application_default_credentials.json"), Path.Combine(roaming, "gcloud", "credentials.db"),
+            Path.Combine(roaming, "GitHub CLI", "hosts.yml"), Path.Combine(roaming, "postgresql", "pgpass.conf"), Path.Combine(roaming, "postgresql", "psql_history"),
+            Path.Combine(roaming, "terraform.rc"), Path.Combine(roaming, "terraform.d", "credentials.tfrc.json"), Path.Combine(home, ".terraformrc"),
+            Path.Combine(roaming, "Microsoft", "UserSecrets", "app", "secrets.json"), Path.Combine(home, ".microsoft", "usersecrets", "app", "secrets.json"),
+            Path.Combine(home, ".gem", "credentials"), Path.Combine(home, ".yarnrc.yml"),
+            // Shells and database tools keep the same history and sign-in files on every system.
+            Path.Combine(home, ".bash_history"), Path.Combine(home, ".zsh_history"), Path.Combine(home, ".python_history"), Path.Combine(home, ".node_repl_history"),
+            Path.Combine(home, ".psql_history"), Path.Combine(home, ".mysql_history"), Path.Combine(home, ".pgpass"), Path.Combine(home, ".my.cnf"),
+            Path.Combine(home, ".config", "git", "credentials"),
             // The family's own private stores: notes vaults and calendars.
             Path.Combine(roaming, "KillerNotes", "x.db"), Path.Combine(local, "KillerNotes", "x"), Path.Combine(roaming, "Killendar", "x"), Path.Combine(local, "Killendar", "x"),
         })

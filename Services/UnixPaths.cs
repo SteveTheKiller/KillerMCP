@@ -26,6 +26,7 @@ internal static class UnixPaths
     {
         "nfs", "nfs4", "cifs", "smb3", "smbfs", "afs", "ceph", "lustre", "davfs", "fuse.sshfs", "fuse.davfs", "fuse.davfs2", "fuse.rclone",
         "fuse.glusterfs", "fuse.s3fs", "fuse.curlftpfs", "fuse.smbnetfs",
+        "fuse.gcsfuse", "fuse.goofys", "fuse.ceph", "fuse.ceph-fuse", "fuse.google-drive-ocamlfuse",
     };
 
     /// <summary>Returns null when a tool may open the path, otherwise the reason it may not. Each part is

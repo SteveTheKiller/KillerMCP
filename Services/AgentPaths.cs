@@ -273,6 +273,10 @@ public static class AgentPaths
         yield return Path.Combine(roaming, "FileZilla");
         yield return Path.Combine(roaming, "rclone");
         yield return Path.Combine(home, ".config", "rclone");
+        // Google Cloud, GitHub CLI, PostgreSQL and .NET user secrets, where Windows keeps them.
+        foreach (var name in new[] { "gcloud", "GitHub CLI", "postgresql", Path.Combine("Microsoft", "UserSecrets") })
+            yield return Path.Combine(roaming, name);
+        yield return Path.Combine(home, ".microsoft", "usersecrets");
         // The family's private stores: notes vaults and calendars are read through their apps.
         foreach (var root in new[] { roaming, local })
             foreach (var name in new[] { "KillerNotes", "Killendar" })
@@ -297,8 +301,12 @@ public static class AgentPaths
             // Agent and MCP client settings keep server tokens in their env blocks.
             ".claude.json", Path.Combine(".cursor", "mcp.json"), Path.Combine(".codeium", "windsurf", "mcp_config.json"),
             Path.Combine(".codex", "config.toml"), Path.Combine(".gemini", "settings.json"),
-            ".vault-token", Path.Combine(".terraform.d", "credentials.tfrc.json"),
+            ".vault-token", Path.Combine(".terraform.d", "credentials.tfrc.json"), ".terraformrc",
+            // Shells and database tools use the same names on Windows and Linux.
+            ".bash_history", ".zsh_history", ".ash_history", ".python_history", ".node_repl_history", ".psql_history", ".mysql_history", ".sqlite_history", ".rediscli_history",
+            ".pgpass", ".my.cnf", Path.Combine(".config", "git", "credentials"),
             // Package registry sign-ins.
+            Path.Combine(".gem", "credentials"), ".yarnrc.yml",
             Path.Combine(".cargo", "credentials.toml"), Path.Combine(".cargo", "credentials"), Path.Combine(".gradle", "gradle.properties"),
             Path.Combine(".m2", "settings.xml"), Path.Combine(".m2", "settings-security.xml") })
             yield return Path.Combine(home, name);
@@ -307,9 +315,10 @@ public static class AgentPaths
         yield return Path.Combine(roaming, "Code - Insiders", "User", "mcp.json");
         yield return Path.Combine(roaming, "NuGet", "NuGet.Config");
         yield return Path.Combine(roaming, "WinSCP.ini");
+        yield return Path.Combine(roaming, "terraform.rc");
+        yield return Path.Combine(roaming, "terraform.d", "credentials.tfrc.json");
         if (OperatingSystem.IsWindows()) yield break;
-        foreach (var name in new[] { ".bash_history", ".zsh_history", ".ash_history", ".python_history", ".node_repl_history", ".psql_history", ".mysql_history", ".sqlite_history", ".rediscli_history",
-            ".pgpass", ".my.cnf", ".Xauthority", ".ICEauthority", Path.Combine(".nuget", "NuGet", "NuGet.Config") })
+        foreach (var name in new[] { ".Xauthority", ".ICEauthority", Path.Combine(".nuget", "NuGet", "NuGet.Config") })
             yield return Path.Combine(home, name);
         foreach (var root in new[] { roaming, Path.Combine(home, ".config") }.Distinct())
             foreach (var name in new[] { Path.Combine("git", "credentials"), Path.Combine("containers", "auth.json") })
@@ -331,9 +340,19 @@ public static class AgentPaths
             || name.StartsWith(".env.", StringComparison.OrdinalIgnoreCase) && !(name.EndsWith(".example", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".sample", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".template", StringComparison.OrdinalIgnoreCase)))
             return true;
         if (CredentialFiles().Any(file => full.Equals(file, StringComparison.OrdinalIgnoreCase)) || IsClaudeConfigCopy(full)) return true;
-        // A repository's remote URL can carry a token, in any repository on the PC.
-        if (name.Equals("config", StringComparison.OrdinalIgnoreCase) && Path.GetFileName(Path.GetDirectoryName(full)) is { } parent && parent.Equals(".git", StringComparison.OrdinalIgnoreCase)) return true;
+        // A repository's remote URL can carry a token, in any repository on the PC. Submodules and worktrees
+        // keep their own copies further down in .git.
+        if ((name.Equals("config", StringComparison.OrdinalIgnoreCase) || name.Equals("config.worktree", StringComparison.OrdinalIgnoreCase))
+            && Path.GetDirectoryName(full) is { } parent && parent.Split(Path.DirectorySeparatorChar).Contains(".git", StringComparer.OrdinalIgnoreCase)) return true;
         return CredentialFolders().Any(folder => IsInside(full, folder));
+    }
+
+    /// <summary>True for a path no result may name: a credential store, or the KillerMCP or KillerBench settings.
+    /// A path that cannot be read as one counts as protected.</summary>
+    internal static bool IsProtectedLocation(string path)
+    {
+        try { return IsCredentialLocation(path) || ProtectedFolders.Any(folder => IsInside(Path.GetFullPath(path), Path.GetFullPath(folder))); }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException) { return true; }
     }
 
     public static string? ReadRefusal(string path)
