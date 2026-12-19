@@ -46,9 +46,9 @@ public static class ClientConfiguration
                 // Comments would be lost on rewrite, so the user adds the entry and the other clients go ahead.
                 messages.Add("Warning: " + exception.Message);
             }
-            catch (Exception exception) when (exception is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException)
+            catch (Exception exception) when (exception is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or ArgumentException)
             {
-                // One client's broken, conflicting or interrupted settings skip that client only, so the
+                // One client's broken, conflicting or interrupted settings, including repeated keys or an unusable command, skip that client only, so the
                 // install and its security fixes still land for everything else.
                 messages.Add($"Warning: {client.Name} was skipped. {exception.Message}");
             }
@@ -93,7 +93,7 @@ public static class ClientConfiguration
             {
                 if (ClientRegistration.RemoveJsonClient(client.Path, client.Name, executablePath, client.IncludeStdioType, ServerName(client))) messages.Add($"KillerMCP was removed from {client.Name}.");
             }
-            catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException or IOException or UnauthorizedAccessException)
+            catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException)
             {
                 messages.Add($"Warning: {client.Name} was left unchanged. {exception.Message} Remove the {ServerName(client)} entry from {client.Path} if it is still there.");
             }

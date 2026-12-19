@@ -166,6 +166,23 @@ try
     var tamperedText = File.ReadAllText(ConfigPath("CURSOR"));
     Equal(1, ClientConfiguration.RegisterAll(executable, environment).Count(message => message.StartsWith("Warning: ", StringComparison.Ordinal) && message.Contains("Cursor", StringComparison.Ordinal)));
     Equal(tamperedText, File.ReadAllText(ConfigPath("CURSOR")));
+    // An entry without a usable command and a file with repeated keys each skip their own client only.
+    foreach (var broken in new[]
+    {
+        "{\"mcpServers\":{\"killermcp\":{\"command\":\"\",\"args\":[]}}}",
+        "{\"mcpServers\":{\"killermcp\":{\"command\":\"a\\u0000b\",\"args\":[]}}}",
+        "{\"mcpServers\":{},\"mcpServers\":{}}",
+    })
+    {
+        foreach (var name in clientNames) File.WriteAllText(ConfigPath(name), "{}");
+        File.WriteAllText(ConfigPath("CURSOR"), broken);
+        Equal(1, ClientConfiguration.RegisterAll(executable, environment).Count(message => message.StartsWith("Warning: Cursor", StringComparison.Ordinal)));
+        Equal(executable, Read(ConfigPath("CLAUDE"))["mcpServers"]!["killermcp"]!["command"]!.GetValue<string>());
+        Equal(executable, Read(ConfigPath("WINDSURF"))["mcpServers"]!["killermcp"]!["command"]!.GetValue<string>());
+        ClientConfiguration.RemoveAll(executable, environment);
+        Equal(false, Read(ConfigPath("WINDSURF"))["mcpServers"]!.AsObject().ContainsKey("killermcp"));
+        Equal(broken, File.ReadAllText(ConfigPath("CURSOR")));
+    }
     File.WriteAllText(ConfigPath("CURSOR"), new JsonObject { ["preservedSetting"] = "keep" }.ToJsonString());
     File.WriteAllText(ConfigPath("GEMINI"), new JsonObject { ["preservedSetting"] = "keep" }.ToJsonString());
     ClientConfiguration.RemoveAll(executable, environment);
