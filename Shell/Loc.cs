@@ -34,10 +34,10 @@ namespace KillerMCP.Localization
         // Invisible direction marks. Windows orders the dots, digits and slashes at the edge of an English name by the
         // Arabic or Hebrew around it, which turns ".NET 10" into "10 NET." unless the name is marked.
         // WPF ignores the embedding and override characters, and takes any digit in Arabic or Persian text for an Arabic
-        // one, so each number needs its own marks.
+        // one, so every dot, slash and space needs its own marks, which also hold where a long path wraps.
         private const string LeftMark = "\u200E", RightMark = "\u200F", Runtime = ".NET 10";
         private static readonly Regex NameWithVersion = new Regex(@"(KillerMCP )(v?\{\d\})", RegexOptions.CultureInvariant);
-        private static readonly Regex NumberEdge = new Regex(@"(?<=[^A-Za-z\d])(?=\d)|(?<=\d)(?=[^A-Za-z\d])", RegexOptions.CultureInvariant);
+        private static readonly Regex Undirected = new Regex(@"[^\p{L}\p{M}\p{N}\uD800-\uDFFF]", RegexOptions.CultureInvariant);
         private static readonly Regex RightToLeftLetter = new Regex("[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]", RegexOptions.CultureInvariant);
 
         private static readonly Dictionary<string, string> EnglishText = Read(EnglishTag);
@@ -71,7 +71,7 @@ namespace KillerMCP.Localization
             RightToLeft && text.Any(letter => letter is >= 'A' and <= 'Z' or >= 'a' and <= 'z') && !RightToLeftLetter.IsMatch(text)
                 ? RightMark + Mark(text) + RightMark : text;
 
-        private static string Mark(string text) => LeftMark + NumberEdge.Replace(text, LeftMark) + LeftMark;
+        private static string Mark(string text) => LeftMark + Undirected.Replace(text, LeftMark + "$0" + LeftMark) + LeftMark;
 
         internal static string? English(string key) => EnglishText.TryGetValue(key, out string? text) ? text : null;
 

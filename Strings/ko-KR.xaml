@@ -13,7 +13,7 @@
     <sys:String x:Key="Str_Uninstall">제거</sys:String>
     <sys:String x:Key="Str_Update">업데이트</sys:String>
     <sys:String x:Key="Str_Behavior_Off">확인 안 함</sys:String>
-    <sys:String x:Key="Str_Behavior_Check">확인 후 알림</sys:String>
+    <sys:String x:Key="Str_Behavior_Check">확인 후 묻기</sys:String>
     <sys:String x:Key="Str_Behavior_Download">다운로드 후 알림</sys:String>
     <sys:String x:Key="Str_Behavior_Install">자동으로 설치</sys:String>
 
