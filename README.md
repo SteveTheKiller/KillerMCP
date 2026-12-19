@@ -18,7 +18,9 @@ choco install killermcp
 
 Setup registers KillerMCP with Codex, Claude Code, Claude Desktop, Cursor, GitHub Copilot, Gemini CLI, and Windsurf when it finds them. It needs the .NET 10 Desktop Runtime, which WinGet and Chocolatey install for you and the Microsoft Store version carries itself. Quit and reopen your agent client afterward, then start a new chat.
 
-KillerMCP checks GitHub Releases hourly and can stay off, ask, download and ask, or install updates automatically. Every update must match its published SHA256 and pass Windows signature verification before it runs.
+On Linux, the [latest release](https://github.com/SteveTheKiller/KillerMCP/releases/latest) has a 64-bit `.deb`, `.rpm` and `.tar.gz`. After installing one, run `killermcp-configure register` from your own account, without `sudo`. See [Linux](docs/CAPABILITIES.md#linux) for what works there.
+
+On Windows, KillerMCP checks GitHub Releases hourly and can stay off, ask, download and ask, or install updates automatically. Every update must match its published SHA256 and pass Windows signature verification before it runs.
 
 ## What it includes
 
@@ -28,7 +30,7 @@ KillerMCP checks GitHub Releases hourly and can stay off, ask, download and ask,
 | KillerPDF | Editing, conversion, inspection, OCR, printing, redaction and accessibility checks |
 | KillerScan | Network details, scans, host probes, MAC vendor lookup, ping, route tracing, diagnostics and speed tests |
 | KillerShell | Read-only file browsing, hashing, processes, services, event logs, registry and storage reports |
-| KillerNotes | Search, read, create, edit, organize, tag, import images, history and export |
+| KillerNotes | Search, read, create, edit, organize, tag, convert, history, import, export and backup |
 | Killendar | Agenda lookup and single appointments while the app is open and unlocked |
 | KillerShot | Screenshots, MP4 and GIF recording, OCR, QR reading and image edits |
 | KillerBench | Windows code lookups, diagnostic scans and guarded repairs that need UAC approval |
