@@ -54,6 +54,13 @@ try {
     Check 'Setup checks' { dotnet run --project (Join-Path $PSScriptRoot 'tests\KillerMCP.Setup.Checks\KillerMCP.Setup.Checks.csproj') -c Release --no-build }
 
     Step "Running the native host and browser companion checks"
+    $hostExe = Join-Path $PSScriptRoot 'bin\Release\net10.0\KillerMCP.exe'
+    $fixtureExe = Join-Path $PSScriptRoot 'tests\KillerMCP.Runtime.Checks\bin\Release\net10.0\KillerMCP.Runtime.Checks.exe'
+    foreach ($mode in @('protocol', 'versions', 'request-id', 'pending-catalog', 'startup')) {
+        $folder = Join-Path $work "host-$mode"
+        [IO.Directory]::CreateDirectory($folder) | Out-Null
+        Check "Host review $mode" { node (Join-Path $PSScriptRoot 'scripts\Test-NativeHost.mjs') "--review-$mode" $hostExe $folder $fixtureExe }
+    }
     Check 'Native host checks' { node (Join-Path $PSScriptRoot 'scripts\Test-NativeHost.mjs') }
     Check 'Browser companion checks' { node (Join-Path $PSScriptRoot 'tests\BrowserCompanionChecks.mjs') }
 
@@ -61,7 +68,8 @@ try {
     Check 'Adapter 0.9.5 review' { dotnet run --project $runtime -c Release --no-build -- --review-adapter-095 }
     $env:KILLERMCP_PDF_CHECK_ROOT = Join-Path $work 'pdf-review'
     $env:KILLERMCP_ADAPTER_CHECK_ROOT = Join-Path $work 'adapter-review'
-    foreach ($review in @('--review-child-input', '--review-positional-input', '--review-download-paths', '--review-data-moves', '--review-repair-trust', '--review-uac-consent', '--review-async', '--review-adapter-safety', '--review-notes-bridge', '--review-notes-workflows', '--review-integration-pdf', '--review-network-path', '--review-release-gaps', '--review-update-flavor', '--review-agent-writes', '--review-dns-caps', '--review-sign-confirm')) {
+    $env:KILLERMCP_BENCH_CHECK_ROOT = Join-Path $work 'bench-review'
+    foreach ($review in @('--review-child-input', '--review-positional-input', '--review-download-paths', '--review-data-moves', '--review-repair-trust', '--review-uac-consent', '--review-async', '--review-adapter-safety', '--review-notes-bridge', '--review-notes-workflows', '--review-integration-pdf', '--review-network-path', '--review-release-gaps', '--review-update-flavor', '--review-agent-writes', '--review-dns-caps', '--review-sign-confirm', '--review-tool-results', '--review-pdf-options', '--bench-readonly')) {
         Check "Review $review" { dotnet run --project $runtime -c Release --no-build -- $review }
     }
     Check 'Review drivers' { node (Join-Path $PSScriptRoot 'scripts\Test-ReviewDrivers.mjs') --root (Join-Path $work 'driver-checks') }
@@ -70,7 +78,7 @@ try {
     Step "Building the installer review"
     Check 'Installer review build' { & (Join-Path $PSScriptRoot 'scripts\Test-InstallerReview.ps1') -ArtifactRoot (Join-Path $work 'installer-review') -BuildOnly }
 } finally {
-    Remove-Item Env:\KILLERMCP_PDF_CHECK_ROOT, Env:\KILLERMCP_ADAPTER_CHECK_ROOT -ErrorAction SilentlyContinue
+    Remove-Item Env:\KILLERMCP_PDF_CHECK_ROOT, Env:\KILLERMCP_ADAPTER_CHECK_ROOT, Env:\KILLERMCP_BENCH_CHECK_ROOT -ErrorAction SilentlyContinue
     if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
