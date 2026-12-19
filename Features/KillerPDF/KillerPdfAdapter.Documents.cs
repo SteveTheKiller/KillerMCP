@@ -39,8 +39,8 @@ public static partial class KillerPdfAdapter
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["minSize"] = Range(0, 200), ["depth"] = Integer(1, 6), ["pattern"] = Text(256, null, "Regular expression a heading must match") }, "path", "output"),
             (input, output) => Options(["--auto-bookmarks", String(input, "path"), output], input, ("minSize", "--min-size"), ("depth", "--depth"), ("pattern", "--pattern")));
         yield return FileOperation("killerpdf_scan_to_text", "--scan-to-text <in.pdf>", "Replace the words on scanned pages of a local PDF with real text in the closest matching typeface, in a new PDF. reviewFolder receives each converted word as scanned beside it as text (p<page>-w<word>.png, least certain first in review.json); keepScanned lists page:word ids from a review to keep as scanned. A language model may be downloaded on first use. Never changes the source.",
-            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["language"] = Language(), ["reviewFolder"] = NewFolder(), ["keepScanned"] = ListOf(Text(16, "^[0-9]+:[0-9]+$", "page:word, such as 3:17"), 1, 10000) }, "path", "output"),
-            (input, output) => KeepScanned(Options(["--scan-to-text", String(input, "path"), output, "--lang", OptionalString(input, "language", "eng")], input, ("reviewFolder", "--review")), input, output), 900)
+            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["language"] = Language(), ["reviewFolder"] = NewFolder(), ["keepScanned"] = ListOf(Text(16, "^[0-9]+:[0-9]+$", "page:word, such as 3:17"), 1, 10000), ["password"] = Password() }, "path", "output"),
+            (input, output) => KeepScanned(Options(["--scan-to-text", String(input, "path"), output, "--lang", OptionalString(input, "language", "eng")], input, ("reviewFolder", "--review"), ("password", PasswordOption)), input, output), 900)
             with { NewFolders = ["reviewFolder"] };
         yield return FileOperation("killerpdf_reverse_pages", "--reverse-pages <in.pdf>", "Reverse the order of all or the selected pages of a local PDF into a new PDF. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["pages"] = PageRange() }, "path", "output"),
@@ -79,10 +79,10 @@ public static partial class KillerPdfAdapter
         yield return ReportOperation("killerpdf_signatures", "--signatures <in.pdf>", "Report each digital signature in a local PDF: signer, signing time, certificate trust, timestamp, and whether the document changed after signing. Changes nothing.");
         yield return ReportOperation("killerpdf_layers", "--layers <in.pdf>", "List the layers of a local PDF with their visibility and locks without changing it.");
         yield return ReportOperation("killerpdf_portfolio", "--portfolio <in.pdf>", "Report a local PDF portfolio's presentation, fields and folders without changing it.");
-        yield return ReportOperation("killerpdf_comments", "--comments <in.pdf>", "List the review comments in a local PDF and their replies without changing it.");
+        yield return ReportOperation("killerpdf_comments", "--comments <in.pdf>", "List the review comments in a local PDF and their replies without changing it.", password: true);
         yield return ReportOperation("killerpdf_navigation_audit", "--navigation-audit <in.pdf>", "Check the links, bookmarks and destinations of a local PDF for unsafe or broken targets without changing it.");
-        yield return ReportOperation("killerpdf_measurements", "--measurements <in.pdf>", "Report the distance, perimeter, area and angle measurements saved in a local PDF without changing it.");
-        yield return ReportOperation("killerpdf_separations", "--separations <in.pdf>", "List the process and spot inks used on each page of a local PDF without changing it.");
+        yield return ReportOperation("killerpdf_measurements", "--measurements <in.pdf>", "Report the distance, perimeter, area and angle measurements saved in a local PDF without changing it.", password: true);
+        yield return ReportOperation("killerpdf_separations", "--separations <in.pdf>", "List the process and spot inks used on each page of a local PDF without changing it.", password: true);
         yield return DirectoryOperation("killerpdf_render_separations", "--separations <in.pdf>", "Write each page's ink plates of a local PDF as images into a new folder. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["outputFolder"] = NewFolder(), ["pages"] = PageRange(), ["dpi"] = Integer(36, 1200, 150), ["password"] = Password() }, "path", "outputFolder"),
             (input, output) => Append(Options(["--separations", String(input, "path"), output, "--dpi", Number(input, "dpi", 150)], input, ("pages", "--pages")), input, "password", PasswordOption), 600);
@@ -90,18 +90,18 @@ public static partial class KillerPdfAdapter
             Schema(new JsonObject { ["path"] = PdfPath(), ["changed"] = PdfPath() }, "path", "changed")),
             (input, _) => ["--compare-structure", String(input, "path"), String(input, "changed"), "--json"], 120)
             with { ExtraFiles = ["changed"], SuccessCodes = [0, 3] };
-        yield return ReportOperation("killerpdf_list_attachments", "--attachments <in.pdf>", "List the files embedded in a local PDF without changing it.");
+        yield return ReportOperation("killerpdf_list_attachments", "--attachments <in.pdf>", "List the files embedded in a local PDF without changing it.", password: true);
         yield return DirectoryOperation("killerpdf_extract_attachments", "--attachments <in.pdf>", "Extract the files embedded in a local PDF into a new folder. Never changes the source.",
-            Schema(new JsonObject { ["path"] = PdfPath(), ["outputFolder"] = NewFolder() }, "path", "outputFolder"),
-            (input, output) => ["--attachments", String(input, "path"), output]);
-        yield return ReportOperation("killerpdf_recognize_fields", "--recognize-fields <in.pdf>", "Find the places on a local PDF that look like form fields, such as text boxes and check boxes, without changing it.");
+            Schema(new JsonObject { ["path"] = PdfPath(), ["outputFolder"] = NewFolder(), ["password"] = Password() }, "path", "outputFolder"),
+            (input, output) => Append(["--attachments", String(input, "path"), output], input, "password", PasswordOption));
+        yield return ReportOperation("killerpdf_recognize_fields", "--recognize-fields <in.pdf>", "Find the places on a local PDF that look like form fields, such as text boxes and check boxes, without changing it.", password: true);
 
         // ---- Document tools edits ---------------------------------------------------------------
         yield return FileOperation("killerpdf_add_form_fields", "--recognize-fields <in.pdf>", "Add the text fields and check boxes recognized on a local PDF as fillable form fields, in a new PDF. Never changes the source.",
-            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf() }, "path", "output"),
-            (input, output) => ["--recognize-fields", String(input, "path"), output]);
+            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["password"] = Password() }, "path", "output"),
+            (input, output) => Append(["--recognize-fields", String(input, "path"), output], input, "password", PasswordOption));
         yield return FileOperation("killerpdf_set_layer", "--set-layer <in.pdf>", "Rename a layer of a local PDF or change its saved visibility or lock, in a new PDF. Name the layer, or #object for its object number. Never changes the source.",
-            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["layer"] = Positional(256), ["name"] = Text(256), ["visible"] = Boolean(true), ["locked"] = Boolean(false) }, "path", "output", "layer"),
+            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["layer"] = Positional(256), ["name"] = Text(256), ["visible"] = Switch(), ["locked"] = Switch() }, "path", "output", "layer"),
             (input, output) => OnOff(Options(["--set-layer", String(input, "path"), output, String(input, "layer")], input, ("name", "--name")), input, ("visible", "--visible"), ("locked", "--locked")));
         yield return FileOperation("killerpdf_portfolio_view", "--portfolio-view <in.pdf>", "Set how a local PDF portfolio opens, as details, tiles or hidden with an initial attachment, or clear its portfolio settings, in a new PDF. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["view"] = Choice("details", "tile", "hidden"), ["initial"] = Text(256), ["clear"] = Boolean(false) }, "path", "output"),
@@ -130,8 +130,8 @@ public static partial class KillerPdfAdapter
                 ["zoom"] = Text(10, "^(?:fit-page|fit-width|fit-height|actual|[0-9]{1,4})$", "fit-page, fit-width, fit-height, actual, or a percent"),
                 ["layout"] = Choice("default", "single", "one-column", "two-column-left", "two-column-right", "two-page-left", "two-page-right"),
                 ["panel"] = Choice("default", "none", "outlines", "thumbnails", "layers", "attachments", "full-screen"),
-                ["hideToolbar"] = Boolean(false), ["hideMenu"] = Boolean(false), ["hideWindowUi"] = Boolean(false),
-                ["fitWindow"] = Boolean(false), ["centerWindow"] = Boolean(false), ["showTitle"] = Boolean(false),
+                ["hideToolbar"] = Switch(), ["hideMenu"] = Switch(), ["hideWindowUi"] = Switch(),
+                ["fitWindow"] = Switch(), ["centerWindow"] = Switch(), ["showTitle"] = Switch(),
             }, "path", "output"),
             (input, output) => OnOff(Options(["--initial-view", String(input, "path"), output], input, ("page", "--page"), ("zoom", "--zoom"), ("layout", "--layout"), ("panel", "--panel")),
                 input, ("hideToolbar", "--hide-toolbar"), ("hideMenu", "--hide-menu"), ("hideWindowUi", "--hide-window-ui"), ("fitWindow", "--fit-window"), ("centerWindow", "--center-window"), ("showTitle", "--show-title")));
@@ -145,18 +145,29 @@ public static partial class KillerPdfAdapter
                 ["matchCase"] = Boolean(false), ["fill"] = Text(32, "^(?:#?[0-9A-Fa-f]{6}|[A-Za-z]+)$", "Fill color such as #000000 or white"),
                 ["overlay"] = Text(256, null, "Text drawn in each redacted area, such as a redaction code"), ["rasterize"] = Boolean(false),
                 ["sanitize"] = Text(128, "^(?:all|[a-z]+(?:,[a-z]+)*)$", "Hidden information to remove: all (the default), or any of comments, attachments, forms, layers, scripts, links, bookmarks"),
-                ["keepHidden"] = Boolean(false),
+                ["keepHidden"] = Boolean(false), ["allowMissing"] = Missing(),
             }, "path", "output"),
-            (input, output) => Terms(Options(["--redact", String(input, "path"), output], input, ("text", "--text"), ("regex", "--regex"), ("wholePages", "--whole-pages"), ("marked", "--marked"), ("matchCase", "--match-case"), ("fill", "--fill"), ("overlay", "--overlay"), ("rasterize", "--rasterize"), ("sanitize", "--sanitize"), ("keepHidden", "--no-sanitize"))
+            (input, output) => Terms(Options(["--redact", String(input, "path"), output], input, ("text", "--text"), ("regex", "--regex"), ("wholePages", "--whole-pages"), ("marked", "--marked"), ("matchCase", "--match-case"), ("fill", "--fill"), ("overlay", "--overlay"), ("rasterize", "--rasterize"), ("sanitize", "--sanitize"), ("keepHidden", "--no-sanitize"), ("allowMissing", "--allow-missing"))
                 .Concat(Joined(input, "find", "--find")).ToList(), input, output), 600);
+        yield return Action("killerpdf_preview_redaction", "--redact <in.pdf>", "List what killerpdf_redact would black out in a local PDF, by page, for the same phrases, regex, common identifiers, whole pages or saved marks. The matched text is part of the answer. Writes nothing.",
+            Schema(new JsonObject
+            {
+                ["path"] = PdfPath(), ["text"] = Text(512), ["terms"] = ListOf(Text(512), 1, 500), ["regex"] = Text(512),
+                ["find"] = ListOf(Choice("email", "phone", "ssn", "card", "iban"), 1, 5), ["wholePages"] = PageRange(), ["marked"] = Boolean(false), ["matchCase"] = Boolean(false),
+            }, "path"), _ => [], 600) with
+            {
+                NeedsFolder = true,
+                Arguments = (input, output) => Terms(Options(["--redact", String(input, "path"), output, "--dry-run"], input, ("text", "--text"), ("regex", "--regex"), ("wholePages", "--whole-pages"), ("marked", "--marked"), ("matchCase", "--match-case"))
+                    .Concat(Joined(input, "find", "--find")).ToList(), input, output),
+            };
         yield return FileOperation("killerpdf_protect", "--protect <in.pdf>", "Write an AES-256 encrypted copy of a local PDF protected by passwords with print, copy and edit permissions, or for certificate recipients. Never changes the source.",
-            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["userPassword"] = Password(), ["ownerPassword"] = Password(), ["allow"] = ListOf(Choice("print", "copy", "edit"), 0, 3), ["recipients"] = ListOf(FilePath("Absolute path to a recipient certificate (.cer)", "^[^,]+$"), 1, 16), ["invalidateSignatures"] = Boolean(false) }, "path", "output"),
+            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["userPassword"] = Password("New password needed to open the copy"), ["ownerPassword"] = Password("New password needed to change the copy's permissions"), ["allow"] = ListOf(Choice("print", "copy", "edit"), 0, 3), ["recipients"] = ListOf(FilePath("Absolute path to a recipient certificate (.cer)", "^[^,]+$"), 1, 16), ["invalidateSignatures"] = Boolean(false) }, "path", "output"),
             (input, output) => Options(["--protect", String(input, "path"), output], input, ("userPassword", UserPasswordOption), ("ownerPassword", OwnerPasswordOption), ("invalidateSignatures", "--invalidate-signatures"))
                 .Concat(Joined(input, "allow", "--allow")).Concat(Joined(input, "recipients", "--recipients")).ToList())
             with { ExtraFiles = ["recipients"] };
         yield return FileOperation("killerpdf_export", "--export <in.pdf>", "Export a local PDF to Word, Excel, PowerPoint, HTML, Markdown, plain text, JSON or a reflowable EPUB 3 book, chosen by the output extension. Never changes the source.",
-            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewFile("Absolute path for a new .docx, .xlsx, .pptx, .html, .md, .txt, .json or .epub file"), ["pages"] = PageRange() }, "path", "output"),
-            (input, output) => Options(["--export", String(input, "path"), output], input, ("pages", "--pages")), 600)
+            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewFile("Absolute path for a new .docx, .xlsx, .pptx, .html, .md, .txt, .json or .epub file"), ["pages"] = PageRange(), ["password"] = Password() }, "path", "output"),
+            (input, output) => Options(["--export", String(input, "path"), output], input, ("pages", "--pages"), ("password", PasswordOption)), 600)
             with { OutputExtensions = OfficeOutputs };
         yield return FileOperation("killerpdf_convert_office", "--convert-office <in.docx", "Convert a local Word or Excel file to a new PDF. Never changes the source.",
             Schema(new JsonObject { ["path"] = FilePath("Absolute path to a local .docx, .xlsx, .doc or .xls file"), ["output"] = NewPdf() }, "path", "output"),
@@ -194,17 +205,18 @@ public static partial class KillerPdfAdapter
                 ["path"] = PdfPath(), ["output"] = NewPdf(),
                 ["macro"] = Text(128, "^(?:starter:(?:archival|sharing|scanning|privacy)|(?!--)[^\\\\/:*?\"<>|]+)$", "A saved macro's name, or starter:archival, starter:sharing, starter:scanning or starter:privacy"),
                 ["macroFile"] = FilePath("Absolute path to an exported macro .json file", "\\.[Jj][Ss][Oo][Nn]$"),
-                ["language"] = Language(), ["text"] = Text(512), ["terms"] = ListOf(Text(512), 1, 500), ["rasterize"] = Boolean(false),
+                ["data"] = FilePath("Absolute path to a local .csv, .json or .xlsx file of records, for a macro with a data merge step", "\\.(?:[Cc][Ss][Vv]|[Jj][Ss][Oo][Nn]|[Xx][Ll][Ss][Xx])$"),
+                ["language"] = Language(), ["text"] = Text(512), ["terms"] = ListOf(Text(512), 1, 500), ["rasterize"] = Boolean(false), ["allowMissing"] = Missing(), ["password"] = Password(),
             }, "path", "output"),
             (input, output) => Terms(Options(["--macro", String(input, "path"), input.TryGetProperty("macroFile", out var file) ? file.GetString()! : OptionalString(input, "macro", "starter:sharing"), output, "--lang", OptionalString(input, "language", "eng")],
-                input, ("text", "--text"), ("rasterize", "--rasterize")), input, output), 900)
-            with { ExtraFiles = ["macroFile"] };
+                input, ("data", "--data"), ("text", "--text"), ("rasterize", "--rasterize"), ("allowMissing", "--allow-missing"), ("password", PasswordOption)), input, output), 900)
+            with { ExtraFiles = ["macroFile", "data"] };
         yield return Action("killerpdf_list_macros", "--macro <in.pdf>", "List the saved KillerPDF macros and the starter macros with their steps.",
             Schema(new JsonObject()), _ => ["--macro", "--list"]) with { InputExtensions = [] };
         yield return FileOperation("killerpdf_sign", "--sign <in.pdf>", "Digitally sign a local PDF into a new PDF with a .pfx certificate file or a certificate from the Windows personal store, optionally with a trusted timestamp from a timestamp server and a visible signature. The user approves each signature in a KillerMCP window first. Never changes the source.",
             SignatureSchema(new JsonObject
             {
-                ["path"] = PdfPath(), ["output"] = NewPdf(), ["pfx"] = FilePath("Absolute path to a .pfx or .p12 certificate file"), ["pfxPassword"] = Password(),
+                ["path"] = PdfPath(), ["output"] = NewPdf(), ["pfx"] = FilePath("Absolute path to a .pfx or .p12 certificate file"), ["pfxPassword"] = Password("Password of the certificate file"),
                 ["certificate"] = Text(256, null, "Thumbprint or name of a signing certificate in the Windows personal store"),
                 ["reason"] = Text(256), ["location"] = Text(256), ["contact"] = Text(256), ["timestamp"] = Boolean(false),
                 ["timestampServer"] = Text(512, "^https://[!-~]+$", "RFC 3161 timestamp server https address on a public host name in ASCII, with an international host name in its xn-- form. KillerPDF sends the signature hash to this server."),
@@ -214,11 +226,11 @@ public static partial class KillerPdfAdapter
             }),
             (input, output) => SignArguments(input, output), 120)
             with { ExtraFiles = ["pfx"] };
-        yield return new Operation("--scan <out.pdf>", OutputKind.File, new RuntimeTool("killerpdf_scan", "Scan pages through a TWAIN scanner into a new local PDF. Uses the named scanner, or the last one used, or the first found.",
+        yield return new Operation("--scan <out.pdf>", OutputKind.File, new RuntimeTool("killerpdf_scan", "Scan pages from a scanner connected to this computer into a new local PDF. Uses the named scanner, or the last one used, or the first found.",
             Schema(new JsonObject { ["output"] = NewPdf(), ["scanner"] = Text(256), ["showSettings"] = Boolean(false) }, "output")),
             (input, output) => Options(["--scan", output], input, ("scanner", "--scanner"), ("showSettings", "--show-settings")), 900)
             with { InputExtensions = [] };
-        yield return Action("killerpdf_list_scanners", "--scan <out.pdf>", "List the TWAIN scanners KillerPDF can scan with.",
+        yield return Action("killerpdf_list_scanners", "--scan <out.pdf>", "List the scanners KillerPDF can scan with, TWAIN ones on Windows.",
             Schema(new JsonObject()), _ => ["--scan", "--list"], 60) with { InputExtensions = [] };
         yield return new Operation("--merge <out.pdf>", OutputKind.File, new RuntimeTool("killerpdf_images_to_pdf", "Turn up to 50 local images, such as PNG or JPEG screenshots from KillerShot or TIFF scans, into one new PDF, one image per page in the order given. Never changes the images.",
             Schema(new JsonObject { ["images"] = ListOf(FilePath("Absolute path to a local .png, .jpg, .jpeg, .tif, .tiff, .bmp or .gif image", "\\.(?:[Pp][Nn][Gg]|[Jj][Pp][Ee]?[Gg]|[Tt][Ii][Ff][Ff]?|[Bb][Mm][Pp]|[Gg][Ii][Ff])$"), 1, 50), ["output"] = NewPdf() }, "images", "output")),
@@ -258,8 +270,7 @@ public static partial class KillerPdfAdapter
 
     private const string TimestampServerRefusal = "The timestamp server must be an https address on a public host name, not an IP address, this PC or a private network.";
 
-    private static string SignDeclined => OperatingSystem.IsWindows() ? "The signature was not approved, so the PDF was not signed."
-        : "Signing needs the KillerMCP approval window, which is only available on Windows, so the PDF was not signed.";
+    private const string SignDeclined = "The signature was not approved, so the PDF was not signed.";
 
     // What the user approves before a signature is made. It names everything the agent chose and never the
     // certificate password, because the record reaches the approval window on its command line.
@@ -375,9 +386,9 @@ public static partial class KillerPdfAdapter
     private static bool Flag(JsonElement input, string property) => input.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.True;
     private static string[] Strings(JsonElement input, string property) => [.. input.GetProperty(property).EnumerateArray().Select(item => item.GetString()!)];
 
-    private static Operation ReportOperation(string name, string marker, string description) =>
-        new(marker, OutputKind.Report, new RuntimeTool(name, description, Schema(new JsonObject { ["path"] = PdfPath() }, "path")),
-            (input, _) => [marker[..marker.IndexOf(' ', StringComparison.Ordinal)], String(input, "path"), "--json"], 120) { SuccessCodes = [0, 3] };
+    private static Operation ReportOperation(string name, string marker, string description, bool password = false) =>
+        new(marker, OutputKind.Report, new RuntimeTool(name, description, Schema(password ? new JsonObject { ["path"] = PdfPath(), ["password"] = Password() } : new JsonObject { ["path"] = PdfPath() }, "path")),
+            (input, _) => Append([marker[..marker.IndexOf(' ', StringComparison.Ordinal)], String(input, "path"), "--json"], input, "password", PasswordOption), 120) { SuccessCodes = [0, 3] };
 
     // Schema patterns are JSON Schema (ECMAScript) patterns, where $ is the end of the text. They spell
     // digits, word characters and other characters as ASCII ranges, never as \d, \w or \s classes,
@@ -475,7 +486,7 @@ public static partial class KillerPdfAdapter
                 try
                 {
                     var info = new FileInfo(text);
-                    if (!info.Exists || info.Length > MaxPdfBytes) return $"Each {property} file must exist and be no larger than 64 MiB";
+                    if (!info.Exists || info.Length > MaxPdfBytes) return $"Each {property} file must exist and be no larger than {MaxPdfBytes / 1024 / 1024} MiB";
                 }
                 catch { return $"Unable to read a {property} file"; }
             }

@@ -53,12 +53,14 @@ public static partial class KillerPdfAdapter
         if (KillerPdfCapabilities.Supports(help.StandardOutput, "--merge <out.pdf>")) adapters.Add(new AppAdapter(MergeTool(), (input, token) => Merge(path!, input, token)));
         foreach (var operation in Operations())
         {
+            // Signing needs the KillerMCP approval window, which only Windows has.
+            if (operation.Tool.Name == "killerpdf_sign" && confirmSign is null && !OperatingSystem.IsWindows()) continue;
             if (KillerPdfCapabilities.Supports(help.StandardOutput, operation.Marker) && ForVersion(operation, installedVersion) is { } definition)
             {
                 adapters.Add(new AppAdapter(definition.Tool, (input, token) => RunOperation(path!, definition, input, token, confirm)));
             }
         }
-        AddReport(help, path!, adapters, "--preflight", "killerpdf_preflight", "Check a local PDF with KillerPDF preflight and return findings without changing the file.", PreflightSchema());
+        AddReport(help, path!, adapters, "--preflight", "killerpdf_preflight", "Check a local PDF with KillerPDF preflight and return findings without changing the file.", PreflightSchema(installedVersion >= new Version(1, 9, 5)));
         AddReport(help, path!, adapters, "--accessibility", "killerpdf_accessibility", "Check a local PDF for accessibility findings using KillerPDF without changing the file.", Schema(new JsonObject { ["path"] = PdfPath() }, "path"));
         // --pdfua is new in KillerPDF 1.9.5; an older or unreadable version never gets the tool, whatever its help says.
         if (installedVersion is not null && installedVersion >= new Version(1, 9, 5))
@@ -76,7 +78,9 @@ public static partial class KillerPdfAdapter
     private static readonly Dictionary<string, string[]> NewerOptions = new(StringComparer.Ordinal)
     {
         ["killerpdf_split"] = ["every", "parts", "bookmarkLevel", "maxSize", "nameTemplate"],
-        ["killerpdf_flatten"] = ["colorMode", "threshold", "compression", "jpegQuality", "scannedLook"],
+        ["killerpdf_flatten"] = ["colorMode", "threshold", "compression", "jpegQuality", "scannedLook", "allowIncomplete"],
+        ["killerpdf_render_pages"] = ["allowIncomplete"],
+        ["killerpdf_print"] = ["allowIncomplete"],
     };
 
     // Commands an older KillerPDF does not have, so their tools stay hidden until 1.9.2.
@@ -106,11 +110,28 @@ public static partial class KillerPdfAdapter
         }
     }
 
+    // Commands that could not open a protected PDF until KillerPDF 1.9.5.
+    private static readonly HashSet<string> Release195Passwords = new(StringComparer.Ordinal)
+    {
+        "killerpdf_scan_to_text", "killerpdf_separations", "killerpdf_list_attachments", "killerpdf_extract_attachments",
+        "killerpdf_export", "killerpdf_comments", "killerpdf_measurements", "killerpdf_recognize_fields",
+        "killerpdf_add_form_fields", "killerpdf_run_macro", "killerpdf_benchmark_render",
+    };
+
+    private static Operation Without(Operation operation, string property)
+    {
+        var schema = operation.Tool.InputSchema.DeepClone().AsObject();
+        return schema["properties"]!.AsObject().Remove(property) ? operation with { Tool = operation.Tool with { InputSchema = schema } } : operation;
+    }
+
     private static Operation? ForVersion(Operation operation, Version? version)
     {
+        // An older KillerPDF saves without saying which pages lost content, and knows no option for it.
+        if (version is null || version < new Version(2, 0, 0)) operation = Without(operation, "allowMissing");
+        if ((version is null || version < new Version(1, 9, 5)) && Release195Passwords.Contains(operation.Tool.Name)) operation = Without(operation, "password");
         if (version is null || version < new Version(1, 9, 5))
         {
-            if (operation.Tool.Name == "killerpdf_redact") return null;
+            if (operation.Tool.Name is "killerpdf_redact" or "killerpdf_preview_redaction") return null;
             if (operation.Tool.Name == "killerpdf_export")
             {
                 var exportSchema = operation.Tool.InputSchema.DeepClone().AsObject();
@@ -173,13 +194,13 @@ public static partial class KillerPdfAdapter
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["password"] = Password() }, "path", "output"),
             (input, output) => Append(["--decrypt", String(input, "path"), output], input, "password", PasswordOption));
         yield return DirectoryOperation("killerpdf_render_pages", "--to-image <in.pdf>", "Render selected PDF pages into PNG or JPEG images in a new folder. Never changes the source.",
-            Schema(new JsonObject { ["path"] = PdfPath(), ["outputFolder"] = NewFolder(), ["pages"] = PageRange(), ["dpi"] = Integer(36, 1200, 150), ["format"] = EnumWithDefault(["png", "jpg"], "png"), ["transparent"] = Boolean(false), ["password"] = Password() }, "path", "outputFolder"),
+            Schema(new JsonObject { ["path"] = PdfPath(), ["outputFolder"] = NewFolder(), ["pages"] = PageRange(), ["dpi"] = Integer(36, 1200, 150), ["format"] = EnumWithDefault(["png", "jpg"], "png"), ["transparent"] = Boolean(false), ["allowIncomplete"] = Incomplete(), ["password"] = Password() }, "path", "outputFolder"),
             (input, output) => RenderArguments(input, output));
         yield return FileOperation("killerpdf_flatten", "--flatten <in.pdf>", "Rasterize a local PDF into a new uneditable PDF, in color, grayscale or black and white, optionally looking printed and scanned. Never changes the source.",
-            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["dpi"] = Integer(36, 1200, 150), ["password"] = Password(), ["colorMode"] = Choice("color", "grayscale", "black-white"), ["threshold"] = Integer(0, 255), ["compression"] = Choice("lossless", "jpeg"), ["jpegQuality"] = Integer(1, 100), ["scannedLook"] = Text(64, "^(?:all|[a-z-]+(?:,[a-z-]+)*)$", "all, or any of tilt, paper, grain, soft-focus, shadow") }, "path", "output"),
-            (input, output) => Options(Append(["--flatten", String(input, "path"), output, "--dpi", Number(input, "dpi", 150)], input, "password", PasswordOption), input, ("colorMode", "--color-mode"), ("threshold", "--threshold"), ("compression", "--compression"), ("jpegQuality", "--jpeg-quality"), ("scannedLook", "--scanned-look")), 300);
+            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["dpi"] = Integer(36, 1200, 150), ["password"] = Password(), ["allowIncomplete"] = Incomplete(), ["colorMode"] = Choice("color", "grayscale", "black-white"), ["threshold"] = Integer(0, 255), ["compression"] = Choice("lossless", "jpeg"), ["jpegQuality"] = Integer(1, 100), ["scannedLook"] = Text(64, "^(?:all|[a-z-]+(?:,[a-z-]+)*)$", "all, or any of tilt, paper, grain, soft-focus, shadow") }, "path", "output"),
+            (input, output) => Options(Append(["--flatten", String(input, "path"), output, "--dpi", Number(input, "dpi", 150)], input, "password", PasswordOption), input, ("colorMode", "--color-mode"), ("threshold", "--threshold"), ("compression", "--compression"), ("jpegQuality", "--jpeg-quality"), ("scannedLook", "--scanned-look"), ("allowIncomplete", "--allow-incomplete")), 300);
         yield return Action("killerpdf_print", "--print <in.pdf>", "Print selected pages from a local PDF. This sends a real print job to the selected or default printer.",
-            Schema(new JsonObject { ["path"] = PdfPath(), ["printer"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 256 }, ["pages"] = PageRange(), ["copies"] = Integer(1, 99, 1), ["duplex"] = Choice("none", "long", "short"), ["reverse"] = Boolean(false), ["password"] = Password() }, "path"), PrintArguments, 900);
+            Schema(new JsonObject { ["path"] = PdfPath(), ["printer"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 256 }, ["pages"] = PageRange(), ["copies"] = Integer(1, 99, 1), ["duplex"] = Choice("none", "long", "short"), ["reverse"] = Boolean(false), ["allowIncomplete"] = Incomplete(), ["password"] = Password() }, "path"), PrintArguments, 900);
         yield return FileOperation("killerpdf_ocr", "--ocr <in.pdf>", "Create a new searchable PDF with OCR. A language model may be downloaded on first use. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["language"] = new JsonObject { ["type"] = "string", ["minLength"] = 3, ["maxLength"] = 32, ["pattern"] = "^[A-Za-z0-9_]+$", ["default"] = "eng" }, ["password"] = Password() }, "path", "output"),
             (input, output) => Append(["--ocr", String(input, "path"), output, "--lang", OptionalString(input, "language", "eng")], input, "password", PasswordOption), 600);
@@ -187,8 +208,8 @@ public static partial class KillerPdfAdapter
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf() }, "path", "output"),
             (input, output) => ["--batch-resave", String(input, "path"), output, "--quiet"], 300);
         yield return DirectoryOperation("killerpdf_benchmark_render", "--batch-render <in>", "Render the first pages of a local PDF into PNG files with timing data for comparison and diagnostics.",
-            Schema(new JsonObject { ["path"] = PdfPath(), ["outputFolder"] = NewFolder(), ["size"] = Integer(16, 8192, 1024), ["pageLimit"] = Integer(1, 100, 1) }, "path", "outputFolder"),
-            (input, output) => ["--batch-render", String(input, "path"), output, "--size", Number(input, "size", 1024), "--pages", Number(input, "pageLimit", 1), "--quiet"], 600);
+            Schema(new JsonObject { ["path"] = PdfPath(), ["outputFolder"] = NewFolder(), ["size"] = Integer(16, 8192, 1024), ["pageLimit"] = Integer(1, 100, 1), ["password"] = Password() }, "path", "outputFolder"),
+            (input, output) => Append(["--batch-render", String(input, "path"), output, "--size", Number(input, "size", 1024), "--pages", Number(input, "pageLimit", 1), "--quiet"], input, "password", PasswordOption), 600);
         yield return FileOperation("killerpdf_rotate_pages", "--rotate-pages <in.pdf>", "Rotate selected pages clockwise into a new PDF without changing the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["pages"] = PageRange(), ["degrees"] = Enum(90, 180, 270), ["output"] = NewPdf() }, "path", "pages", "degrees", "output"),
             (input, output) => ["--rotate-pages", String(input, "path"), String(input, "pages"), Number(input, "degrees"), output]);
@@ -213,12 +234,13 @@ public static partial class KillerPdfAdapter
         foreach (var operation in DocumentOperations()) yield return operation;
     }
 
-    private static async Task<AppCallResult> Report(string path, string command, JsonElement input, CancellationToken token)
+    private static async Task<AppCallResult> Report(string path, string command, JsonObject schema, JsonElement input, CancellationToken token)
     {
-        var problem = ValidateReport(input, command);
+        var problem = ValidateReport(input, command, schema);
         if (problem is not null) return Error(problem);
         var args = new List<string> { command, String(input, "path"), "--json" };
         if (command == "--preflight") args.AddRange(["--profile", OptionalString(input, "profile", "general")]);
+        Append(args, input, "password", PasswordOption);
         var response = await Run(path, args, 45, 262144, token).ConfigureAwait(false);
         if (response.OutputExceeded) return Error("KillerPDF command output exceeded limit");
         if (response.ExitCode is not 0 and not 3) return ProcessError(response);
@@ -306,7 +328,8 @@ public static partial class KillerPdfAdapter
         {
             if (definition.Kind == OutputKind.Action)
             {
-                var action = await Run(path, definition.Arguments(input, string.Empty), definition.TimeoutSeconds, 262144, token).ConfigureAwait(false);
+                if (definition.NeedsFolder) UserFolders.CreatePrivate(temporary);
+                var action = await Run(path, definition.Arguments(input, definition.NeedsFolder ? Path.Combine(temporary, "output.pdf") : string.Empty), definition.TimeoutSeconds, 262144, token).ConfigureAwait(false);
                 if (action.OutputExceeded) return Error("KillerPDF command output exceeded limit");
                 if (!definition.SuccessCodes.Contains(action.ExitCode)) return ProcessError(action);
                 // A JSON answer is returned whole as data. Text is returned up to a bound, and says when it was cut.
@@ -373,9 +396,10 @@ public static partial class KillerPdfAdapter
         finally { TryDelete(temporary); }
     }
 
-    private static string? ValidateReport(JsonElement input, string command)
+    private static string? ValidateReport(JsonElement input, string command, JsonObject schema)
     {
-        if (!ObjectWith(input, command == "--preflight" ? ["path", "profile"] : ["path"])) return "Expected PDF arguments";
+        if (!ObjectWith(input, [.. schema["properties"]!.AsObject().Select(item => item.Key)])) return "Expected PDF arguments";
+        if (input.TryGetProperty("password", out var password) && (password.ValueKind != JsonValueKind.String || password.GetString()!.Length > 1024)) return "Invalid password";
         var pathProblem = ValidatePdf(input);
         if (pathProblem is not null) return pathProblem;
         if (command == "--preflight" && input.TryGetProperty("profile", out var profile) && (profile.ValueKind != JsonValueKind.String || profile.GetString() is not ("general" or "attachments" or "print"))) return "Invalid preflight profile";
@@ -489,7 +513,7 @@ public static partial class KillerPdfAdapter
     {
         var args = new List<string> { "--to-image", String(input, "path"), output, "--dpi", Number(input, "dpi", 150), "--format", OptionalString(input, "format", "png") };
         Append(args, input, "pages", "--pages");
-        if (input.TryGetProperty("transparent", out var transparent) && transparent.ValueKind == JsonValueKind.True) args.Add("--transparent");
+        Options(args, input, ("transparent", "--transparent"), ("allowIncomplete", "--allow-incomplete"));
         return Append(args, input, "password", PasswordOption);
     }
 
@@ -500,8 +524,7 @@ public static partial class KillerPdfAdapter
         Append(args, input, "pages", "--pages");
         args.AddRange(["--copies", Number(input, "copies", 1)]);
         Append(args, input, "duplex", "--duplex");
-        if (input.TryGetProperty("reverse", out JsonElement reverse) && reverse.ValueKind == JsonValueKind.True)
-            args.Add("--reverse");
+        Options(args, input, ("reverse", "--reverse"), ("allowIncomplete", "--allow-incomplete"));
         return Append(args, input, "password", PasswordOption);
     }
 
@@ -513,7 +536,7 @@ public static partial class KillerPdfAdapter
 
     private static void AddReport(ProcessResult help, string path, List<AppAdapter> adapters, string command, string name, string description, JsonObject schema)
     {
-        if (KillerPdfCapabilities.Supports(help.StandardOutput, $"{command} <in.pdf>")) adapters.Add(new AppAdapter(new RuntimeTool(name, description, schema), (input, token) => Report(path, command, input, token)));
+        if (KillerPdfCapabilities.Supports(help.StandardOutput, $"{command} <in.pdf>")) adapters.Add(new AppAdapter(new RuntimeTool(name, description, schema), (input, token) => Report(path, command, schema, input, token)));
     }
 
     private static Operation FileOperation(string name, string marker, string description, JsonObject schema, Func<JsonElement, string, List<string>> args, int timeout = 180) => new(marker, OutputKind.File, new RuntimeTool(name, description, schema), args, timeout);
@@ -521,12 +544,21 @@ public static partial class KillerPdfAdapter
     private static Operation Action(string name, string marker, string description, JsonObject schema, Func<JsonElement, List<string>> args, int timeout = 180) => new(marker, OutputKind.Action, new RuntimeTool(name, description, schema), (input, _) => args(input), timeout);
     private static RuntimeTool MergeTool() => new("killerpdf_merge", "Merge two to 1,000 local PDFs with KillerPDF into one new PDF, with at most 512 MiB of input. Use for requests such as \"killer merge these PDFs\". Never replaces an existing output file.", Schema(new JsonObject { ["inputs"] = new JsonObject { ["type"] = "array", ["items"] = PdfPath(), ["minItems"] = 2, ["maxItems"] = 1000 }, ["output"] = NewPdf() }, "inputs", "output"));
     private static RuntimeTool VerifyTool() => new("killerpdf_verify_install", "Check every installed KillerPDF program file against the SHA-256 hashes in its payload manifest and report missing, changed, or extra files. Changes nothing.", Schema(new JsonObject()));
-    private static JsonObject PreflightSchema() => Schema(new JsonObject { ["path"] = PdfPath(), ["profile"] = Enum("general", "attachments", "print", "general") }, "path");
+    private static JsonObject PreflightSchema(bool password)
+    {
+        var properties = new JsonObject { ["path"] = PdfPath(), ["profile"] = Enum("general", "attachments", "print", "general") };
+        if (password) properties["password"] = Password();
+        return Schema(properties, "path");
+    }
     private static JsonObject PdfPath() => new() { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 1024, ["pattern"] = "\\.[Pp][Dd][Ff]$", ["description"] = "Absolute path to a local PDF" };
     private static JsonObject NewPdf() => new() { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 1024, ["description"] = "Absolute path for a new PDF that does not already exist" };
     private static JsonObject NewFolder() => new() { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 1024, ["description"] = "Absolute path for a new output folder that must not already exist" };
     private static JsonObject PageRange() => new() { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 256, ["pattern"] = "^[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*$", ["description"] = "One-based pages such as 1-3,5,9-12" };
-    private static JsonObject Password() => new() { ["type"] = "string", ["maxLength"] = 1024, ["description"] = "PDF password when required" };
+    private static JsonObject Password(string description = "Password that opens the PDF, when it has one") => new() { ["type"] = "string", ["maxLength"] = 1024, ["description"] = description };
+    private static JsonObject Incomplete() => new() { ["type"] = "boolean", ["default"] = false, ["description"] = "Keep a page whose content cannot be drawn exactly, and name it, instead of failing" };
+    private static JsonObject Missing() => new() { ["type"] = "boolean", ["default"] = false, ["description"] = "Save even when some content on a changed page could not be read and would be lost" };
+    // For a setting that stays as the PDF has it when left out, so there is no default to state.
+    private static JsonObject Switch() => new() { ["type"] = "boolean" };
     private static JsonObject Integer(int min, int max, int? defaultValue = null) { var value = new JsonObject { ["type"] = "integer", ["minimum"] = min, ["maximum"] = max }; if (defaultValue.HasValue) value["default"] = defaultValue; return value; }
     private static JsonObject NumberSchema(double exclusiveMin, double max, double defaultValue) => new() { ["type"] = "number", ["exclusiveMinimum"] = exclusiveMin, ["maximum"] = max, ["default"] = defaultValue };
     private static JsonObject Boolean(bool defaultValue) => new() { ["type"] = "boolean", ["default"] = defaultValue };
@@ -572,6 +604,8 @@ public static partial class KillerPdfAdapter
         public string[] NewFolders { get; init; } = [];
         // Exit codes that mean the command ran; reports exit 3 when they have findings.
         public int[] SuccessCodes { get; init; } = [0];
+        // An action whose command needs a private folder, for a file it reads or an output path it never writes.
+        public bool NeedsFolder { get; init; }
     }
     private enum OutputKind { File, Directory, Action, Report }
 

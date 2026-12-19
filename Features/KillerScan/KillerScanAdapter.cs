@@ -120,10 +120,14 @@ public static partial class KillerScanAdapter
         if (OptionArguments(input, options, selected, out var location) is { } refused) return Error(refused);
         var (scope, problem) = await ResolveScopeAsync(path, target, token, location).ConfigureAwait(false);
         if (scope is null) return Error(problem!);
-        var response = await Run(path, [.. ScanArguments(scope, full, limit, timeout), .. selected], timeout + 10, 1048576, token).ConfigureAwait(false);
-        var devices = DeviceArray(response, 100, "scan");
+        // One more device than asked for shows whether the limit cut the list.
+        var response = await Run(path, [.. ScanArguments(scope, full, limit + 1, timeout), .. selected], timeout + 10, 1048576, token).ConfigureAwait(false);
+        var devices = DeviceArray(response, limit + 1, "scan");
         if (devices.IsError) return devices;
-        var result = new JsonObject { ["target"] = scope.Target, ["addresses"] = scope.Addresses, ["devices"] = JsonNode.Parse(devices.Text) };
+        var rows = JsonNode.Parse(devices.Text)!.AsArray();
+        var limitReached = rows.Count > limit;
+        if (limitReached) rows.RemoveAt(limit);
+        var result = new JsonObject { ["target"] = scope.Target, ["addresses"] = scope.Addresses, ["devices"] = rows, ["limitReached"] = limitReached };
         if (location is not null)
         {
             // KillerScan exits 0 when a finished scan cannot be saved, and says so only on stderr.
@@ -148,7 +152,7 @@ public static partial class KillerScanAdapter
         public string ScanText => (Location ? " With location, the scan uses that saved KillerScan Location's device names and types and records the run and its devices there, and the result reports whether that saved plus any baseline or new-device notes. The Location must already exist in KillerScan and is given by its name or ID" + (Listed ? ", which killerscan_list_locations lists" : "") + ". Without location nothing is saved." : "") + SharedText + TargetText;
         public string ProbeText => (Location ? " With location, the probe uses that saved KillerScan Location's device names and types and does not record a run." : "") + SharedText + TargetText;
         private const string TargetText = " Targets must be private, link-local or CGNAT addresses. A public target is accepted only when it lies within the selected saved Location's last targets, verified from KillerScan.";
-        private string SharedText => (Checks.Length > 0 ? " skip lists checks to turn off." : "") + (Adapter ? " adapter sends every probe from one connected adapter, given by its Windows name or address, so the target must be on that adapter's network or routed through it." : "");
+        private string SharedText => (Checks.Length > 0 ? " skip lists checks to turn off." : "") + (Adapter ? " adapter sends every probe from one connected adapter, given by its system name or address, so the target must be on that adapter's network or routed through it." : "");
     }
 
     // KillerScan reads the word after /location or /adapter as its value, so a name that looks like a flag stays a name.

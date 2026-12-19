@@ -23,6 +23,10 @@ if (PdfDataMoveReviewChecks.Serve(args)) return;
 if (await ElevatedRepairBridge.TryRunAsync(args)) return;
 if (PositionalInputReviewChecks.Serve(args)) return;
 if (IntegrationPdfReviewChecks.Serve(args)) return;
+if (PdfOptionReviewChecks.Serve(args)) return;
+if (args.SequenceEqual(["--review-pdf-options"])) { await PdfOptionReviewChecks.RunAsync(); return; }
+if (ToolResultReviewChecks.Serve(args)) return;
+if (args.SequenceEqual(["--review-tool-results"])) { await ToolResultReviewChecks.RunAsync(); return; }
 if (AdapterSafetyReviewChecks.Serve(args)) return;
 if (args.SequenceEqual(["--review-adapter-safety"])) { await AdapterSafetyReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-input-probe"])) { await ChildInputReviewChecks.ProbeAsync(); return; }
@@ -910,7 +914,7 @@ try
     Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_VERSION", "1.9.5");
     // The suite stands in for the user and approves each signature; SignConfirmReviewChecks covers a refusal.
     var pdfAdapters = await KillerPdfAdapter.CreateAsync(Environment.ProcessPath, CancellationToken.None, (_, _) => Task.FromResult(true));
-    Equal(72, pdfAdapters.Count);
+    Equal(73, pdfAdapters.Count);
     var pdfByName = pdfAdapters.ToDictionary(item => item.Tool.Name);
     var sourceOne = Path.Combine(root, "source-one.pdf");
     var sourceTwo = Path.Combine(root, "source-two.pdf");
@@ -1252,7 +1256,7 @@ try
     Environment.SetEnvironmentVariable("KILLERMCP_FAKE_SCAN_STDERR", "KillerScan: scanning 192.168.50.7 (1 addresses)...\r\nBaseline set: 2 devices are now known. None are approved yet.\r\n");
     var saved = await ScanTool(optionScan, "killerscan_scan_network", new { target = "192.168.50.7", location = "  Main Office ", skip = new[] { "mdns", "ssdp" }, adapter = "Ethernet 2" });
     Equal(false, saved.IsError);
-    Equal("/scan 192.168.50.7 /json /timeout 60 /limit 100 /quick /location Main Office /adapter Ethernet 2 /skip mdns,ssdp", Arguments());
+    Equal("/scan 192.168.50.7 /json /timeout 60 /limit 101 /quick /location Main Office /adapter Ethernet 2 /skip mdns,ssdp", Arguments());
     var savedResult = JsonDocument.Parse(saved.Text).RootElement;
     Equal("Main Office", savedResult.GetProperty("location").GetString());
     Equal(true, savedResult.GetProperty("saved").GetBoolean());
@@ -1279,10 +1283,10 @@ try
     // Without a Location nothing is saved, so the result claims nothing about saving.
     var temporary = JsonDocument.Parse((await ScanTool(optionScan, "killerscan_scan_network", new { target = "192.168.50.7" })).Text).RootElement;
     Equal(false, temporary.TryGetProperty("saved", out _) || temporary.TryGetProperty("location", out _) || temporary.TryGetProperty("notes", out _));
-    Equal("/scan 192.168.50.7 /json /timeout 60 /limit 100 /quick", Arguments());
+    Equal("/scan 192.168.50.7 /json /timeout 60 /limit 101 /quick", Arguments());
     Environment.SetEnvironmentVariable("KILLERMCP_FAKE_SCAN_STDERR", null);
     await ScanTool(optionScan, "killerscan_scan_network", new { target = "192.168.50.7", skip = Array.Empty<string>() });
-    Equal("/scan 192.168.50.7 /json /timeout 60 /limit 100 /quick", Arguments());
+    Equal("/scan 192.168.50.7 /json /timeout 60 /limit 101 /quick", Arguments());
 
     var probed = await ScanTool(optionScan, "killerscan_probe_host", new { target = "192.168.50.20", location = "site-id", skip = new[] { "snmp" }, adapter = "192.168.50.10" });
     Equal(false, probed.IsError);
@@ -1310,7 +1314,7 @@ try
 
     // A scan waits as long as it was given, from 10 to 300 seconds, and KillerScan is told the same.
     await ScanTool(optionScan, "killerscan_scan_network", new { target = "192.168.50.7", timeout = 300 });
-    Equal("/scan 192.168.50.7 /json /timeout 300 /limit 100 /quick", Arguments());
+    Equal("/scan 192.168.50.7 /json /timeout 300 /limit 101 /quick", Arguments());
     foreach (var timeout in new object[] { 9, 301, "60" })
     {
         Equal(true, (await ScanTool(optionScan, "killerscan_scan_network", new { target = "192.168.50.7", timeout })).IsError);

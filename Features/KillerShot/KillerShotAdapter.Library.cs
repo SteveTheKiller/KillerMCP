@@ -68,7 +68,7 @@ public static partial class KillerShotAdapter
     {
         if (!Allowed(input, "id", "note") || !CaptureId(input, out var id)
             || !input.TryGetProperty("note", out var note) || note.ValueKind != JsonValueKind.String || note.GetString()!.Length > 2000)
-            return Task.FromResult(Error("Expected a capture id from killershot_recent and note text of up to 2000 characters"));
+            return Task.FromResult(Error("Expected a capture id from killershot_recent and note text of up to 2000 characters, where most emoji count as two"));
         // The inline form keeps a note that starts with -- from reading as an option.
         return CaptureActionAsync(path, input, "note", ["--text=" + note.GetString()], token, id);
     }

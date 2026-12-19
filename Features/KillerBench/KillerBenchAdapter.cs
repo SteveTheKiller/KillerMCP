@@ -111,7 +111,7 @@ public static partial class KillerBenchAdapter
             {
                 Tool("killerbench_code_lookup", "Look up a Windows result code offline. Accepts decimal or 0x hexadecimal. MSI lookup requires a CLI that advertises msi-code.", Schema(new JsonObject { ["kind"] = commands.Contains("msi-code") ? Enum("device", "win32", "update", "setup", "msi") : Enum("device", "win32", "update", "setup"), ["code"] = Text(24) }, "kind", "code"), CodeLookup),
                 Tool("killerbench_diagnostic_scopes", "List KillerBench diagnostic scopes for killerbench_scan. Set all to list every read-only diagnostic area instead of the recommended outcome groups.", Schema(new JsonObject { ["all"] = Boolean(false) }), Scopes),
-                Tool("killerbench_check", "Run one read-only KillerBench check on this PC and return its JSON evidence. Nothing is changed. dns needs host, tcp needs host and port, volume_capacity and storage need drive, printer_queue needs queues. Long checks return a jobId to poll with killerbench_job.", CheckSchema([.. Checks, .. DiagnosticChecks.Where(pair => commands.Contains(pair.Value)).Select(pair => pair.Key)]), Check),
+                Tool("killerbench_check", "Run one read-only KillerBench check on this PC and return its JSON evidence. Nothing is changed. dns needs host, tcp needs host and port, volume_capacity and storage need drive, printer_queue needs queues. dns, tcp, gateway_check and printer_endpoint_check send network traffic, only to the host named or to this PC's own gateways and printers. Long checks return a jobId to poll with killerbench_job.", CheckSchema([.. Checks, .. DiagnosticChecks.Where(pair => commands.Contains(pair.Value)).Select(pair => pair.Key)]), Check),
                 Tool("killerbench_scan", "Run a read-only KillerBench diagnosis of this PC, either every area or the selected scopes from killerbench_diagnostic_scopes. Nothing is repaired; KillerBench saves the scan's workflow record in its own data folder. A full scan takes minutes, so this usually returns a jobId to poll with killerbench_job.", Schema(new JsonObject { ["scopes"] = new JsonObject { ["type"] = "array", ["items"] = Text(64), ["maxItems"] = 16 } }), Scan),
                 Tool("killerbench_job", "Get the status or finished result of a KillerBench job started by another killerbench tool.", Schema(new JsonObject { ["jobId"] = Text(32) }, "jobId"), JobStatus),
                 Tool("killerbench_repair_actions", "List the KillerBench repairs KillerMCP can request, their safety tier and options, the repair level the user chose in the KillerMCP section of the KillerBench About window, and any repair lock. Repairs are off until the user turns them on there.", Schema(new JsonObject()), Actions),
@@ -153,7 +153,7 @@ public static partial class KillerBenchAdapter
             if (check is not null && DiagnosticChecks.TryGetValue(check, out var diagnostic))
             {
                 if (!KillerBenchRepairs.Allowed(input, "check")) return Error("This check accepts only check.");
-                return await ReadJob(diagnostic, [diagnostic], token).ConfigureAwait(false);
+                return await ReadJob(diagnostic, [diagnostic], token, "check").ConfigureAwait(false);
             }
             if (check is null || !Checks.Contains(check)) return Error("check must be one of: " + string.Join(", ", Checks));
             string[] used = check switch { "dns" => ["check", "host"], "tcp" => ["check", "host", "port"], "volume_capacity" or "storage" => ["check", "drive"], "printer_queue" => ["check", "queues"], _ => ["check"] };
@@ -514,6 +514,7 @@ public static partial class KillerBenchAdapter
             var id = KillerBenchRepairs.Optional(input, "jobId");
             if (id is null || !jobs.TryGetValue(id, out var job) || job.Kind is not ("scan" or "check")) return Error("jobId must name a scan or check job");
             if (!job.Work.IsCompletedSuccessfully) return Error("That job has not finished");
+            if (job.Status != "completed") return Error(Limit($"That job is {job.Status}, so there is no report to save. {job.Work.Result["error"]?.GetValue<string>()}"));
             var title = KillerBenchRepairs.Optional(input, "title") ?? "KillerBench report " + job.Started.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
             var group = KillerBenchRepairs.Optional(input, "group");
             if (title.Length > 120 || group?.Length > 240) return Error("title or group is too long");

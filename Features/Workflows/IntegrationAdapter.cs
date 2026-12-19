@@ -25,12 +25,12 @@ public static partial class IntegrationAdapter
             var root = temporaryRoot ?? Path.GetTempPath();
             if (!Directory.Exists(root) || (File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0) return;
             var cutoff = DateTime.UtcNow.AddDays(-1);
-            foreach (var folder in Directory.EnumerateDirectories(root, "killermcp-integration-*", SearchOption.TopDirectoryOnly))
+            foreach (var (folder, id) in new[] { "killermcp-integration-", "killermcp-pdf-" }.SelectMany(prefix =>
+                Directory.EnumerateDirectories(root, prefix + "*", SearchOption.TopDirectoryOnly).Select(folder => (folder, Path.GetFileName(folder)[prefix.Length..]))))
             {
                 try
                 {
-                    var name = Path.GetFileName(folder);
-                    if (!Guid.TryParseExact(name["killermcp-integration-".Length..], "N", out _)
+                    if (!Guid.TryParseExact(id, "N", out _)
                         || Directory.GetLastWriteTimeUtc(folder) >= cutoff || HasReparsePoint(folder)) continue;
                     // A running workflow holds this file open, including work older than a day.
                     using (new FileStream(Path.Combine(folder, ".killermcp-active"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)) { }
@@ -105,9 +105,9 @@ public static partial class IntegrationAdapter
         if (!ScanInput(input, true, out var target, out var full, out var limit, out var output, out _)) return Error("Provide valid scan options and a new absolute PDF output path");
         var json = await Scan(scan, target, full, limit, token).ConfigureAwait(false);
         if (json.Error is not null) return json.Error;
-        var rendered = await RenderPdf(ScanReport(json.Root, json.Target), output!, token).ConfigureAwait(false);
+        var rendered = await RenderPdf(ScanReport(json.Rows, json.LimitReached, json.Target), output!, token).ConfigureAwait(false);
         if (rendered.IsError) return rendered;
-        return Ok(JsonSerializer.Serialize(new { output, target = json.Target, devices = Rows(json.Root).Length }));
+        return Ok(JsonSerializer.Serialize(new { output, target = json.Target, devices = json.Rows.Length, limitReached = json.LimitReached }));
     }
 
     // KillerScan writes the report itself into a private folder, and it is published from there the way a PDF is,
@@ -140,7 +140,8 @@ public static partial class IntegrationAdapter
             if (response.ExitCode != 0) return ProcessError("KillerScan", response);
             if (!File.Exists(staged)) return Error("KillerScan did not write the report");
             await PublishPdf(staged, output!, token).ConfigureAwait(false);
-            return Ok(JsonSerializer.Serialize(new { output, target = scope.Target, theme }));
+            // KillerScan writes this report itself and does not say whether the limit cut it.
+            return Ok(JsonSerializer.Serialize(new { output, target = scope.Target, theme, maximumDevices = limit }));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Error(Limit(ex.Message)); }
         finally { await DeleteAsync(temp).ConfigureAwait(false); }
@@ -157,7 +158,7 @@ public static partial class IntegrationAdapter
         if (!ScanInput(input, false, out var target, out var full, out var limit, out _, out var group)) return Error("Provide valid scan options");
         var json = await Scan(scan, target, full, limit, token).ConfigureAwait(false);
         if (json.Error is not null) return json.Error;
-        return await CreateNote(notes, "KillerScan network report", MarkdownScanReport(json.Root, json.Target), group, token).ConfigureAwait(false);
+        return await CreateNote(notes, "KillerScan network report", MarkdownScanReport(json.Rows, json.LimitReached, json.Target), group, token).ConfigureAwait(false);
     }
 
     private static async Task<AppCallResult> AgendaPdf(string calendar, JsonElement input, CancellationToken token)
@@ -363,12 +364,15 @@ public static partial class IntegrationAdapter
     }
 
     // A report scans exactly what a direct scan would: the same scope rule, settled before any probe.
-    private static async Task<(JsonElement Root, AppCallResult? Error, string Target)> Scan(string path, string? target, bool full, int limit, CancellationToken token)
+    // One more device than asked for shows whether the limit cut the list, and the report then says so.
+    private static async Task<(JsonElement[] Rows, bool LimitReached, AppCallResult? Error, string Target)> Scan(string path, string? target, bool full, int limit, CancellationToken token)
     {
         var (scope, problem) = await KillerScanAdapter.ResolveScopeAsync(path, string.IsNullOrWhiteSpace(target) ? null : target, token).ConfigureAwait(false);
-        if (scope is null) return (default, Error(problem!), string.Empty);
-        var (root, error) = await JsonCommand(path, KillerScanAdapter.ScanArguments(scope, full, limit), "KillerScan", 90, token).ConfigureAwait(false);
-        return (root, error, scope.Target);
+        if (scope is null) return ([], false, Error(problem!), string.Empty);
+        var (root, error) = await JsonCommand(path, KillerScanAdapter.ScanArguments(scope, full, limit + 1), "KillerScan", 90, token).ConfigureAwait(false);
+        if (error is not null) return ([], false, error, scope.Target);
+        var rows = Rows(root);
+        return (rows.Take(limit).ToArray(), rows.Length > limit, null, scope.Target);
     }
 
     private static Task<(JsonElement Root, AppCallResult? Error)> Agenda(string path, string date, int days, int limit, CancellationToken token) => JsonCommand(path, ["agenda", date, days.ToString(), "--limit", limit.ToString()], "Killendar", 30, token);
@@ -545,20 +549,18 @@ public static partial class IntegrationAdapter
     ];
 
     private static string ScanScope(string? target) => string.IsNullOrWhiteSpace(target) ? "Local network" : target!;
-    private static string DeviceCount(int count) => $"{count} {(count == 1 ? "device" : "devices")} found.";
+    private static string DeviceCount(int count, bool limitReached) => limitReached
+        ? $"First {count} {(count == 1 ? "device" : "devices")} shown. The scan found more."
+        : $"{count} {(count == 1 ? "device" : "devices")} found.";
 
-    private static string ScanReport(JsonElement root, string? target)
-    {
-        var rows = Rows(root);
-        return Document("KillerScan Network Report", $"<p>Scan target: {WebUtility.HtmlEncode(ScanScope(target))}</p><p>{DeviceCount(rows.Length)}</p><h2>Devices</h2>{ScanTable(rows)}");
-    }
+    private static string ScanReport(JsonElement[] rows, bool limitReached, string? target) =>
+        Document("KillerScan Network Report", $"<p>Scan target: {WebUtility.HtmlEncode(ScanScope(target))}</p><p>{DeviceCount(rows.Length, limitReached)}</p><h2>Devices</h2>{ScanTable(rows)}");
 
-    private static string MarkdownScanReport(JsonElement root, string? target)
+    private static string MarkdownScanReport(JsonElement[] rows, bool limitReached, string? target)
     {
-        var rows = Rows(root);
         var text = new StringBuilder();
         text.Append("Scan target: ").AppendLine(MarkdownCell(ScanScope(target))).AppendLine();
-        text.AppendLine(DeviceCount(rows.Length)).AppendLine();
+        text.AppendLine(DeviceCount(rows.Length, limitReached)).AppendLine();
         text.Append('|');
         foreach (var column in ScanColumns) text.Append(' ').Append(column.Label).Append(" |");
         text.AppendLine();

@@ -10,7 +10,7 @@ internal static class AdapterSafetyReviewChecks
         if (Environment.GetEnvironmentVariable(FixtureVariable) != "1") return false;
         if (args.SequenceEqual(["--help"]))
         {
-            Console.Write("search <folder> [--max-seconds 1..3600] list <folder> info <path> read <file> processes [ services [ --detail --filter events < registry < hash <file> drives storage < --max-seconds\nKillerShot command line\nmonitors\nwindows [--limit\ncapture [options]\nrecord --seconds\nrecent [options]\nopen <image>\nsettings\ntext --languages\nqr\nrecording\nedit\n"); return true;
+            Console.Write("search <folder> [--max-seconds 1..3600] list <folder> info <path> read <file> processes [ services [ --detail --filter events <Application|System|Security> [--filter <text>] [--level Critical|Error] registry < hash <file> drives storage < --max-seconds\nKillerShot command line\nmonitors\nwindows [--limit\ncapture [options]\nrecord --seconds\nrecent [options]\nopen <image>\nsettings\ntext --languages\nqr\nrecording\nedit\n"); return true;
         }
         if (args[0] == "version") { Console.Write("1.1.1"); return true; }
         if (args[0] == "processes")
@@ -23,11 +23,28 @@ internal static class AdapterSafetyReviewChecks
             };
             Console.Write(JsonSerializer.Serialize(new { processes = rows.Where(row => filter < 0 || row.commandLine.Contains(args[filter + 1], StringComparison.OrdinalIgnoreCase) || row.name.Contains(args[filter + 1], StringComparison.OrdinalIgnoreCase)).ToArray() })); return true;
         }
-        if (args[0] == "events") { Console.Write("{\"events\":[{\"message\":\"Password=events-secret; ordinary\"}]}"); return true; }
+        if (args[0] == "events")
+        {
+            var find = Array.IndexOf(args, "--filter");
+            const string message = "Password=events-secret; ordinary";
+            bool found = find < 0 || message.Contains(args[find + 1], StringComparison.OrdinalIgnoreCase);
+            Console.Write(JsonSerializer.Serialize(new { events = found ? new[] { new { id = 7, provider = "Fixture", message, level = args.Contains("--level") ? args[Array.IndexOf(args, "--level") + 1] : "" } } : [], limitReached = found }));
+            return true;
+        }
         if (args[0] == "registry") { Console.Write("{\"values\":[{\"name\":\"ApiToken\",\"data\":\"registry-secret\"},{\"name\":\"Connection\",\"data\":\"Password=connection-secret; ordinary\"}]}"); return true; }
         if (args[0] == "capture") { Console.Write(JsonSerializer.Serialize(new { path = @"C:\fixture.png", arguments = args })); return true; }
+        if (args[0] == "storage")
+        {
+            Console.Write(JsonSerializer.Serialize(new
+            {
+                path = args[1], totalBytes = 400,
+                topFolders = new[] { new { path = args[1] + @"\Documents", bytes = 100 }, new { path = args[1] + @"\.ssh", bytes = 100 } },
+                topFiles = new[] { new { path = args[1] + @"\big.iso", bytes = 100 }, new { path = Path.Combine(KillerBenchSettings.Folder, "config.json"), bytes = 100 } },
+            }));
+            return true;
+        }
         if (args[0] == "hash") { Thread.Sleep(11000); Console.Write("{\"hash\":\"fixture-sha256\"}"); return true; }
-        if (args[0] == "search") { Console.Write(JsonSerializer.Serialize(new { results = new[] { new { path = args[1] + @"\match.txt" }, new { path = args[1] + @"\app\.env" } }, stoppedEarly = args.Contains("--max-seconds") })); return true; }
+        if (args[0] == "search") { Console.Write(JsonSerializer.Serialize(new { results = new[] { new { path = args[1] + @"\match.txt" }, new { path = args[1] + @"\app\.env" }, new { path = Path.Combine(KillerBenchSettings.Folder, "killermcp-settings-fixture.json") } }, stoppedEarly = args.Contains("--max-seconds") })); return true; }
         if (args.SequenceEqual(["/help"]))
         {
             Console.Write("killerscan network killerscan locations /scan [targets] /probe <IPv4> /vendor <MAC> /ping <target> /trace <target> /diagnose <target> /watch <targets> /location <name|id> /max-seconds <n>");
@@ -97,6 +114,14 @@ internal static class AdapterSafetyReviewChecks
             if (longMatch.IsError || JsonDocument.Parse(longMatch.Text).RootElement.GetProperty("processes").GetArrayLength() != 1)
                 throw new InvalidOperationException("Process filtering lost a nonsecret match beyond the display truncation.");
             Console.WriteLine("PASS process filters run after masking");
+            var found = await Call(shell, "killershell_read_event_log", new { log = "Application", filter = "ORDINARY", level = "Error" });
+            if (found.IsError || !found.Text.Contains("ordinary") || !found.Text.Contains("\"level\":\"Error\"")) throw new InvalidOperationException("An event filter or level was lost: " + found.Text);
+            var probed = await Call(shell, "killershell_read_event_log", new { log = "Application", filter = "events-secret" });
+            var missed = await Call(shell, "killershell_read_event_log", new { log = "Application", filter = "no-such-text" });
+            if (probed.IsError || probed.Text != missed.Text) throw new InvalidOperationException("The event filter disclosed a masked secret: " + probed.Text);
+            foreach (object bad in new object[] { new { log = "Application", level = "Loud" }, new { log = "Application", filter = "--level" }, new { log = "Application", filter = 4 } })
+                if (!(await Call(shell, "killershell_read_event_log", bad)).IsError) throw new InvalidOperationException("The event log accepted bad input " + bad);
+            Console.WriteLine("PASS event filters run after masking");
             var events = await Call(shell, "killershell_read_event_log", new { log = "Application" });
             var registry = await Call(shell, "killershell_read_registry_key", new { path = @"HKEY_CURRENT_USER\Software\Fixture" });
             if (events.IsError || registry.IsError || events.Text.Contains("events-secret") || registry.Text.Contains("registry-secret") || registry.Text.Contains("connection-secret"))
@@ -108,13 +133,28 @@ internal static class AdapterSafetyReviewChecks
                 @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU", @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths",
                 @"hkcu/software/microsoft/windows/currentversion/explorer/RecentDocs", @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\ComDlg32\OpenSavePidlMRU",
                 @"HKCU\Software\Microsoft\Terminal Server Client\Servers", @"HKCU\Software\SimonTatham\PuTTY\Sessions\prod", @"HKCU\Software\Martin Prikryl\WinSCP 2\Sessions",
-                @"HKLM\SAM", @"HKEY_LOCAL_MACHINE\SECURITY\Policy", @"HKLM\SYSTEM\CurrentControlSet\Control\Lsa", @"HKEY_USERS\S-1-5-21-1-2-3-1001\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU",
+                @"HKLM\SAM", @"HKEY_LOCAL_MACHINE\SECURITY\Policy", @"HKLM\SYSTEM\CurrentControlSet\Control\Lsa", @"HKLM\SYSTEM\ControlSet002\Control\Lsa\JD", @"HKEY_USERS\S-1-5-21-1-2-3-1001\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU",
             })
             {
                 var refused = await Call(shell, "killershell_read_registry_key", new { path = key });
                 if (!refused.IsError || refused.Text.Contains("Fixture") || refused.Text.Contains("ordinary")) throw new InvalidOperationException("Registry read accepted the protected key " + key + ".");
             }
             if ((await Call(shell, "killershell_read_registry_key", new { path = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" })).IsError) throw new InvalidOperationException("Registry read refused an ordinary Explorer key.");
+            if ((await Call(shell, "killershell_read_registry_key", new { path = @"HKLM\SYSTEM\ControlSet002\Control\Print" })).IsError) throw new InvalidOperationException("Registry read refused an ordinary control set key.");
+            // A storage report on an ordinary root still runs, without naming anything inside a protected folder.
+            var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var storage = await KillerShellAdapter.StorageAsync(Environment.ProcessPath!, JsonSerializer.SerializeToElement(new { path = home }), true, CancellationToken.None);
+            if (storage.IsError) throw new InvalidOperationException("The storage report refused the home folder: " + storage.Text);
+            using (var report = JsonDocument.Parse(storage.Text))
+            {
+                if (storage.Text.Contains(".ssh", StringComparison.Ordinal) || storage.Text.Contains("config.json", StringComparison.Ordinal)) throw new InvalidOperationException("The storage report named a protected file or folder.");
+                if (report.RootElement.GetProperty("topFolders").GetArrayLength() != 1 || report.RootElement.GetProperty("topFiles").GetArrayLength() != 1) throw new InvalidOperationException("The storage report lost an ordinary row.");
+                if (report.RootElement.GetProperty("protectedRowsOmitted").GetInt32() != 2) throw new InvalidOperationException("The storage report did not say how many rows it left out.");
+            }
+            var settingsSearch = await Call(shell, "killershell_search_files", new { root = Path.GetTempPath().TrimEnd('\\'), name = "*" });
+            if (settingsSearch.IsError) throw new InvalidOperationException("A name search of an ordinary folder failed: " + settingsSearch.Text);
+            if (settingsSearch.Text.Contains("killermcp-settings-fixture", StringComparison.Ordinal)) throw new InvalidOperationException("A name search listed a file in the KillerMCP settings folder.");
+            Console.WriteLine("PASS storage reports and name searches leave out protected folders");
             Console.WriteLine("PASS registry and event secret masking and protected registry keys");
             var shot = await KillerShotAdapter.CreateAsync(Environment.ProcessPath!);
             var capture = await Call(shot, "killershot_capture_monitor", new { });

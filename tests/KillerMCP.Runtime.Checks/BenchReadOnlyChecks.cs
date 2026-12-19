@@ -3,7 +3,7 @@ using System.Text.Json;
 
 internal static class BenchReadOnlyChecks
 {
-    private static readonly string[] Commands = ["workflows", "workflow-options", "recipes", "pack", "validation-plan", "validation-coverage", "msi-code", "investigate", "investigate-batch", "workflow-journal", "task-journal", "open", "knowledge-info", "knowledge", "knowledge-search", "knowledge-log", "knowledge-compare", "knowledge-active", "mac-vendor", "pci-vendor", "usb-vendor", "uefi-vendor", "bluetooth-company", "driver-reference", "duplicate-files", "large-files", "installed-apps", "installed-apps-compare", "browser-extensions", "profiles", "task-plan", "task-definition", "service-check", "msi-product", "time-plan", "task-inventory"];
+    private static readonly string[] Commands = ["workflows", "workflow-options", "recipes", "pack", "validation-plan", "validation-coverage", "msi-code", "investigate", "investigate-batch", "workflow-journal", "task-journal", "open", "knowledge-info", "knowledge", "knowledge-search", "knowledge-log", "knowledge-compare", "knowledge-active", "mac-vendor", "pci-vendor", "usb-vendor", "uefi-vendor", "bluetooth-company", "driver-reference", "duplicate-files", "large-files", "installed-apps", "installed-apps-compare", "browser-extensions", "profiles", "task-plan", "task-definition", "service-check", "msi-product", "time-plan", "task-inventory", "gateway-check", "update-service-events", "winsock-readiness", "third-party-updates"];
 
     public static bool Serve(string[] args)
     {
@@ -108,6 +108,11 @@ internal static class BenchReadOnlyChecks
         await Forward("killerbench_review", new { operation = "msi_product", productCode = "{00000000-0000-0000-0000-000000000001}" }, "msi-product", "{00000000-0000-0000-0000-000000000001}");
         await Forward("killerbench_review", new { operation = "time_plan" }, "time-plan");
         await Forward("killerbench_check", new { check = "task_inventory" }, "task-inventory");
+        foreach (var command in new[] { "gateway-check", "update-service-events", "winsock-readiness" })
+            await Forward("killerbench_check", new { check = command.Replace('-', '_') }, command);
+        // A command without its own help line is not offered, and neither is one this KillerBench lacks.
+        await Call("killerbench_check", new { check = "third_party_updates" }, true);
+        await Call("killerbench_check", new { check = "uac_policy" }, true);
         await Forward("killerbench_code_lookup", new { kind = "msi", code = "1603" }, "msi-code", "1603");
 
         await Call("killerbench_review", new { operation = "profiles", execute = true }, true);

@@ -15,7 +15,7 @@ internal static class NotesBridgeReviewChecks
         if (args.SequenceEqual(["--help"]) && Environment.GetEnvironmentVariable("KILLERMCP_CALENDAR_BRIDGE_FIXTURE") == "1")
         { Console.Write("agenda <yyyy-MM-dd>\ncreate <json> appointment-request-id-v1\napp-pipe-v1"); return true; }
         if (args.SequenceEqual(["--help"])) Console.Write("create --title title --content-file path\n" + (Environment.GetEnvironmentVariable("KILLERMCP_NOTES_BRIDGE_SLOW") == "1" ? "" : "app-pipe-v1\n") + "search <query>\n" +
-            (Environment.GetEnvironmentVariable("KILLERMCP_NOTES_BRIDGE_EXTRA") == "1" ? "templates trash-list version-get tag-definitions create-from-template today restore pin unpin version-restore rename-group create-tag rename-tag set-tag-color template-group daily-group" : ""));
+            (Environment.GetEnvironmentVariable("KILLERMCP_NOTES_BRIDGE_EXTRA") == "1" ? "templates trash-list version-get tag-definitions create-from-template today restore pin unpin version-restore rename-group create-tag rename-tag set-tag-color template-group daily-group trash convert export-all import-folder backup-now" : ""));
         else
         {
             if (Environment.GetEnvironmentVariable("KILLERMCP_NOTES_BRIDGE_LOG") is { } log) File.WriteAllText(log, JsonSerializer.Serialize(args));
@@ -80,6 +80,7 @@ internal static class NotesBridgeReviewChecks
 
     public static async Task ExtensionsAsync()
     {
+        string folder = Path.Combine(Path.GetTempPath(), "notes-folder-" + Guid.NewGuid().ToString("N"));
         (string Name, object Input, string[] Arguments)[] cases =
         [
             ("templates", new { }, ["templates"]), ("trash_list", new { }, ["trash-list"]),
@@ -94,6 +95,13 @@ internal static class NotesBridgeReviewChecks
             ("set_tag_color", new { name = "urgent", color = "" }, ["set-tag-color", "--name", "urgent", "--color", ""]),
             ("template_group", new { name = "Templates" }, ["template-group", "--name", "Templates"]),
             ("daily_group", new { name = "Daily" }, ["daily-group", "--name", "Daily"]),
+            ("trash", new { id = 3 }, ["trash", "--id", "3"]),
+            ("convert", new { id = 3, format = "markdown" }, ["convert", "--id", "3", "--format", "markdown"]),
+            ("convert", new { id = 3, format = "rich", allowLoss = true }, ["convert", "--id", "3", "--format", "rich", "--allow-loss"]),
+            ("export_all", new { outputFolder = folder + "-new" }, ["export-all", "--output", folder + "-new"]),
+            ("import_folder", new { path = folder }, ["import-folder", "--path", folder]),
+            ("import_folder", new { path = folder, dryRun = true }, ["import-folder", "--path", folder, "--dry-run"]),
+            ("backup_now", new { output = folder + ".kndb" }, ["backup-now", "--output", folder + ".kndb"]),
         ];
         Environment.SetEnvironmentVariable("KILLERMCP_NOTES_BRIDGE_FIXTURE", "1");
         try
@@ -114,7 +122,15 @@ internal static class NotesBridgeReviewChecks
                 if (result.IsError || !response.RootElement.GetProperty("arguments").EnumerateArray().Select(value => value.GetString()).SequenceEqual(item.Arguments))
                     throw new InvalidOperationException("Wrong arguments for " + item.Name + ": " + result.Text);
             }
-            Console.WriteLine("PASS capability-gated Notes extensions and exact arguments (16 selected cases)");
+            Console.WriteLine($"PASS capability-gated Notes extensions and exact arguments ({cases.Length} selected cases)");
+            // A folder that holds a credential store is refused before KillerNotes reads any of it.
+            var profile = await tools["killernotes_import_folder"].CallAsync(JsonSerializer.SerializeToElement(new { path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) }), CancellationToken.None);
+            if (!profile.IsError) throw new InvalidOperationException("The whole user profile was offered to a note import: " + profile.Text);
+            var format = await tools["killernotes_convert"].CallAsync(JsonSerializer.SerializeToElement(new { id = 3, format = "--allow-loss" }), CancellationToken.None);
+            if (!format.IsError || !format.Text.Contains("format", StringComparison.Ordinal)) throw new InvalidOperationException("An unknown note format was sent on: " + format.Text);
+            if (KillerNotesAdapter.Deadline("killernotes_export_all") <= TimeSpan.FromMinutes(10) || KillerNotesAdapter.Deadline("killernotes_import_folder") <= TimeSpan.FromMinutes(10) || KillerNotesAdapter.Deadline("killernotes_get") > TimeSpan.FromMinutes(1))
+                throw new InvalidOperationException("A whole notepad job must outlast the 10 minutes KillerNotes allows it, and nothing else should.");
+            Console.WriteLine("PASS Notes import location, formats and deadlines");
         }
         finally
         {

@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace KillerMCP;
 
-public static class KillerShellAdapter
+public static partial class KillerShellAdapter
 {
     private static readonly Version MinimumVersion = new(1, 2, 6);
 
@@ -72,9 +72,10 @@ public static class KillerShellAdapter
                     detail ? "Add the start mode, path (the service command line, secret-looking values masked), logon account and description to each row" : null,
                     filter ? "Only services whose name or display name contains this text (case-insensitive)" : null)),
             (input, token) => ProcessOrServiceAsync(path!, "services", input, detail, filter, token));
+        var eventFilter = help.StandardOutput.Contains("--level Critical", StringComparison.Ordinal);
         Add(help, "events <", adapters,
-            new RuntimeTool("killershell_read_event_log", "Read recent entries from the local Application, System, or Security event log. This tool cannot clear or change logs.", EventSchema()),
-            (input, token) => EventsAsync(path!, input, token));
+            new RuntimeTool("killershell_read_event_log", "Read recent entries from the local Application, System, or Security event log" + (eventFilter ? ", optionally of one level or matching a text" : "") + ". This tool cannot clear or change logs.", EventSchema(eventFilter)),
+            (input, token) => EventsAsync(path!, input, eventFilter, token));
         Add(help, "registry <", adapters,
             new RuntimeTool("killershell_read_registry_key", "List bounded subkeys and values from one local registry key. This tool cannot create, edit, rename, or delete registry data.", RegistrySchema()),
             (input, token) => RegistryAsync(path!, input, token));
@@ -199,12 +200,31 @@ public static class KillerShellAdapter
         catch (JsonException) { return json; }
     }
 
-    private static Task<AppCallResult> StorageAsync(string path, JsonElement input, bool timeLimit, CancellationToken cancellationToken)
+    // Drops the rows that name something inside a credential store or a settings folder, and counts them.
+    private static int RemoveProtectedRows(JsonObject root, string property)
+    {
+        if (root[property] is not JsonArray rows) return 0;
+        var kept = rows.Where(row => !(row is JsonObject item && item["path"] is JsonValue value && value.TryGetValue<string>(out var text) && AgentPaths.IsProtectedLocation(text)))
+            .Select(row => row?.DeepClone()).ToArray();
+        var removed = rows.Count - kept.Length;
+        root[property] = new JsonArray(kept);
+        return removed;
+    }
+
+    // The scan walks whole profiles and drives, so it is never refused for passing a protected folder. Its totals
+    // stay complete, and the rows that would name something inside one are left out.
+    internal static async Task<AppCallResult> StorageAsync(string path, JsonElement input, bool timeLimit, CancellationToken cancellationToken)
     {
         if (!ValidatePathInput(input, allowLimit: true, allowMaximum: false, out var target, out var limit))
-            return Task.FromResult(new AppCallResult("Expected an absolute directory path and an optional limit from 1 to 100", true));
-        return RunJsonAsync(path, StorageArguments(target!, limit, timeLimit), "topFolders", JsonValueKind.Array, 262144, cancellationToken,
-            timeout: timeLimit ? StorageTimeout : null);
+            return new AppCallResult("Expected an absolute directory path and an optional limit from 1 to 100", true);
+        var result = await RunJsonAsync(path, StorageArguments(target!, limit, timeLimit), "topFolders", JsonValueKind.Array, 262144, cancellationToken,
+            timeout: timeLimit ? StorageTimeout : null).ConfigureAwait(false);
+        if (result.IsError) return result;
+        var report = JsonNode.Parse(result.Text)!.AsObject();
+        var removed = RemoveProtectedRows(report, "topFolders") + RemoveProtectedRows(report, "topFiles");
+        if (removed == 0) return result;
+        report["protectedRowsOmitted"] = removed;
+        return new AppCallResult(report.ToJsonString());
     }
 
     private static async Task<AppCallResult> ProcessOrServiceAsync(string path, string command, JsonElement input, bool detailAllowed, bool filterAllowed, CancellationToken cancellationToken)
@@ -286,16 +306,7 @@ public static class KillerShellAdapter
             }
             // Matches inside credential stores and .env files are dropped, so a search cannot quote them.
             var root2 = JsonNode.Parse(document.RootElement.GetRawText())!.AsObject();
-            var kept = new JsonArray();
-            foreach (var row in root2["results"]!.AsArray().ToArray())
-            {
-                var hit = row is JsonObject item && item["path"] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
-                bool hidden;
-                try { hidden = hit is not null && AgentPaths.IsCredentialLocation(hit); }
-                catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException) { hidden = true; }
-                if (!hidden) kept.Add(row?.DeepClone());
-            }
-            root2["results"] = kept;
+            RemoveProtectedRows(root2, "results");
             return new AppCallResult(root2.ToJsonString());
         }
         catch (Exception exception) when (exception is JsonException or TimeoutException or InvalidOperationException)
@@ -333,13 +344,37 @@ public static class KillerShellAdapter
         return RunJsonAsync(path, [command, "--limit", limit.ToString(CultureInfo.InvariantCulture)], property, JsonValueKind.Array, 262144, cancellationToken);
     }
 
-    private static Task<AppCallResult> EventsAsync(string path, JsonElement input, CancellationToken cancellationToken)
+    private static readonly string[] EventLevels = ["Critical", "Error", "Warning", "Information", "Verbose"];
+
+    private static async Task<AppCallResult> EventsAsync(string path, JsonElement input, bool filterAllowed, CancellationToken cancellationToken)
     {
-        if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(item => item.Name is not ("log" or "limit"))
+        if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(item => item.Name is not ("log" or "limit") && !(filterAllowed && item.Name is "filter" or "level"))
             || !ReadString(input, "log", 16, out var log) || log is not ("Application" or "System" or "Security")
             || !ReadOptionalLimit(input, 100, 50, out var limit))
-            return Task.FromResult(new AppCallResult("Expected log Application, System, or Security and an optional limit from 1 to 100", true));
-        return ProtectReadResult(RunJsonAsync(path, ["events", log!, "--limit", limit.ToString(CultureInfo.InvariantCulture)], "events", JsonValueKind.Array, 524288, cancellationToken));
+            return new AppCallResult("Expected log Application, System, or Security and an optional limit from 1 to 100", true);
+        var arguments = new List<string> { "events", log!, "--limit", limit.ToString(CultureInfo.InvariantCulture) };
+        if (input.TryGetProperty("level", out _))
+        {
+            if (!ReadString(input, "level", 16, out var level) || !EventLevels.Contains(level, StringComparer.Ordinal)) return new AppCallResult("level must be one of " + string.Join(", ", EventLevels), true);
+            arguments.AddRange(["--level", level!]);
+        }
+        string? filter = null;
+        if (input.TryGetProperty("filter", out _))
+        {
+            if (!ReadString(input, "filter", 256, out filter) || filter!.StartsWith("--", StringComparison.Ordinal)) return new AppCallResult("filter must be 1 to 256 characters of text that does not start with --", true);
+            arguments.AddRange(["--filter", filter]);
+        }
+        var result = await ProtectReadResult(RunJsonAsync(path, arguments, "events", JsonValueKind.Array, 524288, cancellationToken)).ConfigureAwait(false);
+        if (result.IsError || filter is null) return result;
+        // KillerShell matches the raw entry, so an entry that no longer matches once secrets are masked is
+        // left out, and nothing in the answer says it was there.
+        var root = JsonNode.Parse(result.Text)!.AsObject();
+        bool Contains(JsonObject row, string field) => row[field] is JsonValue value && value.TryGetValue<string>(out var text) && text.Contains(filter, StringComparison.OrdinalIgnoreCase);
+        var rows = root["events"]!.AsArray();
+        var kept = rows.OfType<JsonObject>().Where(row => Contains(row, "provider") || Contains(row, "message") || row["id"]?.ToString() == filter).Select(row => row.DeepClone()).ToArray();
+        root["events"] = new JsonArray(kept);
+        if (root.ContainsKey("limitReached") && kept.Length < limit) root["limitReached"] = false;
+        return new AppCallResult(root.ToJsonString());
     }
 
     private static Task<AppCallResult> RegistryAsync(string path, JsonElement input, CancellationToken cancellationToken)
@@ -363,7 +398,10 @@ public static class KillerShellAdapter
         @"Software\Microsoft\Protected Storage System Provider", @"Software\Microsoft\Credentials",
     ];
 
-    private static readonly string[] ProtectedMachineKeys = [@"SAM", @"SECURITY", @"SYSTEM\CurrentControlSet\Control\Lsa", @"SYSTEM\ControlSet001\Control\Lsa"];
+    private static readonly string[] ProtectedMachineKeys = [@"SAM", @"SECURITY", @"SYSTEM\CurrentControlSet\Control\Lsa"];
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^SYSTEM\\ControlSet[0-9]+(?=\\|\z)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex NumberedControlSet();
 
     internal static bool ProtectedRegistryKey(string key)
     {
@@ -379,6 +417,8 @@ public static class KillerShellAdapter
             hive = "HKCU";
             rest = next < 0 ? string.Empty : rest[(next + 1)..];
         }
+        // SYSTEM\ControlSet001 and the other numbered sets hold the same keys as CurrentControlSet.
+        rest = NumberedControlSet().Replace(rest, @"SYSTEM\CurrentControlSet");
         static bool Under(string value, string root) => value.Equals(root, StringComparison.OrdinalIgnoreCase) || value.StartsWith(root + @"\", StringComparison.OrdinalIgnoreCase);
         return hive switch
         {
@@ -492,17 +532,20 @@ public static class KillerShellAdapter
         return new JsonObject { ["type"] = "object", ["properties"] = properties, ["additionalProperties"] = false };
     }
 
-    private static JsonObject EventSchema() => new()
+    private static JsonObject EventSchema(bool filter)
     {
-        ["type"] = "object",
-        ["properties"] = new JsonObject
+        var properties = new JsonObject
         {
             ["log"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("Application", "System", "Security") },
             ["limit"] = new JsonObject { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = 100, ["default"] = 50 },
-        },
-        ["required"] = new JsonArray("log"),
-        ["additionalProperties"] = false,
-    };
+        };
+        if (filter)
+        {
+            properties["level"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray([.. EventLevels.Select(level => JsonValue.Create(level))]), ["description"] = "Only entries of this level" };
+            properties["filter"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 256, ["description"] = "Only entries whose source or message contains this text, or whose event ID is this number" };
+        }
+        return new() { ["type"] = "object", ["properties"] = properties, ["required"] = new JsonArray("log"), ["additionalProperties"] = false };
+    }
 
     private static JsonObject RegistrySchema() => new()
     {

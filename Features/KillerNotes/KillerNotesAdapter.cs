@@ -61,14 +61,24 @@ public static class KillerNotesAdapter
         Add("set-tag-color", "set_tag_color", "Set a tag's color, or clear it with an empty color.", Schema(new() { ["name"] = Text(240), ["color"] = Color(true) }, "name", "color"), i => ["set-tag-color", "--name", Str(i, "name"), "--color", Str(i, "color")]);
         foreach (string command in new[] { "template-group", "daily-group" })
             Add(command, command.Replace('-', '_'), command == "template-group" ? "Read or set the templates group. An empty name clears the setting." : "Read or set the daily notes group. An empty name clears the setting.", Schema(new() { ["name"] = Text(240, true) }), i => Optional([command], i, ("name", "--name")));
+        Add("trash", "trash", "Move one note to the vault trash. killernotes_restore brings it back. Permanent deletion is only possible in KillerNotes itself.", Schema(new() { ["id"] = Id() }, "id"), i => ["trash", "--id", Num(i, "id")]);
+        Add("convert", "convert", "Convert one note between Markdown and rich text. KillerNotes saves a version first, and refuses a conversion that would lose formatting, naming what would be lost, unless allowLoss is true.",
+            Schema(new() { ["id"] = Id(), ["format"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("markdown", "rich") }, ["allowLoss"] = Boolean() }, "id", "format"), i => Flag(["convert", "--id", Num(i, "id"), "--format", Str(i, "format")], i, "allowLoss", "--allow-loss"));
+        Add("export-all", "export_all", "Export every note outside the trash to files in a new folder. The exported files are not encrypted, even when the vault is. Use killernotes_backup_now for a backup.",
+            Schema(new() { ["outputFolder"] = PathValue("Absolute path for a new folder") }, "outputFolder"), i => ["export-all", "--output", Str(i, "outputFolder")]);
+        Add("import-folder", "import_folder", "Import the Markdown files in a local folder and its subfolders as new notes, skipping ones imported before. Set dryRun first to see what would be added. count is the number of notes.",
+            Schema(new() { ["path"] = PathValue("Absolute path to a local folder of .md files"), ["dryRun"] = Boolean() }, "path"), i => Flag(["import-folder", "--path", Str(i, "path")], i, "dryRun", "--dry-run"));
+        Add("backup-now", "backup_now", "Back up the open vault to a new .kndb file, with the same password when it has one.",
+            Schema(new() { ["output"] = PathValue("Absolute path for a new .kndb file") }, "output"), i => ["backup-now", "--output", Str(i, "output")]);
         return tools.Where(item => supported.Contains(item.Command)).Select(item => item.Tool);
     }
 
     private static AppAdapter Make(string path, string name, string description, JsonObject schema, Func<JsonElement, List<string>> args) => new(new RuntimeTool(name, description, schema), async (input, token) =>
     {
-        if (!Valid(input, schema)) return new AppCallResult("Invalid KillerNotes tool arguments", true);
+        if (Problem(input, schema) is { } problem) return new AppCallResult(problem, true);
         if (name == "killernotes_search" && Str(input, "query").StartsWith("--", StringComparison.Ordinal))
             return new AppCallResult("query must not start with --", true);
+        if (name == "killernotes_import_folder" && AgentPaths.RecursiveReadRefusal(Str(input, "path")) is { } refusal) return new AppCallResult(refusal, true);
         if (NotesContent.AvailabilityRefusal(path) is { } unavailable) return new AppCallResult(unavailable, true);
         var arguments = args(input);
         string? folder = null;
@@ -92,8 +102,13 @@ public static class KillerNotesAdapter
             token.ThrowIfCancellationRequested();
             dispatched = true;
             // One UTF-16 code unit can occupy six characters in an escaped JSON string.
-            int responseLimit = name == "killernotes_get" ? 65536 + 6 * 50000 : 65536;
-            var r = await Run(path, arguments, token, responseLimit).ConfigureAwait(false);
+            int responseLimit = name switch
+            {
+                "killernotes_get" => 65536 + 6 * 50000,
+                "killernotes_version_get" => 65536 + 6 * NotesContent.NoteLimit,
+                _ => 65536,
+            };
+            var r = await Run(path, arguments, token, responseLimit, Deadline(name)).ConfigureAwait(false);
             if (r.ExitCode != 0 || r.OutputExceeded) return new AppCallResult(Error(r), true);
             using var doc = JsonDocument.Parse(r.StandardOutput);
             return new AppCallResult(doc.RootElement.GetRawText());
@@ -105,7 +120,11 @@ public static class KillerNotesAdapter
     });
 
     private static bool ReadOnly(string name) => name is "killernotes_search" or "killernotes_list" or "killernotes_get" or "killernotes_groups" or "killernotes_tags" or "killernotes_backlinks" or "killernotes_links" or "killernotes_history" or "killernotes_stats" or "killernotes_templates" or "killernotes_trash_list" or "killernotes_version_get" or "killernotes_tag_definitions";
-    private static Task<ProcessResult> Run(string path, IEnumerable<string> args, CancellationToken token, int responseLimit = 65536) { var prefix = path.EndsWith("KillerNotes.exe", StringComparison.OrdinalIgnoreCase) ? new[] { "--cli" } : Array.Empty<string>(); return ProcessRunner.RunAsync(path, prefix.Concat(args), TimeSpan.FromSeconds(40), responseLimit, token); }
+    /// <summary>A little longer than KillerNotes itself waits, which is 10 minutes for a whole notepad and 30 seconds for the rest.</summary>
+    internal static TimeSpan Deadline(string name) => name is "killernotes_export_all" or "killernotes_import_folder" ? TimeSpan.FromSeconds(610) : TimeSpan.FromSeconds(40);
+    private static List<string> Flag(List<string> args, JsonElement input, string property, string flag) { if (input.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.True) args.Add(flag); return args; }
+    private static JsonObject Boolean() => new() { ["type"] = "boolean", ["default"] = false };
+    private static Task<ProcessResult> Run(string path, IEnumerable<string> args, CancellationToken token, int responseLimit = 65536, TimeSpan? deadline = null) { var prefix = path.EndsWith("KillerNotes.exe", StringComparison.OrdinalIgnoreCase) ? new[] { "--cli" } : Array.Empty<string>(); return ProcessRunner.RunAsync(path, prefix.Concat(args), deadline ?? TimeSpan.FromSeconds(40), responseLimit, token); }
     private static List<string> Optional(List<string> args, JsonElement input, params (string Property, string Flag)[] options) { foreach (var o in options) if (input.TryGetProperty(o.Property, out var v) && v.ValueKind == JsonValueKind.String) args.AddRange([o.Flag, v.GetString()!]); return args; }
     private static JsonObject Schema(JsonObject properties, params string[] required) { var value = new JsonObject { ["type"] = "object", ["properties"] = properties, ["additionalProperties"] = false }; if (required.Length > 0) value["required"] = new JsonArray(required.Select(item => JsonValue.Create(item)).ToArray()); return value; }
     private static JsonObject Text(int max, bool empty = false) => new() { ["type"] = "string", ["minLength"] = empty ? 0 : 1, ["maxLength"] = max };
@@ -113,28 +132,37 @@ public static class KillerNotesAdapter
     private static JsonObject Id() => Integer(1, int.MaxValue);
     private static JsonObject Integer(int min, int max, int? fallback = null) { var v = new JsonObject { ["type"] = "integer", ["minimum"] = min, ["maximum"] = max }; if (fallback.HasValue) v["default"] = fallback; return v; }
     private static JsonObject PathValue(string description) => new() { ["type"] = "string", ["minLength"] = 3, ["maxLength"] = 1024, ["description"] = description };
-    private static bool Valid(JsonElement input, JsonObject schema)
+    /// <summary>Returns null when the arguments fit the tool, otherwise what is wrong with them. KillerNotes counts
+    /// text the way Windows does, where most emoji are two characters, so a title can pass the published schema and still be too long.</summary>
+    private static string? Problem(JsonElement input, JsonObject schema)
     {
-        if (input.ValueKind != JsonValueKind.Object || schema["properties"] is not JsonObject properties) return false;
-        if (input.EnumerateObject().Any(item => !properties.ContainsKey(item.Name))) return false;
-        if (schema["required"] is JsonArray required && required.Any(item => item is null || !input.TryGetProperty(item.GetValue<string>(), out _))) return false;
+        const string invalid = "Invalid KillerNotes tool arguments";
+        if (input.ValueKind != JsonValueKind.Object || schema["properties"] is not JsonObject properties) return invalid;
+        foreach (var item in input.EnumerateObject())
+            if (!properties.ContainsKey(item.Name)) return $"{invalid}: {item.Name} is not accepted";
+        if (schema["required"] is JsonArray required)
+            foreach (var item in required)
+                if (!input.TryGetProperty(item!.GetValue<string>(), out _)) return $"{invalid}: {item.GetValue<string>()} is required";
         foreach (var item in input.EnumerateObject())
         {
-            if (properties[item.Name] is not JsonObject rule || rule["type"] is null) return false;
+            if (properties[item.Name] is not JsonObject rule || rule["type"] is null) return invalid;
             string type = rule["type"]!.GetValue<string>();
             if (type == "string")
             {
-                if (item.Value.ValueKind != JsonValueKind.String) return false;
+                if (item.Value.ValueKind != JsonValueKind.String) return $"{invalid}: {item.Name} must be text";
+                if (rule["enum"] is JsonArray choices && !choices.Any(choice => choice!.GetValue<string>() == item.Value.GetString())) return $"{invalid}: {item.Name} must be {string.Join(" or ", choices.Select(choice => choice!.GetValue<string>()))}";
                 int length = item.Value.GetString()!.Length;
-                if (rule["minLength"] is JsonValue min && length < min.GetValue<int>() || rule["maxLength"] is JsonValue max && length > max.GetValue<int>()) return false;
+                if (rule["minLength"] is JsonValue min && length < min.GetValue<int>()) return $"{invalid}: {item.Name} must be at least {min.GetValue<int>()} characters";
+                if (rule["maxLength"] is JsonValue max && length > max.GetValue<int>()) return $"{invalid}: {item.Name} must be at most {max.GetValue<int>()} characters, and most emoji count as two";
             }
             else if (type == "integer")
             {
-                if (item.Value.ValueKind != JsonValueKind.Number || !item.Value.TryGetInt32(out int number)) return false;
-                if (rule["minimum"] is JsonValue min && number < min.GetValue<int>() || rule["maximum"] is JsonValue max && number > max.GetValue<int>()) return false;
+                if (item.Value.ValueKind != JsonValueKind.Number || !item.Value.TryGetInt32(out int number)) return $"{invalid}: {item.Name} must be a whole number";
+                if (rule["minimum"] is JsonValue min && number < min.GetValue<int>() || rule["maximum"] is JsonValue max && number > max.GetValue<int>()) return $"{invalid}: {item.Name} is out of range";
             }
+            else if (type == "boolean" && item.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return $"{invalid}: {item.Name} must be true or false";
         }
-        return true;
+        return null;
     }
     private static string Str(JsonElement input, string name) => input.GetProperty(name).GetString()!;
     private static string Num(JsonElement input, string name, int fallback = 0) => input.TryGetProperty(name, out var v) ? v.GetRawText() : fallback.ToString(System.Globalization.CultureInfo.InvariantCulture);

@@ -13,7 +13,7 @@ internal static class ToolSafety
         "killerpdf_print_production", "killerpdf_signatures", "killerpdf_layers", "killerpdf_portfolio",
         "killerpdf_comments", "killerpdf_navigation_audit", "killerpdf_measurements", "killerpdf_separations",
         "killerpdf_compare_structure", "killerpdf_list_attachments", "killerpdf_recognize_fields",
-        "killerpdf_list_macros", "killerpdf_list_scanners",
+        "killerpdf_list_macros", "killerpdf_list_scanners", "killerpdf_preview_redaction",
         "killernotes_templates", "killernotes_trash_list", "killernotes_version_get", "killernotes_tag_definitions",
     };
 
@@ -54,7 +54,7 @@ internal static class ToolSafety
         "decode_file_base64_local", "write_text_file_local",
         "killershot_recording_control", "killernotes_pin", "killernotes_unpin", "killernotes_version_restore",
         "killernotes_rename_group", "killernotes_rename_tag", "killernotes_set_tag_color",
-        "killernotes_template_group", "killernotes_daily_group",
+        "killernotes_template_group", "killernotes_daily_group", "killernotes_trash", "killernotes_convert",
         // Copy replaces the clipboard; the rest change or remove what the library holds.
         "killershot_copy_capture", "killershot_set_capture_note", "killershot_move_capture", "killershot_delete_capture",
         "killershot_rename_collection", "killershot_delete_collection",
@@ -144,6 +144,7 @@ internal static class ToolSafety
         or "killerpdf_ocr" or "killerpdf_resave" or "killerpdf_benchmark_render"
         or "killerpdf_rotate_pages" or "killerpdf_delete_pages" or "killerpdf_move_pages"
         or "killerpdf_insert_blank_page" or "killerpdf_duplicate_page"
+        or "killernotes_export_all" or "killernotes_import_folder" or "killernotes_backup_now"
         or "killernotes_create_from_template" or "killernotes_today" or "killernotes_restore" or "killernotes_create_tag"
         or "open_browser_companion_local" || AdditivePdfTools.Contains(name) || ActiveScanTools.Contains(name) || AdditiveShotTools.Contains(name);
 }

@@ -76,6 +76,10 @@ public static class KillendarAdapter
 
     private static async Task<AppCallResult> CreateAppointmentCallAsync(JsonElement input, CancellationToken token)
     {
+        // Killendar counts text the way Windows does, so a title full of emoji can pass the schema and still be too long.
+        foreach (var (name, limit) in new[] { ("title", 200), ("location", 500), ("description", 4000), ("categories", 500) })
+            if (input.ValueKind == JsonValueKind.Object && input.TryGetProperty(name, out var text) && text.ValueKind == JsonValueKind.String && text.GetString()!.Length > limit)
+                return new AppCallResult($"{name} must be at most {limit} characters, and most emoji count as two", true);
         if (!ValidAppointment(input)) return new AppCallResult("Provide a nonzero requestId UUID, title, and valid local start and end times", true);
         if (CalendarPipeMissing()) return new AppCallResult("Open and unlock Killendar before using calendar commands", true);
         const string uncertain = "Killendar appointment outcome unknown. Retry with the same requestId and appointment details.";

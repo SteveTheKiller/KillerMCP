@@ -30,8 +30,26 @@ public static partial class KillerBenchAdapter
         return result;
     }
 
-    // Only parameter-free diagnostics whose handlers inspect state are listed here.
-    private static readonly Dictionary<string, string> DiagnosticChecks = new(StringComparer.Ordinal)
+    // Commands whose check is named after them, with underscores.
+    private static readonly string[] NamedChecks =
+    [
+        "app-packages", "application-events", "applocker-policy", "backup-service-events", "certificate-chains", "component-repair-source", "default-printer",
+        "delete-notifications", "delivery-optimization", "delivery-optimization-activity", "delivery-optimization-policy", "disk-cleanup-task", "disk-diagnostic",
+        "disk-diagnostic-tasks", "dns-cache-summary", "feature-service-events", "feature-update-policy", "firewall-logging", "firewall-service-events",
+        "font-registrations", "foxit-inventory", "gateway-check", "infrastructure-service-events", "installer-activity", "installer-engine-files", "installer-logging",
+        "installer-pending-state", "installer-security-policy", "installer-service-events", "installer-service-registration", "ip-addresses", "msi-cache", "msi-sources",
+        "ncsi-policy", "neighbor-cache", "network-service-events", "platform-service-events", "print-events", "print-extension-files", "print-operational-events",
+        "print-policy", "print-rendering-policy", "print-spooler-events", "printer-conditions", "printer-driver-files", "printer-driver-models", "printer-drivers",
+        "printer-endpoint-check", "printer-ports", "printer-queue-attributes", "provisioned-packages", "proxy-check", "service-events", "servicing-service-events",
+        "servicing-service-states", "storage-events", "storage-sense-policy", "storage-sense-task", "storage-service-events", "uac-policy", "update-applicability",
+        "update-cache", "update-engine-files", "update-events", "update-policy-surfaces", "update-restart-policy", "update-service-events", "update-service-files",
+        "update-services", "windows-capabilities", "windows-update-task", "winsock-catalog", "winsock-namespaces", "winsock-provider-files", "winsock-readiness",
+        "wmi-provider",
+    ];
+
+    // Only parameter-free diagnostics whose handlers inspect state are listed here. gateway-check and
+    // printer-endpoint-check also contact the gateways and printers this PC is already set up to use.
+    private static readonly Dictionary<string, string> DiagnosticChecks = new(NamedChecks.ToDictionary(command => command.Replace('-', '_')), StringComparer.Ordinal)
     {
         ["task_inventory"] = "task-inventory", ["task_check"] = "task-check", ["event_channels"] = "event-channels",
         ["startup_apps"] = "startup-apps", ["browser_extensions"] = "browser-extensions",
@@ -181,10 +199,10 @@ public static partial class KillerBenchAdapter
             return await ReadJob(operation.Command, args, token).ConfigureAwait(false);
         }
 
-        private Task<AppCallResult> ReadJob(string command, IReadOnlyList<string> args, CancellationToken token)
+        private Task<AppCallResult> ReadJob(string command, IReadOnlyList<string> args, CancellationToken token, string kind = "read")
         {
             if (!commands.Contains(command)) return Task.FromResult(Error("The installed KillerBench CLI does not advertise this operation. Update KillerBench."));
-            return StartJob("read", command, async _ =>
+            return StartJob(kind, command, async _ =>
             {
                 var run = await Direct(args, 180, token).ConfigureAwait(false);
                 var result = Parse(run);
