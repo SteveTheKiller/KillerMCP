@@ -51,10 +51,9 @@ public static class AppDiscovery
     {
         if (OperatingSystem.IsLinux())
         {
-            // Every Linux package installs its app as /opt/<App>/<App>. KillerShot has no commands there
-            // yet and opens its window when asked for help, so it needs its variable.
-            if (definition.Directory is "KillerShot") yield break;
-            yield return Path.Combine(packages, definition.Directory, definition.Directory);
+            // Every Linux package installs its app as /opt/<App>/<App>. KillerShot 2.0.0 has no commands
+            // and opens its window when asked for help, so only the link that 2.0.1 added is looked for.
+            yield return Path.Combine(packages, definition.Directory, definition.Directory + (definition.Directory is "KillerShot" ? ".Cli" : ""));
             yield break;
         }
 

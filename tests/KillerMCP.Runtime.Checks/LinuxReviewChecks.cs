@@ -55,17 +55,16 @@ internal static class LinuxReviewChecks
         if (AppDiscovery.Discover("killerscan", environment, packages) != packages + "/KillerScan/KillerScan") failures.Add("The KillerScan package was not found.");
         if (AppDiscovery.Discover("killerpdf", environment, packages) != packages + "/KillerPDF/KillerPDF") failures.Add("The KillerPDF package was not found.");
         if (AppDiscovery.Discover("killernotes", environment, packages) != packages + "/KillerNotes/KillerNotes") failures.Add("The KillerNotes package was not found.");
-        // The Linux KillerShot has no commands yet and answers --help by opening its window, so it is only
-        // asked when someone names the file themselves.
-        foreach (var name in new[] { "KillerShot" })
-        {
-            var file = packages + "/" + name + "/" + name;
-            Directory.CreateDirectory(packages + "/" + name);
-            File.WriteAllText(file, "x");
-            if (AppDiscovery.Discover(name, environment, packages) is not null) failures.Add(name + " would be started to ask for commands it does not have.");
-            environment[name.ToUpperInvariant() + "_CLI"] = file;
-            if (AppDiscovery.Discover(name, environment, packages) != file) failures.Add(name + " was not used where its variable named it.");
-        }
+        // KillerShot 2.0.0 for Linux has no commands and answers --help by opening its window. From 2.0.1 the
+        // package also has KillerShot.Cli, a link to the app, so only a KillerShot with commands is started.
+        var shot = packages + "/KillerShot/KillerShot";
+        Directory.CreateDirectory(packages + "/KillerShot");
+        File.WriteAllText(shot, "x");
+        if (AppDiscovery.Discover("killershot", environment, packages) is not null) failures.Add("KillerShot 2.0.0 would be started to ask for commands it does not have.");
+        File.CreateSymbolicLink(shot + ".Cli", "KillerShot");
+        if (AppDiscovery.Discover("killershot", environment, packages) != shot + ".Cli") failures.Add("The KillerShot package with a command line was not found.");
+        environment["KILLERSHOT_CLI"] = shot;
+        if (AppDiscovery.Discover("killershot", environment, packages) != shot) failures.Add("KillerShot was not used where its variable named it.");
         // KillerShell and KillerBench are Windows apps. A program under either name here is something else.
         foreach (var name in new[] { "KillerShell", "KillerBench" })
         {
