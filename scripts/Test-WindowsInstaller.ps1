@@ -93,7 +93,9 @@ try {
         node (Join-Path $PSScriptRoot 'Test-NativePackage.mjs') $installed
         if ($LASTEXITCODE -ne 0) { throw "Installed runtime check failed on pass $pass." }
         if ($pass -eq 1) {
-            New-ItemProperty -Path $uninstallKey -Name DisplayVersion -Value '0.9.3' -PropertyType String -Force | Out-Null
+            # Setup repairs an unsigned copy's entry only when the last number of the recorded version is not
+            # above its own. A signed copy has no such limit, and the signed upgrade check below covers it.
+            New-ItemProperty -Path $uninstallKey -Name DisplayVersion -Value '0.9.0' -PropertyType String -Force | Out-Null
             New-ItemProperty -Path $uninstallKey -Name SetupSha256 -Value 'STALE' -PropertyType String -Force | Out-Null
         }
     }
