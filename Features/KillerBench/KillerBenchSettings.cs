@@ -13,12 +13,15 @@ public enum KillerBenchRepairLevel
 
 /// <summary>
 /// KillerBench repair settings that KillerMCP honors. KillerBench owns the user's choice: it writes
-/// %LOCALAPPDATA%\KillerBench\agent-repairs.json from the KillerMCP section of its About window, and
-/// KillerMCP only reads it. KillerMCP writes the lock after an uncertain result, and the user clears
-/// it from the same About section. The action log stays with the other KillerMCP state.
+/// %LOCALAPPDATA%\KillerBench\agent-repairs.json from its KillerMCP Options, and KillerMCP only reads
+/// it. KillerMCP writes the lock after an uncertain result, and the user clears it in the same place.
+/// The action log stays with the other KillerMCP state.
 /// </summary>
 public static class KillerBenchSettings
 {
+    /// <summary>Where the user finds the repair checkboxes and Clear lock. KillerBench 1.1.1 moved them.</summary>
+    internal const string OptionsPlace = "KillerMCP Options, in KillerBench's App Settings (or its About window in KillerBench 1.1.0 and older)";
+
     private const int FileLimit = 16_384;
     private static readonly AsyncLocal<(string Mcp, string Bench)?> TestFolders = new();
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> ApprovedSettings = new(StringComparer.Ordinal);

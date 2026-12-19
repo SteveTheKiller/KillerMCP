@@ -656,6 +656,9 @@ try
     var listedRepairs = await Bench("killerbench_repair_actions", new { });
     Equal(false, listedRepairs.GetProperty("actions").EnumerateArray().Any(item => item.GetProperty("action").GetString() == "recipe_repair"));
     Equal(false, listedRepairs.TryGetProperty("recipes", out _));
+    // KillerBench 1.1.1 moved the repair switch from About to App Settings, so the directions name both.
+    foreach (var place in new[] { "KillerMCP Options", "App Settings", "About window in KillerBench 1.1.0" })
+        Equal(true, listedRepairs.GetProperty("changeLevel").GetString()!.Contains(place, StringComparison.Ordinal));
 
     KillerBenchSettings.WriteLevel(KillerBenchRepairLevel.All);
     var dism = Finished(await Bench("killerbench_repair_preview", new { action = "system_image_repair", options = new { tool = "dism" } }));
@@ -774,8 +777,8 @@ try
     Equal(false, (await FreshBench("killerbench_repair_preview", new { action = "dns_cache_flush", options = new { host = "missing.example" } })).GetProperty("canExecute").GetBoolean());
     Equal(true, KillerBenchSettings.ReadLock() is not null);
     File.Delete(KillerBenchSettings.LockPath);
-    // A folder in the lock file's place also locks repairs, and the reason names it, because the KillerBench
-    // About window only clears a lock file.
+    // A folder in the lock file's place also locks repairs, and the reason names it, because KillerBench
+    // only clears a lock file.
     Directory.CreateDirectory(KillerBenchSettings.LockPath);
     Equal(true, KillerBenchSettings.ReadLock()!.Reason.Contains(KillerBenchSettings.LockPath, StringComparison.Ordinal));
     Directory.Delete(KillerBenchSettings.LockPath);

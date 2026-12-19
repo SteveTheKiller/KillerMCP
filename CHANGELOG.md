@@ -24,6 +24,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - Working copies of documents left behind by a forced stop are cleaned up.
 - The Chocolatey package no longer puts `KillerMCP-Setup.exe` on the PATH.
 - The WinGet manifest leaves out `DisplayVersion`, which only repeated the package version.
+- KillerBench repair messages name App Settings, where KillerBench 1.1.1 keeps the KillerMCP options, as well as the About window older versions use.
 - `check_pdf_signatures_local` says when a PDF is not found instead of calling it too large.
 
 ### Changed
@@ -40,7 +41,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - `killerpdf_preview_redaction` shows what a redaction would remove without writing a file. With KillerPDF 1.9.5 or newer, the PDF tools that read a document also take its password.
 - `killerbench_check` offers 76 more read-only checks, covering printing, Windows Update, installers, storage, firewall, proxy and network settings. Each appears when the installed KillerBench has it.
 - `killershell_read_event_log` can return one level, or only the entries among the newest 100 that match a text.
-- The MCP host runs on Linux, with the KillerTools utilities, file tools and KillerScan's command line. A `.deb` and an `.rpm` install KillerMCP in `/opt/KillerMCP`, and a `.tar.gz` runs from any folder. They carry their own .NET runtime and connect agent clients with `killermcp-configure register`. KillerScan, KillerPDF and Killendar are found by themselves when installed under `/opt`. Agent file rules cover Linux credential stores, system folders, links and network mounts. PDF creation and tools that need the Windows approval window are not available there yet.
+- The MCP host runs on Linux, with the KillerTools utilities, file tools and KillerScan's command line. A `.deb` and an `.rpm` install KillerMCP in `/opt/KillerMCP`, and a `.tar.gz` runs from any folder. They carry their own .NET runtime and connect agent clients with `killermcp-configure register`. KillerScan, KillerPDF, KillerNotes and Killendar are found by themselves when installed under `/opt`. Agent file rules cover Linux credential stores, system folders, links and network mounts. PDF creation and tools that need the Windows approval window are not available there yet.
 
 ## [0.9.8] - 2026-12-10
 

@@ -45,7 +45,7 @@ KillerMCP writes a local JSON Lines log at `%LOCALAPPDATA%\KillerMCP\tool-calls.
 
 The MCP host also runs on 64-bit Linux. Each release has a `.deb`, an `.rpm` and a `.tar.gz`, and [Architecture](ARCHITECTURE.md#linux-package) covers building them yourself. It is tested on Ubuntu 26.04, and its dependencies are named for Debian 12, Ubuntu 22.04 and later. After installing it, run `killermcp-configure register` from your own account, without `sudo`, to connect your agent clients. Run `killermcp-configure unregister` before removing the package.
 
-The KillerTools utilities work on Linux. A Killer app is found at `/opt/<App>/<App>`, such as `/opt/KillerScan/KillerScan`, or where its `_CLI` variable points. KillerNotes and KillerShot are used only through that variable. KillerMCP's settings, server list and tool call log are normally in `~/.local/share/KillerMCP`. [Architecture](ARCHITECTURE.md#build-and-verification) has the build command.
+The KillerTools utilities work on Linux. A Killer app is found at `/opt/<App>/<App>`, such as `/opt/KillerScan/KillerScan`, or where its `_CLI` variable points. KillerShot is used only through that variable. KillerMCP's settings, server list and tool call log are normally in `~/.local/share/KillerMCP`. [Architecture](ARCHITECTURE.md#build-and-verification) has the build command.
 
 The file rules are the same, with the Linux locations added: keyrings, password stores, browser profiles, and Snap and Flatpak app data are never read. Paths under `/proc`, `/sys`, `/dev` and `/run` are refused, except for drives mounted in `/run/media`. A folder mounted from a server follows the same server rules as a Windows share, so a home folder mounted by server name needs that server in `network-servers.json`. A folder search is refused when a refused location is mounted inside it.
 
@@ -279,7 +279,7 @@ Newer KillerBench versions advertise their commands through a versioned capabili
 
 Each operation accepts only its documented typed fields. Paths must be fully qualified and pass KillerMCP's network and device-path checks. Referenced knowledge and validation files are also checked, and redirected nested evidence is refused. These tools cannot export files, collect a new capture, activate packs, create backups, register tasks, execute repairs or pass arbitrary commands. Explicitly opened evidence can contain private identities, paths or raw contents; share it only as intended. Long reads use the existing job and output limits, including explicit partial and truncated results.
 
-Repairs are off by default. The user turns them on in the KillerMCP section of the KillerBench About window, which saves the choice immediately. An MCP client cannot change it.
+Repairs are off by default. The user turns them on under **KillerMCP Options** in KillerBench's App Settings, or in its About window in KillerBench 1.1.0 and older. The choice is saved immediately. An MCP client cannot change it.
 
 - **Allow KillerMCP to run safe repairs** allows the safe repairs below.
 - **Also allow disruptive repairs** adds the disruptive repairs, and each one still needs approval on the desktop. It is available only when safe repairs are allowed.
@@ -298,7 +298,7 @@ Every repair follows the same steps:
 4. Windows asks for administrator approval. Privacy changes run as the current user instead, so they apply to the right account.
 5. KillerBench checks the PC again before it changes anything and verifies the result.
 
-Only one repair runs at a time. When a repair fails to verify, times out or stops, KillerMCP locks further repairs. `killerbench_repair_recover` reconciles the interrupted repair without repeating it. The KillerBench About window shows which repair caused the lock, and the user clears it there with **Clear lock**.
+Only one repair runs at a time. When a repair fails to verify, times out or stops, KillerMCP locks further repairs. `killerbench_repair_recover` reconciles the interrupted repair without repeating it. **KillerMCP Options** shows which repair caused the lock, and the user clears it there with **Clear lock**.
 
 KillerMCP never offers BitLocker changes, previous Windows removal, offline drive repair, profile or app package removal, Outlook reset, Microsoft 365 app removal, decluttering, power plan or hibernation changes, or computer rename. Use the KillerBench app for those.
 

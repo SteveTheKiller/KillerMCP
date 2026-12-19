@@ -114,7 +114,7 @@ public static partial class KillerBenchAdapter
                 Tool("killerbench_check", "Run one read-only KillerBench check on this PC and return its JSON evidence. Nothing is changed. dns needs host, tcp needs host and port, volume_capacity and storage need drive, printer_queue needs queues. dns, tcp, gateway_check and printer_endpoint_check send network traffic, only to the host named or to this PC's own gateways and printers. Long checks return a jobId to poll with killerbench_job.", CheckSchema([.. Checks, .. DiagnosticChecks.Where(pair => commands.Contains(pair.Value)).Select(pair => pair.Key)]), Check),
                 Tool("killerbench_scan", "Run a read-only KillerBench diagnosis of this PC, either every area or the selected scopes from killerbench_diagnostic_scopes. Nothing is repaired; KillerBench saves the scan's workflow record in its own data folder. A full scan takes minutes, so this usually returns a jobId to poll with killerbench_job.", Schema(new JsonObject { ["scopes"] = new JsonObject { ["type"] = "array", ["items"] = Text(64), ["maxItems"] = 16 } }), Scan),
                 Tool("killerbench_job", "Get the status or finished result of a KillerBench job started by another killerbench tool.", Schema(new JsonObject { ["jobId"] = Text(32) }, "jobId"), JobStatus),
-                Tool("killerbench_repair_actions", "List the KillerBench repairs KillerMCP can request, their safety tier and options, the repair level the user chose in the KillerMCP section of the KillerBench About window, and any repair lock. Repairs are off until the user turns them on there.", Schema(new JsonObject()), Actions),
+                Tool("killerbench_repair_actions", $"List the KillerBench repairs KillerMCP can request, their safety tier and options, the repair level the user chose, and any repair lock. Repairs are off until the user turns them on under {KillerBenchSettings.OptionsPlace}.", Schema(new JsonObject()), Actions),
                 Tool("killerbench_repair_preview", "Preview one KillerBench repair without changing anything. When repairs are allowed and KillerBench finds something to fix, the result includes a single-use token that expires in 10 minutes. Show the preview to the user before executing.", Schema(new JsonObject { ["action"] = Text(40), ["options"] = new JsonObject { ["type"] = "object" } }, "action"), Preview),
                 Tool("killerbench_repair_execute", "Execute one previewed KillerBench repair by its token. Changes this PC. Only one repair runs at a time, Windows asks for administrator approval, and disruptive repairs also need a person to approve them in a KillerMCP window on the desktop. An uncertain outcome locks further repairs until the user clears the lock.", Schema(new JsonObject { ["token"] = Text(64) }, "token"), Execute),
                 Tool("killerbench_repair_recover", "Reconcile an interrupted or uncertain KillerBench repair without repeating it. Makes no system changes and records the outcome in KillerBench's repair journal. Use the same action and options as the original preview.", Schema(new JsonObject { ["action"] = Text(40), ["options"] = new JsonObject { ["type"] = "object" } }, "action"), Recover),
@@ -258,7 +258,7 @@ public static partial class KillerBenchAdapter
             {
                 ["repairLevel"] = KillerBenchSettings.Name(level),
                 ["allowedTiers"] = level switch { KillerBenchRepairLevel.All => "safe and disruptive", KillerBenchRepairLevel.Safe => "safe only", _ => "none" },
-                ["changeLevel"] = "The user turns agent repairs on or off with the checkboxes in the KillerMCP section of the KillerBench About window. An MCP client cannot change it.",
+                ["changeLevel"] = $"The user turns agent repairs on or off with the checkboxes under {KillerBenchSettings.OptionsPlace}. An MCP client cannot change it.",
                 ["lock"] = KillerBenchSettings.ReadLock() is { } repairLock ? JsonSerializer.SerializeToNode(repairLock) : null,
                 ["actions"] = catalog,
                 ["neverThroughMcp"] = new JsonArray(KillerBenchRepairs.NeverThroughMcp.Select(item => (JsonNode)JsonValue.Create(item)!).ToArray()),
@@ -466,7 +466,7 @@ public static partial class KillerBenchAdapter
             {
                 var saved = Lock(plan, "The repair did not report a result: " + exception.Message, null);
                 result["outcome"] = "Uncertain";
-                result["detail"] = "KillerBench did not report a result. Repairs are locked until the user checks this PC with killerbench_repair_recover and clears the lock in the KillerMCP section of the KillerBench About window." + UnsavedNote(saved);
+                result["detail"] = $"KillerBench did not report a result. Repairs are locked until the user checks this PC with killerbench_repair_recover and clears the lock under {KillerBenchSettings.OptionsPlace}." + UnsavedNote(saved);
                 return result;
             }
 
@@ -483,7 +483,7 @@ public static partial class KillerBenchAdapter
             {
                 var saved = Lock(plan, "KillerBench exited with code 0 without a complete, verified result", 0);
                 result["outcome"] = "Uncertain";
-                result["detail"] = "KillerBench did not report a verified result. Repairs are locked until the user checks this PC with killerbench_repair_recover and clears the lock in the KillerMCP section of the KillerBench About window." + UnsavedNote(saved);
+                result["detail"] = $"KillerBench did not report a verified result. Repairs are locked until the user checks this PC with killerbench_repair_recover and clears the lock under {KillerBenchSettings.OptionsPlace}." + UnsavedNote(saved);
             }
             else if (run.ExitCode == 2 || (run.ExitCode == 3 && outcome is "Blocked" or "NotEligible" or "Preview"))
             {
@@ -495,7 +495,7 @@ public static partial class KillerBenchAdapter
             {
                 var saved = Lock(plan, "KillerBench exited with code " + run.ExitCode + (outcome is null ? string.Empty : " and outcome " + outcome), run.ExitCode);
                 result["outcome"] = "Uncertain";
-                result["detail"] = "KillerBench could not verify the result. Repairs are locked until the user checks this PC with killerbench_repair_recover and clears the lock in the KillerMCP section of the KillerBench About window." + UnsavedNote(saved);
+                result["detail"] = $"KillerBench could not verify the result. Repairs are locked until the user checks this PC with killerbench_repair_recover and clears the lock under {KillerBenchSettings.OptionsPlace}." + UnsavedNote(saved);
             }
             return result;
         }
@@ -556,9 +556,9 @@ public static partial class KillerBenchAdapter
         private string? Permission(KillerBenchRepairPlan plan, KillerBenchRepairLevel level)
         {
             if (unsavedLock is { } held) return $"Repairs are locked because {held.Title ?? held.Action} ended with an uncertain result ({held.Reason}), and the lock could not be saved. Check it with killerbench_repair_recover, then restart the agent client.";
-            if (level == KillerBenchRepairLevel.Off) return "KillerBench repairs through KillerMCP are off. The user can turn them on in the KillerMCP section of the KillerBench About window.";
-            if (plan.Tier == KillerBenchTier.B && level != KillerBenchRepairLevel.All) return "This is a disruptive repair. The user allowed safe repairs only. Disruptive repairs also need the second checkbox in the KillerMCP section of the KillerBench About window, and each one is approved on the desktop.";
-            if (KillerBenchSettings.ReadLock() is { } repairLock) return $"Repairs are locked because {repairLock.Title ?? repairLock.Action} ended with an uncertain result ({repairLock.Reason}). Check it with killerbench_repair_recover, then the user clears the lock in the KillerMCP section of the KillerBench About window.";
+            if (level == KillerBenchRepairLevel.Off) return $"KillerBench repairs through KillerMCP are off. The user can turn them on under {KillerBenchSettings.OptionsPlace}.";
+            if (plan.Tier == KillerBenchTier.B && level != KillerBenchRepairLevel.All) return $"This is a disruptive repair. The user allowed safe repairs only. Disruptive repairs also need the second checkbox under {KillerBenchSettings.OptionsPlace}, and each one is approved on the desktop.";
+            if (KillerBenchSettings.ReadLock() is { } repairLock) return $"Repairs are locked because {repairLock.Title ?? repairLock.Action} ended with an uncertain result ({repairLock.Reason}). Check it with killerbench_repair_recover, then the user clears the lock under {KillerBenchSettings.OptionsPlace}.";
             return null;
         }
 
