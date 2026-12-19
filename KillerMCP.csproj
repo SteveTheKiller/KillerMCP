@@ -4,7 +4,7 @@
     <AssemblyName>KillerMCP</AssemblyName>
     <RootNamespace>KillerMCP</RootNamespace>
     <Version>2.0.0</Version>
-    <ReleaseDate>2026-12-10</ReleaseDate>
+    <ReleaseDate>2026-12-19</ReleaseDate>
     <ApplicationIcon>assets\KillerMCP.ico</ApplicationIcon>
     <EnableDefaultEmbeddedResourceItems>false</EnableDefaultEmbeddedResourceItems>
     <!-- The host also runs as the elevated repair helper, so DOTNET_STARTUP_HOOKS must never load code into it. -->
