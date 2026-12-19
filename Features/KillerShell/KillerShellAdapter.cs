@@ -362,18 +362,19 @@ public static partial class KillerShellAdapter
         if (input.TryGetProperty("filter", out _))
         {
             if (!ReadString(input, "filter", 256, out filter) || filter!.StartsWith("--", StringComparison.Ordinal)) return new AppCallResult("filter must be 1 to 256 characters of text that does not start with --", true);
-            arguments.AddRange(["--filter", filter]);
+            // KillerShell's own filter sees the raw entries, and its counts and limit flags would tell an agent
+            // whether a masked secret matched. The newest entries are read, masked, and only then filtered.
+            arguments[3] = "100";
         }
         var result = await ProtectReadResult(RunJsonAsync(path, arguments, "events", JsonValueKind.Array, 524288, cancellationToken)).ConfigureAwait(false);
         if (result.IsError || filter is null) return result;
-        // KillerShell matches the raw entry, so an entry that no longer matches once secrets are masked is
-        // left out, and nothing in the answer says it was there.
         var root = JsonNode.Parse(result.Text)!.AsObject();
         bool Contains(JsonObject row, string field) => row[field] is JsonValue value && value.TryGetValue<string>(out var text) && text.Contains(filter, StringComparison.OrdinalIgnoreCase);
         var rows = root["events"]!.AsArray();
         var kept = rows.OfType<JsonObject>().Where(row => Contains(row, "provider") || Contains(row, "message") || row["id"]?.ToString() == filter).Select(row => row.DeepClone()).ToArray();
-        root["events"] = new JsonArray(kept);
-        if (root.ContainsKey("limitReached") && kept.Length < limit) root["limitReached"] = false;
+        var sourceLimited = root["limitReached"] is JsonValue limited && limited.TryGetValue<bool>(out var reached) && reached;
+        root["events"] = new JsonArray(kept.Take(limit).ToArray());
+        root["limitReached"] = sourceLimited || kept.Length > limit;
         return new AppCallResult(root.ToJsonString());
     }
 
@@ -542,7 +543,7 @@ public static partial class KillerShellAdapter
         if (filter)
         {
             properties["level"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray([.. EventLevels.Select(level => JsonValue.Create(level))]), ["description"] = "Only entries of this level" };
-            properties["filter"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 256, ["description"] = "Only entries whose source or message contains this text, or whose event ID is this number" };
+            properties["filter"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 256, ["description"] = "Only entries whose source or message contains this text, or whose event ID is this number. Looks through the newest 100 entries, of the chosen level when one is given." };
         }
         return new() { ["type"] = "object", ["properties"] = properties, ["required"] = new JsonArray("log"), ["additionalProperties"] = false };
     }

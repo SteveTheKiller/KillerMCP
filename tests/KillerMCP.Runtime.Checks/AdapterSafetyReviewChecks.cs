@@ -25,10 +25,14 @@ internal static class AdapterSafetyReviewChecks
         }
         if (args[0] == "events")
         {
-            var find = Array.IndexOf(args, "--filter");
-            const string message = "Password=events-secret; ordinary";
-            bool found = find < 0 || message.Contains(args[find + 1], StringComparison.OrdinalIgnoreCase);
-            Console.Write(JsonSerializer.Serialize(new { events = found ? new[] { new { id = 7, provider = "Fixture", message, level = args.Contains("--level") ? args[Array.IndexOf(args, "--level") + 1] : "" } } : [], limitReached = found }));
+            // Scans, stops and reports its limits the way KillerShell does.
+            string? Option(string name) => Array.IndexOf(args, name) is >= 0 and var at ? args[at + 1] : null;
+            var limit = int.Parse(Option("--limit")!, System.Globalization.CultureInfo.InvariantCulture);
+            var log = Enumerable.Range(0, 6).Select(number => number < 3 ? "Password=events-secret; ordinary" : "plain entry " + number)
+                .Select(message => new { id = 7, provider = "Fixture", message, level = Option("--level") ?? "" }).ToArray();
+            var matched = log.Where(row => Option("--filter") is not { } text || row.message.Contains(text, StringComparison.OrdinalIgnoreCase)).ToArray();
+            var more = matched.Length > limit;
+            Console.Write(JsonSerializer.Serialize(new { events = matched.Take(limit), limitReached = more, scanLimitReached = !more }));
             return true;
         }
         if (args[0] == "registry") { Console.Write("{\"values\":[{\"name\":\"ApiToken\",\"data\":\"registry-secret\"},{\"name\":\"Connection\",\"data\":\"Password=connection-secret; ordinary\"}]}"); return true; }
@@ -116,9 +120,14 @@ internal static class AdapterSafetyReviewChecks
             Console.WriteLine("PASS process filters run after masking");
             var found = await Call(shell, "killershell_read_event_log", new { log = "Application", filter = "ORDINARY", level = "Error" });
             if (found.IsError || !found.Text.Contains("ordinary") || !found.Text.Contains("\"level\":\"Error\"")) throw new InvalidOperationException("An event filter or level was lost: " + found.Text);
-            var probed = await Call(shell, "killershell_read_event_log", new { log = "Application", filter = "events-secret" });
-            var missed = await Call(shell, "killershell_read_event_log", new { log = "Application", filter = "no-such-text" });
-            if (probed.IsError || probed.Text != missed.Text) throw new InvalidOperationException("The event filter disclosed a masked secret: " + probed.Text);
+            foreach (var limit in new[] { 1, 2, 50 })
+            {
+                var probed = await Call(shell, "killershell_read_event_log", new { log = "Application", filter = "events-secret", limit });
+                var missed = await Call(shell, "killershell_read_event_log", new { log = "Application", filter = "no-such-text", limit });
+                if (probed.IsError || probed.Text != missed.Text) throw new InvalidOperationException("The event filter disclosed a masked secret: " + probed.Text);
+            }
+            var cut = JsonDocument.Parse((await Call(shell, "killershell_read_event_log", new { log = "Application", filter = "ordinary", limit = 2 })).Text).RootElement;
+            if (cut.GetProperty("events").GetArrayLength() != 2 || !cut.GetProperty("limitReached").GetBoolean()) throw new InvalidOperationException("A cut event list did not say so: " + cut);
             foreach (object bad in new object[] { new { log = "Application", level = "Loud" }, new { log = "Application", filter = "--level" }, new { log = "Application", filter = 4 } })
                 if (!(await Call(shell, "killershell_read_event_log", bad)).IsError) throw new InvalidOperationException("The event log accepted bad input " + bad);
             Console.WriteLine("PASS event filters run after masking");

@@ -229,7 +229,7 @@ Network tools send probes from the local computer. Only test networks that the u
 - List up to 100 running processes with process IDs and memory use. KillerShell 1.5.1 or newer also accepts `detail` (paths, command lines, start times) and `filter` (name text).
 - List up to 100 Windows services with their current status, and with KillerShell 1.5.1 or newer, `detail` (start mode, path, account, description) and `filter`.
 - With KillerShell 1.5.1 or newer, report the largest folders and files under one absolute directory (`killershell_storage_report`). It only reads folder sizes and leaves out protected folders.
-- Read up to 100 recent Application, System, or Security event log entries, filtered by level or text when the installed KillerShell supports it.
+- Read up to 100 recent Application, System, or Security event log entries, filtered by level or text when the installed KillerShell supports it. A text filter looks through the newest 100 entries after secrets are masked.
 - List bounded subkeys and values from one registry key.
 - Report local drive type, readiness, capacity, and free space.
 - Return bounded results without changing files or Windows settings.
