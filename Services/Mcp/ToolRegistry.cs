@@ -8,6 +8,8 @@ internal static class ToolRegistry
 {
     internal const string UnexpectedFailure = "The tool failed unexpectedly. The details are in the agent client's KillerMCP server log.";
 
+    internal const string TimedOut = "The tool passed its time limit and was stopped. Anything it does outside this call, such as printing, may already have happened, so check before trying again. Less input at once takes less time.";
+
     private static IReadOnlyDictionary<string, AppAdapter> Adapters = new Dictionary<string, AppAdapter>();
     private static readonly HashSet<string> CoreToolNames = new(BuiltInTools.Definitions.Select(tool =>
         (string)tool.GetType().GetProperty("name")!.GetValue(tool)!), StringComparer.Ordinal);
@@ -20,13 +22,9 @@ internal static class ToolRegistry
         && parameters.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String
         && CoreToolNames.Contains(name.GetString()!) && FastLocalTools.Contains(name.GetString()!);
 
-    public static object[] Tools => BuiltInTools.Definitions.Concat(Adapters.Values.Select(adapter => new
-    {
-        name = adapter.Tool.Name,
-        description = adapter.Tool.Description,
-        inputSchema = adapter.Tool.InputSchema,
-        annotations = ToolSafety.For(adapter.Tool.Name),
-    })).ToArray<object>();
+    // Built once, when a client first asks, so a problem describing one tool never stops the apps from loading.
+    private static Lazy<object[]> catalog = new(() => BuiltInTools.Definitions);
+    public static object[] Tools => catalog.Value;
 
     private static readonly JsonElement EmptyArguments = JsonDocument.Parse("{}").RootElement.Clone();
 
@@ -80,6 +78,13 @@ internal static class ToolRegistry
         var byName = adapters.ToDictionary(adapter => adapter.Tool.Name, StringComparer.Ordinal);
         AdapterSchemas = byName.ToDictionary(item => item.Key, item => JsonSerializer.SerializeToElement(item.Value.Tool.InputSchema), StringComparer.Ordinal);
         Adapters = byName;
+        catalog = new(() => [.. BuiltInTools.Definitions, .. byName.Values.Select(adapter => new
+        {
+            name = adapter.Tool.Name,
+            description = adapter.Tool.Description,
+            inputSchema = ToolParameters.Describe(adapter.Tool.Name, adapter.Tool.InputSchema),
+            annotations = ToolSafety.For(adapter.Tool.Name),
+        })]);
     }
 
     private static string? SchemaRefusal(string? name, JsonElement arguments)
@@ -124,20 +129,24 @@ internal static class ToolRegistry
             {
                 var adapterResult = await adapter.CallAsync(arguments, cancellationToken).ConfigureAwait(false);
                 ToolCallLog.Record(loggedName, adapterResult.IsError ? "error" : "ok", stopwatch.ElapsedMilliseconds);
-                return adapterResult.IsError
-                    ? new { content = new[] { new { type = "text", text = adapterResult.Text } }, isError = true }
-                    : new { content = new[] { new { type = "text", text = adapterResult.Text } }, isError = false };
+                return new { content = new[] { new { type = "text", text = ReadableJson.Unescape(adapterResult.Text) } }, isError = adapterResult.IsError };
             }
 
             object value = await BuiltInTools.CallAsync(name, arguments, cancellationToken).ConfigureAwait(false);
             ToolCallLog.Record(loggedName, "ok", stopwatch.ElapsedMilliseconds);
-            return new { content = new[] { new { type = "text", text = JsonSerializer.Serialize(value, json) } } };
+            return new { content = new[] { new { type = "text", text = ReadableJson.Serialize(value, json) } } };
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (ToolCallException exception)
         {
             ToolCallLog.Record(loggedName, "error", stopwatch.ElapsedMilliseconds);
             return new { content = new[] { new { type = "text", text = exception.Message } }, isError = true };
+        }
+        // The caller's own cancellation is handled above, so a cancellation here is a tool's own time limit.
+        catch (Exception exception) when (exception is TimeoutException or OperationCanceledException)
+        {
+            ToolCallLog.Record(loggedName, "error", stopwatch.ElapsedMilliseconds);
+            return new { content = new[] { new { type = "text", text = TimedOut } }, isError = true };
         }
         catch (Exception exception)
         {

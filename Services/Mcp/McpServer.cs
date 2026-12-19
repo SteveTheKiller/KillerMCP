@@ -20,7 +20,7 @@ internal static class McpServer
     {
         Console.InputEncoding = Encoding.UTF8;
         Console.OutputEncoding = Encoding.UTF8;
-        var json = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+        var json = ReadableJson.Options;
         var assemblyVersion = Assembly.GetExecutingAssembly().GetName().Version!;
         var currentVersion = $"{assemblyVersion.Major}.{assemblyVersion.Minor}.{assemblyVersion.Build}";
         BuiltInTools.Status = UpdateChecker.InitialStatus(currentVersion);
@@ -55,8 +55,15 @@ internal static class McpServer
             var (code, message) = exception is McpRequestException known
                 ? (known.Code, known.Message)
                 : (-32603, "Internal error. The details are in the agent client's KillerMCP server log.");
-            return new { jsonrpc = "2.0", id, error = new { code, message } };
+            return exception is McpRequestException { Details: { } data }
+                ? new { jsonrpc = "2.0", id, error = new { code, message, data } }
+                : new { jsonrpc = "2.0", id, error = new { code, message } };
         }
+        var serverInfo = new { name = "KillerMCP", version = currentVersion };
+        var capabilities = new { tools = new { listChanged = false } };
+        // Every result goes through here, so a client on 2026-07-28 always gets the fields that version requires.
+        object Reply(JsonElement id, object result, bool standalone, bool cacheable = false) =>
+            new { jsonrpc = "2.0", id, result = standalone ? ProtocolVersions.Complete(result, serverInfo, cacheable, json) : result };
         using var input = new BoundedLineReader(Console.OpenStandardInput(), MaximumMessageBytes);
         string? line;
         while ((line = input.ReadLine()) is not null)
@@ -78,10 +85,23 @@ internal static class McpServer
                 Send(new { jsonrpc = "2.0", id = (object?)null, error = new { code = -32600, message = "Invalid request: an object is required." } });
                 continue;
             }
+            // Valid JSON can still hold text that cannot be read, such as half of a surrogate pair. Nothing a
+            // client sends may end the host, which would also drop the hold on a running repair.
+            try { Handle(request); }
+            catch (InvalidOperationException)
+            {
+                if (ReadableId(request, out var readable)) Send(new { jsonrpc = "2.0", id = readable, error = new { code = -32600, message = "Invalid request: it contains text that is not valid Unicode." } });
+            }
+        }
+        void Handle(JsonElement request)
+        {
             // Client responses have no method and do not require a server reply.
-            if (!request.TryGetProperty("method", out var methodElement)) continue;
+            if (!request.TryGetProperty("method", out var methodElement)) return;
             var method = methodElement.ValueKind == JsonValueKind.String ? methodElement.GetString() : null;
-            if (!request.TryGetProperty("id", out var id))
+            var expectsReply = request.TryGetProperty("id", out var id);
+            // Reading the id once here means no later reply can fail on it.
+            if (expectsReply && id.ValueKind == JsonValueKind.String) _ = id.GetString();
+            if (!expectsReply)
             {
                 if (method == "notifications/cancelled"
                     && request.TryGetProperty("params", out var cancelParams) && cancelParams.ValueKind == JsonValueKind.Object
@@ -91,7 +111,14 @@ internal static class McpServer
                     // The call can finish and release its source between the lookup and here.
                     try { cancelled.Cancel(); } catch (ObjectDisposedException) { }
                 }
-                continue;
+                return;
+            }
+            bool standalone;
+            try { standalone = ProtocolVersions.IsStandalone(request, method); }
+            catch (McpRequestException refused)
+            {
+                Send(Failure(id, refused));
+                return;
             }
             if (method == "tools/call")
             {
@@ -103,14 +130,14 @@ internal static class McpServer
                 if (occupied >= limit)
                 {
                     Send(new { jsonrpc = "2.0", id, error = new { code = -32000, message = $"KillerMCP is already running {limit} calls in this tool group. Try again when one finishes." } });
-                    continue;
+                    return;
                 }
                 var source = new CancellationTokenSource();
                 if (!running.TryAdd(key, source))
                 {
                     source.Dispose();
                     Send(new { jsonrpc = "2.0", id, error = new { code = -32600, message = "A request with this id is still running." } });
-                    continue;
+                    return;
                 }
                 if (localCall) Interlocked.Increment(ref localRunning);
                 else Interlocked.Increment(ref externalRunning);
@@ -123,9 +150,9 @@ internal static class McpServer
                         // A cancelled request gets no reply, and a result too large to send is an error instead.
                         if (!source.IsCancellationRequested)
                         {
-                            var reply = JsonSerializer.Serialize(new { jsonrpc = "2.0", id, result }, json);
+                            var reply = JsonSerializer.Serialize(Reply(id, result, standalone), json);
                             if (reply.Length <= MaximumResultCharacters) lock (outputGate) Console.WriteLine(reply);
-                            else Send(new { jsonrpc = "2.0", id, result = new { content = new[] { new { type = "text", text = $"The result is larger than {MaximumResultCharacters / 1024 / 1024} MiB, so it was not sent. Ask for less, such as fewer pages or a lower limit." } }, isError = true } });
+                            else Send(Reply(id, new { content = new[] { new { type = "text", text = $"The result is larger than {MaximumResultCharacters / 1024 / 1024} MiB, so it was not sent. Ask for less, such as fewer pages or a lower limit." } }, isError = true }, standalone));
                         }
                     }
                     catch (Exception exception)
@@ -145,14 +172,14 @@ internal static class McpServer
                 Track(localCall
                     ? Task.Factory.StartNew(ExecuteCallAsync, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default).Unwrap()
                     : Task.Run(ExecuteCallAsync));
-                continue;
+                return;
             }
             if (method == "tools/list" && !adaptersReady.IsCompleted)
             {
                 if (Volatile.Read(ref waitingLists) >= MaximumWaitingLists)
                 {
                     Send(new { jsonrpc = "2.0", id, error = new { code = -32000, message = "The tool catalog is loading. Retry after a pending list request finishes." } });
-                    continue;
+                    return;
                 }
                 Interlocked.Increment(ref waitingLists);
                 Track(Task.Run(async () =>
@@ -160,31 +187,27 @@ internal static class McpServer
                     try
                     {
                         await adaptersReady.ConfigureAwait(false);
-                        Send(new { jsonrpc = "2.0", id, result = new { tools = ToolRegistry.Tools } });
+                        Send(Reply(id, new { tools = ToolRegistry.Tools }, standalone, cacheable: true));
                     }
                     catch (Exception exception) { Send(Failure(id, exception)); }
                     finally { Interlocked.Decrement(ref waitingLists); }
                 }));
-                continue;
+                return;
             }
             // A client may ask for anything, including methods this server never advertised, so one
             // request must never end the process. Failures go back as JSON-RPC errors on that id.
             try
             {
+                string Instructions() => "Use KillerMCP tools by task. Exact tool names are optional when the request is clear." + UpdateChecker.Instruction(BuiltInTools.Status);
                 object result = method switch
                 {
-                    "initialize" => new
-                    {
-                        protocolVersion = "2025-06-18",
-                        capabilities = new { tools = new { listChanged = false } },
-                        serverInfo = new { name = "KillerMCP", version = currentVersion },
-                        instructions = "Use KillerMCP tools by task. Exact tool names are optional when the request is clear." + UpdateChecker.Instruction(BuiltInTools.Status),
-                    },
-                    "ping" => new { },
+                    "initialize" when !standalone => new { protocolVersion = ProtocolVersions.Agree(request), capabilities, serverInfo, instructions = Instructions() },
+                    "ping" when !standalone => new { },
+                    "server/discover" when standalone => new { supportedVersions = ProtocolVersions.Supported, capabilities, instructions = Instructions() },
                     "tools/list" => new { tools = ToolRegistry.Tools },
                     _ => throw new McpRequestException(-32601, $"Method not found: {method}"),
                 };
-                Send(new { jsonrpc = "2.0", id, result });
+                Send(Reply(id, result, standalone, cacheable: true));
             }
             catch (Exception exception)
             {
@@ -207,6 +230,20 @@ internal static class McpServer
         // that stops another window from starting a second repair, and records the result and any
         // uncertain-result lock. The repair's own limit and the approval window's five minutes bound the wait.
         KillerBenchRepairJobs.WaitForRunning(Timeout.InfiniteTimeSpan);
+    }
+
+    // The id to answer an unreadable request on: its own when that can be read, otherwise null as JSON-RPC asks.
+    // False means the message is a notification, which never gets an answer.
+    private static bool ReadableId(JsonElement request, out JsonElement? id)
+    {
+        id = null;
+        try
+        {
+            if (!request.TryGetProperty("id", out var given)) return false;
+            if (given.ValueKind == JsonValueKind.Number || given.ValueKind == JsonValueKind.String && given.GetString() is not null) id = given;
+        }
+        catch (InvalidOperationException) { }
+        return true;
     }
 
     private static string RequestKey(JsonElement id) => id.ValueKind == JsonValueKind.String

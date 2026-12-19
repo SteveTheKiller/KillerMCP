@@ -100,6 +100,47 @@ export async function runReview(hostPath, scratchPath, mode, fixturePath) {
       await new Promise(done => setTimeout(done, 400));
       assert.deepEqual((await host.request('ping')).result, {}, 'A cancelled app call received a reply.');
       console.log('PASS actual host builtin under 32 app calls, ping and cancellation (3 selected regressions)');
+    } else if (mode === 'versions') {
+      const key = 'io.modelcontextprotocol/';
+      const current = (version = '2026-07-28') => ({ _meta: { [key + 'protocolVersion']: version, [key + 'clientCapabilities']: {} } });
+      for (const version of ['2025-11-25', '2025-06-18'])
+        assert.equal((await host.request('initialize', { protocolVersion: version })).result.protocolVersion, version, 'initialize must agree to a version the host supports.');
+      assert.equal((await host.request('initialize', { protocolVersion: '1999-01-01' })).result.protocolVersion, '2025-11-25', 'initialize must offer its newest version for an unknown one.');
+      const older = (await host.request('tools/list', { _meta: { progressToken: 1 } })).result;
+      assert.deepEqual(Object.keys(older), ['tools'], 'A client that used initialize must get the result it knows.');
+      console.log('PASS initialize version agreement');
+
+      // A fresh host: 2026-07-28 has no handshake, so the first message can be any request.
+      const direct = start();
+      const listed = (await direct.request('tools/list', current())).result;
+      assert.equal(listed?.resultType, 'complete');
+      assert.ok(Number.isInteger(listed.ttlMs) && listed.ttlMs >= 0);
+      assert.equal(listed.cacheScope, 'private', 'The tool list depends on the apps installed on this computer.');
+      assert.equal(listed._meta[key + 'serverInfo'].name, 'KillerMCP');
+      const found = (await direct.request('server/discover', current())).result;
+      assert.equal(found.resultType, 'complete');
+      assert.equal(found.supportedVersions[0], '2026-07-28');
+      assert.deepEqual(found.capabilities, { tools: { listChanged: false } });
+      assert.ok(Number.isInteger(found.ttlMs) && found.ttlMs >= 0 && found.cacheScope === 'private' && found.instructions);
+      assert.equal(found._meta[key + 'serverInfo'].name, 'KillerMCP');
+      for (const [name, args] of [['encode_base64', { text: 'ready' }], ['calculate_nd_exposure', { baseSeconds: 1, stops: 3 }]]) {
+        const called = (await direct.request('tools/call', { ...current(), name, arguments: args })).result;
+        assert.equal(called.resultType, 'complete');
+        assert.ok(called.content[0].text && called._meta[key + 'serverInfo'] && !('ttlMs' in called));
+      }
+      console.log('PASS requests without a handshake');
+
+      const refused = (await direct.request('tools/list', current('1999-01-01'))).error;
+      assert.equal(refused.code, -32022);
+      assert.equal(refused.data.requested, '1999-01-01');
+      assert.ok(refused.data.supported.includes('2026-07-28'));
+      const refusedCall = (await direct.request('tools/call', { ...current('1999-01-01'), name: 'encode_base64', arguments: { text: 'x' } })).error;
+      assert.equal(refusedCall.code, -32022, 'A tool must not run under a version the host does not support.');
+      assert.equal((await direct.request('tools/list', { _meta: { [key + 'protocolVersion']: '2026-07-28' } })).error.code, -32602, 'Client capabilities are required.');
+      assert.equal((await direct.request('tools/list', { _meta: { [key + 'protocolVersion']: 5, [key + 'clientCapabilities']: {} } })).error.code, -32602);
+      assert.equal((await direct.request('server/discover')).error.code, -32602);
+      for (const method of ['ping', 'initialize']) assert.equal((await direct.request(method, current())).error.code, -32601, method + ' is not part of 2026-07-28.');
+      console.log('PASS unsupported and incomplete version requests');
     } else if (mode === 'startup') {
       await new Promise(done => setTimeout(done, 150));
       const started = performance.now();
@@ -145,6 +186,47 @@ export async function runReview(hostPath, scratchPath, mode, fixturePath) {
       assert.deepEqual(ping.result, {});
       assert.notEqual(ping.id, 'client-response');
       console.log('PASS parse errors, invalid values, unknown tools and ignored client responses (7 selected regressions)');
+      const readable = await host.request('tools/call', { name: 'decode_base64', arguments: { encoded: Buffer.from("Größe + café 😀 <b>'x'</b>").toString('base64') } });
+      assert.equal(readable.result.content[0].text, JSON.stringify({ text: "Größe + café 😀 <b>'x'</b>" }), 'An agent must get text, not escape codes.');
+      console.log('PASS accents, emoji and symbols arrive readable');
+      // Half of a surrogate pair is valid JSON and not valid text, so nothing may try to read or echo it.
+      const half = '"\\ud800"';
+      for (const message of [
+        `{"jsonrpc":"2.0","id":${half},"method":"ping"}`,
+        `{"jsonrpc":"2.0","id":${half},"method":"tools/list"}`,
+        `{"jsonrpc":"2.0","id":${half},"method":"tools/call","params":{"name":"encode_base64","arguments":{"text":"x"}}}`,
+      ]) {
+        host.send(message);
+        const reply = await host.next();
+        assert.equal(reply.error?.code, -32600, 'An unreadable id must be refused: ' + message);
+        assert.equal(reply.id, null, 'An unreadable id must not be echoed.');
+      }
+      for (const [id, body] of [['method', `"method":${half}`], ['name', `"method":"tools/call","params":{"name":${half}}`]]) {
+        host.send(`{"jsonrpc":"2.0","id":"${id}",${body}}`);
+        const reply = await host.next();
+        assert.ok(reply.error, 'Unreadable text must be refused: ' + body);
+        assert.equal(reply.id, id, 'A readable id must come back so the caller is not left waiting.');
+      }
+      host.send(`{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":${half}}}`);
+      assert.deepEqual((await host.request('ping')).result, {}, 'The host must still answer after unreadable text.');
+      console.log('PASS unreadable text never ends the host');
+      const photo = async (name, args) => (await host.request('tools/call', { name, arguments: args })).result;
+      const lens = { focalLengthMm: 50, aperture: 2.8, focusDistance: 3, focusUnit: 'm', circleOfConfusionMm: 0.03 };
+      for (const [name, args, word] of [
+        ['calculate_nd_exposure', { baseSeconds: 1, stops: 5000 }, 'too large'],
+        ['calculate_exposure_equivalence', { shutterSeconds: 1, originalAperture: 0, targetAperture: 8 }, 'originalAperture'],
+        ['calculate_depth_of_field', { ...lens, aperture: 0 }, 'aperture'],
+        ['calculate_depth_of_field', { ...lens, focusDistance: 0.01 }, 'focusDistance'],
+      ]) {
+        const refused = await photo(name, args);
+        assert.equal(refused.isError, true);
+        assert.ok(refused.content[0].text.includes(word), `${name} must say what is wrong: ${refused.content[0].text}`);
+      }
+      assert.ok(JSON.parse((await photo('calculate_depth_of_field', lens)).content[0].text).hyperfocalMeters > 0);
+      console.log('PASS photo calculators explain input they cannot use');
+      const status = (await host.request('tools/list')).result.tools.find(tool => tool.name === 'killermcp_update_status');
+      assert.ok(!/windows installer/i.test(status.description), 'The update check runs on Linux too.');
+      console.log('PASS update check wording fits every system');
     }
   } finally {
     for (const child of hosts) {

@@ -67,6 +67,19 @@ internal static partial class BuiltInTools
         }
     }
 
+    // JSON has no infinity, so a result past what a number can hold is refused with the reason.
+    private static double Finite(double value) => double.IsFinite(value) ? value
+        : throw new ToolCallException("The result is too large to calculate. Use values closer to a real exposure.");
+
+    private static object DepthOfField(JsonElement arguments)
+    {
+        DepthOfFieldResult result;
+        try { result = ExposureCalculators.DepthOfField(arguments.GetProperty("focalLengthMm").GetDouble(), arguments.GetProperty("aperture").GetDouble(), arguments.GetProperty("focusDistance").GetDouble(), arguments.GetProperty("focusUnit").GetString()!, arguments.GetProperty("circleOfConfusionMm").GetDouble()); }
+        catch (ArgumentOutOfRangeException) { throw new ToolCallException("focusDistance must be farther away than the focal length of the lens."); }
+        foreach (var value in new[] { result.HyperfocalMeters, result.NearMeters, result.FarMeters ?? 0, result.DepthOfFieldMeters ?? 0 }) Finite(value);
+        return result;
+    }
+
     private static object CallLocal(string? name, JsonElement arguments) => name switch
     {
         "text_statistics" => TextStatistics.Calculate(arguments.GetProperty("text").GetString()!),
@@ -117,9 +130,9 @@ internal static partial class BuiltInTools
         "get_browser_signature_local" => BrowserState("signature"),
         "get_browser_camera_local" => BrowserState("camera"),
         "describe_cron" => CronResult(arguments),
-        "calculate_nd_exposure" => new { seconds = ExposureCalculators.WithNeutralDensity(arguments.GetProperty("baseSeconds").GetDouble(), arguments.GetProperty("stops").GetDouble()) },
-        "calculate_exposure_equivalence" => new { shutterSeconds = ExposureCalculators.EquivalentShutter(arguments.GetProperty("shutterSeconds").GetDouble(), arguments.GetProperty("originalAperture").GetDouble(), arguments.GetProperty("targetAperture").GetDouble()) },
-        "calculate_depth_of_field" => ExposureCalculators.DepthOfField(arguments.GetProperty("focalLengthMm").GetDouble(), arguments.GetProperty("aperture").GetDouble(), arguments.GetProperty("focusDistance").GetDouble(), arguments.GetProperty("focusUnit").GetString()!, arguments.GetProperty("circleOfConfusionMm").GetDouble()),
+        "calculate_nd_exposure" => new { seconds = Finite(ExposureCalculators.WithNeutralDensity(arguments.GetProperty("baseSeconds").GetDouble(), arguments.GetProperty("stops").GetDouble())) },
+        "calculate_exposure_equivalence" => new { shutterSeconds = Finite(ExposureCalculators.EquivalentShutter(arguments.GetProperty("shutterSeconds").GetDouble(), arguments.GetProperty("originalAperture").GetDouble(), arguments.GetProperty("targetAperture").GetDouble())) },
+        "calculate_depth_of_field" => DepthOfField(arguments),
         "generate_svg_placeholder" => Svg(arguments),
         "generate_qr_code" => Qr(arguments),
         "calculate_chmod" => Chmod(arguments),

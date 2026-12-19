@@ -144,6 +144,17 @@ for (const tool of listed.tools) {
   assert.equal(typeof tool.annotations.destructiveHint, 'boolean', tool.name);
   assert.equal(typeof tool.annotations.openWorldHint, 'boolean', tool.name);
 }
+// An agent has only the schema to go by, so every argument says what it is. The alternatives in a oneOf
+// repeat the tool's own arguments, which are described once.
+const undescribed = [];
+const collectUndescribed = (schema, where) => {
+  for (const [name, argument] of Object.entries(schema.properties ?? {})) {
+    if (!argument.description?.trim()) undescribed.push(`${where}.${name}`);
+    collectUndescribed(argument, `${where}.${name}`);
+  }
+};
+for (const tool of listed.tools) collectUndescribed(tool.inputSchema, tool.name);
+assert.deepEqual(undescribed, [], 'Every tool argument needs a description.');
 const safety = name => listed.tools.find(tool => tool.name === name).annotations;
 assert.equal(safety('killershell_read_event_log').readOnlyHint, true);
 assert.equal(safety('killerscan_scan_network').readOnlyHint, false);
@@ -153,6 +164,7 @@ assert.equal(safety('killendar_create_appointment').destructiveHint, false);
 assert.equal(safety('killerpdf_print').destructiveHint, true);
 assert.equal(safety('killerpdf_signatures').readOnlyHint, true);
 assert.equal(safety('killerpdf_redact').destructiveHint, false);
+assert.equal(safety('killerpdf_preview_redaction').readOnlyHint, true);
 assert.equal(safety('killerpdf_sign').openWorldHint, true);
 assert.equal(safety('killerbench_check').readOnlyHint, true);
 assert.equal(safety('killerbench_check').openWorldHint, true);
@@ -218,7 +230,7 @@ assert.deepEqual(listed.tools.map(tool => tool.name), [
   'killerpdf_list_attachments', 'killerpdf_extract_attachments', 'killerpdf_recognize_fields',
   'killerpdf_add_form_fields', 'killerpdf_set_layer', 'killerpdf_portfolio_view', 'killerpdf_add_attachment',
   'killerpdf_edit_attachment', 'killerpdf_repair_links', 'killerpdf_table_of_contents',
-  'killerpdf_page_labels', 'killerpdf_initial_view', 'killerpdf_redact', 'killerpdf_protect',
+  'killerpdf_page_labels', 'killerpdf_initial_view', 'killerpdf_redact', 'killerpdf_preview_redaction', 'killerpdf_protect',
   'killerpdf_export', 'killerpdf_convert_office', 'killerpdf_convert_book', 'killerpdf_data_merge', 'killerpdf_replace_text',
   'killerpdf_export_form_data', 'killerpdf_import_form_data', 'killerpdf_xfa_to_acroform',
   'killerpdf_flatten_forms', 'killerpdf_run_macro', 'killerpdf_list_macros', 'killerpdf_sign',
