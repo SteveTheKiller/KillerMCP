@@ -47,16 +47,17 @@ internal static class LinuxReviewChecks
         var packages = temp + "/opt";
         var environment = new Dictionary<string, string?>();
         if (AppDiscovery.Discover("killerscan", environment, packages) is { } missing) failures.Add("KillerScan was found before it was installed: " + missing);
-        foreach (var name in new[] { "KillerScan", "KillerPDF" })
+        foreach (var name in new[] { "KillerScan", "KillerPDF", "KillerNotes" })
         {
             Directory.CreateDirectory(packages + "/" + name);
             File.WriteAllText(packages + "/" + name + "/" + name, "x");
         }
         if (AppDiscovery.Discover("killerscan", environment, packages) != packages + "/KillerScan/KillerScan") failures.Add("The KillerScan package was not found.");
         if (AppDiscovery.Discover("killerpdf", environment, packages) != packages + "/KillerPDF/KillerPDF") failures.Add("The KillerPDF package was not found.");
-        // The Linux KillerNotes and KillerShot have no commands yet and answer --help by opening their window, so
-        // they are only asked when someone names the file themselves.
-        foreach (var name in new[] { "KillerNotes", "KillerShot" })
+        if (AppDiscovery.Discover("killernotes", environment, packages) != packages + "/KillerNotes/KillerNotes") failures.Add("The KillerNotes package was not found.");
+        // The Linux KillerShot has no commands yet and answers --help by opening its window, so it is only
+        // asked when someone names the file themselves.
+        foreach (var name in new[] { "KillerShot" })
         {
             var file = packages + "/" + name + "/" + name;
             Directory.CreateDirectory(packages + "/" + name);
