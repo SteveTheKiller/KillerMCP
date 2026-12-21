@@ -139,6 +139,15 @@ try
     // Once ~/.gemini/config exists, the current path wins even when the legacy file is still on disk.
     Directory.CreateDirectory(Path.GetDirectoryName(currentAntigravity)!);
     Equal(currentAntigravity, ClientConfiguration.JsonClients(antigravityEnvironment).Single(client => client.Name == "Antigravity").Path);
+    // Registered while only the legacy file was there, then Antigravity moved to ~/.gemini/config: uninstall clears both.
+    Directory.Delete(Path.GetDirectoryName(currentAntigravity)!);
+    var antigravityHost = Path.Combine(antigravityRoot, "KillerMCP.exe");
+    File.WriteAllText(antigravityHost, "fixture");
+    ClientConfiguration.RegisterAll(antigravityHost, antigravityEnvironment);
+    Equal(true, File.ReadAllText(legacyAntigravity).Contains("KillerMCP.exe", StringComparison.Ordinal));
+    Directory.CreateDirectory(Path.GetDirectoryName(currentAntigravity)!);
+    ClientConfiguration.RemoveAll(antigravityHost, antigravityEnvironment);
+    Equal(false, File.ReadAllText(legacyAntigravity).Contains("KillerMCP.exe", StringComparison.Ordinal));
     if (OperatingSystem.IsWindows())
     {
         var freshAgHome = Path.Combine(antigravityRoot, "fresh-home");

@@ -16,6 +16,15 @@ public static class ClientConfiguration
             .ToDictionary(item => (string)item.Key, item => item.Value?.ToString(), StringComparer.OrdinalIgnoreCase);
         var codex = FindCodex(values);
         var clients = JsonClients(values);
+        // Antigravity moved its settings to ~/.gemini/config. An entry written to the old file before that move
+        // still starts KillerMCP if Antigravity falls back to it, so uninstall clears that file as well.
+        if (remove && string.IsNullOrWhiteSpace(Value(values, "KILLERMCP_TEST_ANTIGRAVITY_CONFIG")))
+        {
+            var profile = Value(values, "USERPROFILE") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var legacy = Path.GetFullPath(Path.Combine(profile, ".gemini", "antigravity", "mcp_config.json"));
+            if (File.Exists(legacy) && !clients.Any(client => PathEquals(client.Path, legacy)))
+                clients = [.. clients, new JsonClient("Antigravity", legacy, false)];
+        }
         var messages = remove ? RemoveEverywhere(codex, clients, executablePath) : RegisterEverywhere(codex, clients, executablePath);
         if (codex is null && OperatingSystem.IsWindows() && FindOnPath("codex.cmd", values) is { } script)
         {
