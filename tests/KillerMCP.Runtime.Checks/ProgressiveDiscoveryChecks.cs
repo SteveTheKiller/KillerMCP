@@ -215,7 +215,7 @@ internal static class ProgressiveDiscoveryChecks
 
         public static HostProcess Start(IDictionary<string, string>? environment = null, params string[] arguments)
         {
-            var root = Path.Combine(@"C:\Users\steve\scratch\killermcp-201", "host-" + Guid.NewGuid().ToString("N"));
+            var root = Path.Combine(Path.GetTempPath(), "killermcp-discovery-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);
             var exe = Path.Combine(AppContext.BaseDirectory, "KillerMCP.exe");
             var info = new System.Diagnostics.ProcessStartInfo(exe)
