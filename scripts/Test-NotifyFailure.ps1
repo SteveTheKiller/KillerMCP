@@ -19,7 +19,7 @@ if (-not $FakeCodex) {
 $utf8NoBom = New-Object Text.UTF8Encoding($false)
 $scratch = Join-Path ([IO.Path]::GetFullPath($env:TEMP)) ('KillerMCP-notify-failure-' + [guid]::NewGuid().ToString('N'))
 $installed = Join-Path $scratch 'Installed'
-$names = @('CLAUDE', 'CURSOR', 'COPILOT', 'GEMINI', 'WINDSURF', 'CLAUDE_DESKTOP')
+$names = @('CLAUDE', 'CURSOR', 'COPILOT', 'GEMINI', 'ANTIGRAVITY', 'WINDSURF', 'CLAUDE_DESKTOP')
 $variables = @('KILLERMCP_TEST_INSTALL_ROOT', 'KILLERMCP_TEST_RUNTIME', 'KILLERMCP_FAKE_CODEX_STATE', 'KILLERMCP_TOOL_CALL_LOG', 'CODEX_CLI_PATH') + ($names | ForEach-Object { "KILLERMCP_TEST_${_}_CONFIG" })
 $previous = @{}
 foreach ($name in $variables) { $previous[$name] = [Environment]::GetEnvironmentVariable($name) }

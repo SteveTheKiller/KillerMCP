@@ -19,7 +19,7 @@ if (args.Length != 2 || args[0] is not ("register" or "unregister") || !Path.IsP
 // Every client file must be redirected, and each redirect must come from the test process itself. A value
 // persisted in the user's registry environment reaches an elevated run too, so it marks the run as planted.
 string[] clientSeams = ["KILLERMCP_TEST_CLAUDE_CONFIG", "KILLERMCP_TEST_CURSOR_CONFIG", "KILLERMCP_TEST_COPILOT_CONFIG",
-    "KILLERMCP_TEST_GEMINI_CONFIG", "KILLERMCP_TEST_WINDSURF_CONFIG", "KILLERMCP_TEST_CLAUDE_DESKTOP_CONFIG"];
+    "KILLERMCP_TEST_GEMINI_CONFIG", "KILLERMCP_TEST_ANTIGRAVITY_CONFIG", "KILLERMCP_TEST_WINDSURF_CONFIG", "KILLERMCP_TEST_CLAUDE_DESKTOP_CONFIG"];
 bool isolated = clientSeams.All(name => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(name))
     && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.User))
     && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.Machine)));

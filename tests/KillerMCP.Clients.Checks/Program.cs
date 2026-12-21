@@ -111,7 +111,53 @@ try
     File.Delete(packagedConfiguration);
     Equal(Path.Combine(root, "uninitialized-roaming", "Claude", "claude_desktop_config.json"), ClientConfiguration.JsonClients(packagedEnvironment).Single(client => client.Name == "Claude Desktop").Path);
 
-    var clientNames = new[] { "CLAUDE", "CURSOR", "COPILOT", "GEMINI", "WINDSURF", "CLAUDE_DESKTOP" };
+    // Antigravity shares ~/.gemini with Gemini CLI, so ~/.gemini alone does not trigger it.
+    var antigravityRoot = Path.Combine(root, "antigravity");
+    var antigravityHome = Path.Combine(antigravityRoot, "home");
+    var antigravityLocal = Path.Combine(antigravityRoot, "local");
+    Directory.CreateDirectory(Path.Combine(antigravityHome, ".gemini"));
+    Directory.CreateDirectory(antigravityLocal);
+    var antigravityEnvironment = new Dictionary<string, string?>
+    {
+        ["PATH"] = string.Empty,
+        ["USERPROFILE"] = antigravityHome,
+        ["APPDATA"] = Path.Combine(antigravityRoot, "roaming"),
+        ["LOCALAPPDATA"] = antigravityLocal,
+        ["ProgramFiles"] = Path.Combine(antigravityRoot, "program-files")
+    };
+    Equal(false, ClientConfiguration.JsonClients(antigravityEnvironment).Any(client => client.Name == "Antigravity"));
+    var legacyAntigravity = Path.Combine(antigravityHome, ".gemini", "antigravity", "mcp_config.json");
+    Directory.CreateDirectory(Path.GetDirectoryName(legacyAntigravity)!);
+    var currentAntigravity = Path.Combine(antigravityHome, ".gemini", "config", "mcp_config.json");
+    // Without a legacy mcp_config.json file, ~/.gemini/antigravity points to the current ~/.gemini/config/mcp_config.json path.
+    var antigravityClient = ClientConfiguration.JsonClients(antigravityEnvironment).Single(client => client.Name == "Antigravity");
+    Equal(currentAntigravity, antigravityClient.Path);
+    Equal(false, antigravityClient.IncludeStdioType);
+    // When only the legacy file exists and ~/.gemini/config does not, the legacy file is updated.
+    File.WriteAllText(legacyAntigravity, "{}");
+    Equal(legacyAntigravity, ClientConfiguration.JsonClients(antigravityEnvironment).Single(client => client.Name == "Antigravity").Path);
+    // Once ~/.gemini/config exists, the current path wins even when the legacy file is still on disk.
+    Directory.CreateDirectory(Path.GetDirectoryName(currentAntigravity)!);
+    Equal(currentAntigravity, ClientConfiguration.JsonClients(antigravityEnvironment).Single(client => client.Name == "Antigravity").Path);
+    if (OperatingSystem.IsWindows())
+    {
+        var freshAgHome = Path.Combine(antigravityRoot, "fresh-home");
+        var freshAgLocal = Path.Combine(antigravityRoot, "fresh-local");
+        var agyExe = Path.Combine(freshAgLocal, "agy", "bin", "agy.exe");
+        Directory.CreateDirectory(freshAgHome);
+        Directory.CreateDirectory(Path.GetDirectoryName(agyExe)!);
+        File.WriteAllText(agyExe, "fixture");
+        var agyEnv = new Dictionary<string, string?>(antigravityEnvironment) { ["USERPROFILE"] = freshAgHome, ["LOCALAPPDATA"] = freshAgLocal };
+        Equal(Path.Combine(freshAgHome, ".gemini", "config", "mcp_config.json"), ClientConfiguration.JsonClients(agyEnv).Single(client => client.Name == "Antigravity").Path);
+        File.Delete(agyExe);
+        Equal(false, ClientConfiguration.JsonClients(agyEnv).Any(client => client.Name == "Antigravity"));
+        var appExe = Path.Combine(freshAgLocal, "Programs", "Antigravity", "Antigravity.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(appExe)!);
+        File.WriteAllText(appExe, "fixture");
+        Equal(Path.Combine(freshAgHome, ".gemini", "config", "mcp_config.json"), ClientConfiguration.JsonClients(agyEnv).Single(client => client.Name == "Antigravity").Path);
+    }
+
+    var clientNames = new[] { "CLAUDE", "CURSOR", "COPILOT", "GEMINI", "ANTIGRAVITY", "WINDSURF", "CLAUDE_DESKTOP" };
     var codexState = Path.Combine(root, "codex-state.json");
     Environment.SetEnvironmentVariable("KILLERMCP_FAKE_CODEX_STATE", codexState);
     var environment = new Dictionary<string, string?> { ["PATH"] = string.Empty, ["CODEX_CLI_PATH"] = Environment.ProcessPath, ["USERPROFILE"] = root, ["APPDATA"] = root, ["LOCALAPPDATA"] = root, ["ProgramFiles"] = root };
@@ -128,7 +174,7 @@ try
         environment[$"KILLERMCP_TEST_{name}_CONFIG"] = path;
     }
     var registered = ClientConfiguration.RegisterAll(executable, environment);
-    Equal(7, registered.Count);
+    Equal(8, registered.Count);
     Equal(executable, Read(codexState)["transport"]!["command"]!.GetValue<string>());
     foreach (var name in clientNames)
     {
@@ -138,7 +184,7 @@ try
         Equal(executable, Read(path)["mcpServers"]![serverName]!["command"]!.GetValue<string>());
         if (name == "CLAUDE_DESKTOP") Equal(false, Read(path)["mcpServers"]!.AsObject().ContainsKey("killermcp"));
     }
-    Equal(7, ClientConfiguration.RemoveAll(executable, environment).Count);
+    Equal(8, ClientConfiguration.RemoveAll(executable, environment).Count);
     Equal(false, File.Exists(codexState));
     foreach (var name in clientNames) Equal(false, Read(environment[$"KILLERMCP_TEST_{name}_CONFIG"]!)["mcpServers"]!.AsObject().ContainsKey(name == "CLAUDE_DESKTOP" ? "KillerMCP" : "killermcp"));
 

@@ -15,6 +15,10 @@ internal static class AgentWriteBoundaryChecks
         {
             Path.Combine(home, ".claude", "settings.json"),
             Path.Combine(home, ".claude", "x"),
+            Path.Combine(home, ".gemini", "config", "mcp_config.json"),
+            Path.Combine(temp, ".agents", "skills", "x", "SKILL.md"),
+            Path.Combine(temp, "_agents", "rules", "x.md"),
+            Path.Combine(temp, "_agent", "skills", "x", "SKILL.md"),
             Path.Combine(temp, ".git", "hooks", "pre-commit"),
             Path.Combine(temp, ".vscode", "tasks.json"),
             Path.Combine(temp, "repo", "CLAUDE.md"),
@@ -126,7 +130,7 @@ internal static class AgentWriteBoundaryChecks
     private static void StagedFolders(string temp, List<string> failures)
     {
         var index = 0;
-        foreach (var entry in new[] { ".claude/settings.json", "sub/.git/config", "CLAUDE.md", "docs/AGENTS.md", "Directory.Build.targets", "run.ps1", "start.LNK", "share.url", "icon.scf", "tool.exe", "macro.vbs", "setup.bat", "desktop.ini",
+        foreach (var entry in new[] { ".claude/settings.json", "sub/.git/config", "_agents/rules/x.md", "CLAUDE.md", "docs/AGENTS.md", "Directory.Build.targets", "run.ps1", "start.LNK", "share.url", "icon.scf", "tool.exe", "macro.vbs", "setup.bat", "desktop.ini",
             "global.json", "Directory.Solution.props", "console.psc1", "scriptlet.sct", "component.wsc", "script.ws", "addin.xll", "fix.diagcab",
             "remote.rdp", "pinned.website", "letter.docm", "budget.xlsm", "deck.pptm" })
         {

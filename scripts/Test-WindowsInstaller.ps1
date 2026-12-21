@@ -34,7 +34,7 @@ $scratch = Join-Path ([IO.Path]::GetFullPath($env:TEMP)) ('km-inst-' + [guid]::N
 $installed = Join-Path $scratch 'Installed'
 $codexState = Join-Path $scratch 'codex-state.json'
 $previous = @{}
-$names = @('CLAUDE', 'CURSOR', 'COPILOT', 'GEMINI', 'WINDSURF', 'CLAUDE_DESKTOP')
+$names = @('CLAUDE', 'CURSOR', 'COPILOT', 'GEMINI', 'ANTIGRAVITY', 'WINDSURF', 'CLAUDE_DESKTOP')
 $variables = @('KILLERMCP_TEST_INSTALL_ROOT', 'KILLERMCP_TEST_RUNTIME', 'KILLERMCP_FAKE_CODEX_STATE', 'KILLERMCP_TOOL_CALL_LOG', 'CODEX_CLI_PATH', 'KILLERMCP_UPDATE_CACHE', 'KILLERMCP_UPDATE_API', 'KILLERMCP_NOTIFIER', 'KILLERMCP_TEST_UPDATE_API', 'KILLERMCP_FAKE_CODEX_HANG', 'KILLERMCP_TEST_CONFIGURE_TIMEOUT_MS') + ($names | ForEach-Object { "KILLERMCP_TEST_${_}_CONFIG" })
 foreach ($name in $variables) { $previous[$name] = [Environment]::GetEnvironmentVariable($name) }
 $success = $false
@@ -290,7 +290,7 @@ try {
         Write-Output 'Signed previous setup and stale uninstall entry upgrade passed.'
     }
     $success = $true
-    Write-Output 'KillerMCP runtime check, Store bundled runtime, native install, reinstall, seven client registrations, MCP calls, and uninstall passed.'
+    Write-Output 'KillerMCP runtime check, Store bundled runtime, native install, reinstall, eight client registrations, MCP calls, and uninstall passed.'
 }
 finally {
     foreach ($name in $variables) { [Environment]::SetEnvironmentVariable($name, $previous[$name]) }

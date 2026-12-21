@@ -46,6 +46,22 @@ internal static class LinuxClientChecks
             if (!saved.Contains("\"keep\"", StringComparison.Ordinal) || !saved.Contains("/opt/KillerMCP/KillerMCP", StringComparison.Ordinal)) failures.Add("Claude Code's settings are " + saved);
             ClientConfiguration.RemoveAll("/opt/KillerMCP/KillerMCP");
             if (File.ReadAllText(settings).Contains("KillerMCP", StringComparison.Ordinal)) failures.Add("The connection was not removed.");
+
+            // Antigravity uses ~/.gemini/config/mcp_config.json on Linux and is detected without triggering on ~/.gemini alone.
+            Directory.CreateDirectory(Path.Combine(home, ".gemini"));
+            if (ClientConfiguration.JsonClients().Any(client => client.Name == "Antigravity")) failures.Add("Antigravity was found from ~/.gemini alone.");
+            Directory.CreateDirectory(Path.Combine(home, ".gemini", "antigravity"));
+            var antigravity = ClientConfiguration.JsonClients().SingleOrDefault(client => client.Name == "Antigravity");
+            var expectedAntigravity = Path.Combine(home, ".gemini", "config", "mcp_config.json");
+            if (antigravity?.Path != expectedAntigravity) failures.Add("Antigravity's settings are at " + antigravity?.Path);
+            ClientConfiguration.RegisterAll("/opt/KillerMCP/KillerMCP");
+            if (!File.Exists(expectedAntigravity) || !File.ReadAllText(expectedAntigravity).Contains("/opt/KillerMCP/KillerMCP", StringComparison.Ordinal))
+                failures.Add("Antigravity was not registered.");
+            else if (File.GetUnixFileMode(expectedAntigravity) != (UnixFileMode.UserRead | UnixFileMode.UserWrite))
+                failures.Add("Antigravity settings were saved with mode " + File.GetUnixFileMode(expectedAntigravity));
+            ClientConfiguration.RemoveAll("/opt/KillerMCP/KillerMCP");
+            if (File.Exists(expectedAntigravity) && File.ReadAllText(expectedAntigravity).Contains("KillerMCP", StringComparison.Ordinal))
+                failures.Add("Antigravity's connection was not removed.");
         }
         finally
         {

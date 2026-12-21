@@ -46,7 +46,7 @@ public static class OwnedFakeCodex {
 }
 '@
 $names = @('USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'ProgramFiles', 'PATH', 'CODEX_CLI_PATH', 'CLAUDE_CLI_PATH', 'KM_LIFETIME_ROOT', 'KM_LIFETIME_NORMAL', 'KM_LIFETIME_HOST')
-$clients = @('CLAUDE', 'CURSOR', 'COPILOT', 'GEMINI', 'WINDSURF', 'CLAUDE_DESKTOP')
+$clients = @('CLAUDE', 'CURSOR', 'COPILOT', 'GEMINI', 'ANTIGRAVITY', 'WINDSURF', 'CLAUDE_DESKTOP')
 $names += @($clients | ForEach-Object { 'KILLERMCP_TEST_' + $_ + '_CONFIG' })
 $previous = @{}
 foreach ($name in $names) { $previous[$name] = [Environment]::GetEnvironmentVariable($name) }

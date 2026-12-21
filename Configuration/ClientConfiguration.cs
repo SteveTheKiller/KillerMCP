@@ -131,6 +131,23 @@ public static class ClientConfiguration
             FindOnPath(OperatingSystem.IsWindows() ? "copilot.exe" : "copilot", values) is not null || FindOnPath(OperatingSystem.IsWindows() ? "code.exe" : "code", values) is not null || Directory.Exists(Path.Combine(profile, ".copilot")));
         Add(clients, values, "KILLERMCP_TEST_GEMINI_CONFIG", "Gemini CLI", Path.Combine(profile, ".gemini", "settings.json"),
             FindOnPath(OperatingSystem.IsWindows() ? "gemini.exe" : "gemini", values) is not null || Directory.Exists(Path.Combine(profile, ".gemini")));
+        string antigravityConfigDirectory = Path.Combine(profile, ".gemini", "config");
+        string antigravityConfig = Path.Combine(antigravityConfigDirectory, "mcp_config.json");
+        string antigravityDataDirectory = Path.Combine(profile, ".gemini", "antigravity");
+        string legacyAntigravityConfig = Path.Combine(antigravityDataDirectory, "mcp_config.json");
+        string selectedAntigravityConfig = !File.Exists(antigravityConfig) && !Directory.Exists(antigravityConfigDirectory) && File.Exists(legacyAntigravityConfig)
+            ? legacyAntigravityConfig : antigravityConfig;
+        bool antigravityInstalled = FindOnPath(OperatingSystem.IsWindows() ? "agy.exe" : "agy", values) is not null
+            || FindOnPath(OperatingSystem.IsWindows() ? "antigravity.exe" : "antigravity", values) is not null
+            || Directory.Exists(antigravityConfigDirectory)
+            || Directory.Exists(antigravityDataDirectory)
+            || Directory.Exists(Path.Combine(profile, ".gemini", "antigravity-cli"))
+            || (OperatingSystem.IsWindows()
+                ? File.Exists(Path.Combine(local, "agy", "bin", "agy.exe"))
+                    || File.Exists(Path.Combine(local, "Programs", "Antigravity", "Antigravity.exe"))
+                    || File.Exists(Path.Combine(programFiles, "Antigravity", "Antigravity.exe"))
+                : File.Exists(Path.Combine(profile, ".local", "bin", "agy")));
+        Add(clients, values, "KILLERMCP_TEST_ANTIGRAVITY_CONFIG", "Antigravity", selectedAntigravityConfig, antigravityInstalled);
         Add(clients, values, "KILLERMCP_TEST_WINDSURF_CONFIG", "Windsurf", Path.Combine(profile, ".codeium", "windsurf", "mcp_config.json"),
             FindOnPath(OperatingSystem.IsWindows() ? "windsurf.exe" : "windsurf", values) is not null || Directory.Exists(Path.Combine(profile, ".codeium", "windsurf")) || File.Exists(Path.Combine(local, "Programs", "Windsurf", "Windsurf.exe")));
         string ordinaryClaudeDirectory = Path.Combine(roaming, "Claude");

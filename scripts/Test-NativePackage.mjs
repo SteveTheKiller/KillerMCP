@@ -63,7 +63,7 @@ finally {
 const clientRoot = await mkdtemp(join(tmpdir(), 'killermcp-native-clients-'));
 try {
   const clientEnvironment = { ...environment, PATH: '', CODEX_CLI_PATH: join(clientRoot, 'missing-codex') };
-  for (const name of ['CLAUDE', 'CURSOR', 'COPILOT', 'GEMINI', 'WINDSURF', 'CLAUDE_DESKTOP']) {
+  for (const name of ['CLAUDE', 'CURSOR', 'COPILOT', 'GEMINI', 'ANTIGRAVITY', 'WINDSURF', 'CLAUDE_DESKTOP']) {
     const path = join(clientRoot, name, 'settings.json');
     await mkdir(join(clientRoot, name), { recursive: true });
     await writeFile(path, '{"preservedSetting":"keep"}');

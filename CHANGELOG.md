@@ -4,6 +4,18 @@ All notable changes to KillerMCP are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - Unreleased
+
+2.0.1 adds Antigravity client registration and extends agent file guards to cover Antigravity's settings and customization folders.
+
+### Security
+
+- File reads refuse Antigravity's `mcp_config.json` files, and agent writes refuse `_agents` and `_agent` customization folders.
+
+### Added
+
+- Setup and `killermcp-configure` detect Antigravity and register KillerMCP in `~/.gemini/config/mcp_config.json`, or `~/.gemini/antigravity/mcp_config.json` when only that legacy file is present.
+
 ## [2.0.0] - 2026-12-19
 
 2.0.0 runs on Linux, describes every tool argument to your agent, speaks the current MCP version, and reaches more of KillerNotes, KillerPDF, KillerBench and KillerShell.

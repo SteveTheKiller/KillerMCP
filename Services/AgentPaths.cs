@@ -301,6 +301,7 @@ public static class AgentPaths
             // Agent and MCP client settings keep server tokens in their env blocks.
             ".claude.json", Path.Combine(".cursor", "mcp.json"), Path.Combine(".codeium", "windsurf", "mcp_config.json"),
             Path.Combine(".codex", "config.toml"), Path.Combine(".gemini", "settings.json"),
+            Path.Combine(".gemini", "config", "mcp_config.json"), Path.Combine(".gemini", "antigravity", "mcp_config.json"),
             ".vault-token", Path.Combine(".terraform.d", "credentials.tfrc.json"), ".terraformrc",
             // Shells and database tools use the same names on Windows and Linux.
             ".bash_history", ".zsh_history", ".ash_history", ".python_history", ".node_repl_history", ".psql_history", ".mysql_history", ".sqlite_history", ".rediscli_history",
@@ -509,6 +510,7 @@ public static class AgentPaths
     private static readonly HashSet<string> InstructionNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "AGENT.md", "GEMINI.md", "copilot-instructions.md",
+        "_agents", "_agent",
         "Directory.Build.props", "Directory.Build.targets", "Directory.Build.rsp", "Directory.Packages.props", "NuGet.Config",
         "Directory.Solution.props", "Directory.Solution.targets", "global.json",
         "desktop.ini", "autorun.inf",

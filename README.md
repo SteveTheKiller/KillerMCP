@@ -16,7 +16,7 @@ winget install killermcp
 choco install killermcp
 ```
 
-Setup registers KillerMCP with Codex, Claude Code, Claude Desktop, Cursor, GitHub Copilot, Gemini CLI, and Windsurf when it finds them. It needs the .NET 10 Desktop Runtime, which WinGet and Chocolatey install for you and the Microsoft Store version carries itself. Quit and reopen your agent client afterward, then start a new chat.
+Setup registers KillerMCP with Antigravity, Codex, Claude Code, Claude Desktop, Cursor, GitHub Copilot, Gemini CLI, and Windsurf when it finds them. It needs the .NET 10 Desktop Runtime, which WinGet and Chocolatey install for you and the Microsoft Store version carries itself. Quit and reopen your agent client afterward, then start a new chat.
 
 On Linux, the [latest release](https://github.com/SteveTheKiller/KillerMCP/releases/latest) has a 64-bit `.deb`, `.rpm` and `.tar.gz`. After installing one, run `killermcp-configure register` from your own account, without `sudo`. See [Linux](docs/CAPABILITIES.md#linux) for what works there.
 
