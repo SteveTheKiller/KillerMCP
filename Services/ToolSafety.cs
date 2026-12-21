@@ -58,12 +58,13 @@ internal static class ToolSafety
         // Copy replaces the clipboard; the rest change or remove what the library holds.
         "killershot_copy_capture", "killershot_set_capture_note", "killershot_move_capture", "killershot_delete_capture",
         "killershot_rename_collection", "killershot_delete_collection",
+        "killermcp_run_tool",
     };
 
     private static readonly HashSet<string> NetworkTools = new(StringComparer.Ordinal)
     {
         "search_gifs", "lookup_domain_dns", "lookup_domain_rdap", "lookup_cve",
-        "list_killer_scripts", "killermcp_update_status",
+        "list_killer_scripts", "killermcp_update_status", "killermcp_run_readonly", "killermcp_run_tool",
     };
 
     private static readonly HashSet<string> ReadOnlyBenchTools = new(StringComparer.Ordinal)
@@ -92,6 +93,7 @@ internal static class ToolSafety
         "generate_lorem_ipsum", "parse_jwt_private", "generate_rsa_keypair_private", "crypt_text_private", "hash_text_private",
         "hmac_private", "bcrypt_private", "bip39_private", "analyze_password_private", "generate_password_private", "evaluate_math",
         "list_film_stocks", "calculate_reciprocity", "list_film_development_options", "calculate_film_development", "killermcp_update_status",
+        "killermcp_list_groups", "killermcp_find_tools", "killermcp_load_tools", "killermcp_run_readonly",
     };
 
     private static readonly HashSet<string> ActiveScanTools = new(StringComparer.Ordinal)
@@ -127,7 +129,7 @@ internal static class ToolSafety
         };
     }
 
-    private static bool IsReadOnly(string name) => ReadOnlyShellTools.Contains(name) || ReadOnlyBenchTools.Contains(name)
+    internal static bool IsReadOnly(string name) => ReadOnlyShellTools.Contains(name) || ReadOnlyBenchTools.Contains(name)
         || ReadOnlyShotTools.Contains(name) || ReadOnlyAppTools.Contains(name) || ReadOnlyCoreTools.Contains(name);
 
     private static bool IsKnownAdditive(string name) =>

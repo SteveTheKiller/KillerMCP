@@ -49,6 +49,7 @@ if (args.SequenceEqual(["--review-data-moves"])) { DataMoveLimitReviewChecks.Run
 if (args.SequenceEqual(["--review-repair-trust"])) { ApprovalTextReviewChecks.Run(); RepairTrustReviewChecks.Run(); await ElevatedOutputReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-elevated-request"])) { await ElevatedRequestReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-async"])) { await McpAsyncReviewChecks.RunAsync(); return; }
+if (args.SequenceEqual(["--review-progressive-discovery"])) { await ProgressiveDiscoveryChecks.RunAsync(); return; }
 
 if (NetworkPathReviewChecks.Serve(args)) return;
 if (args.SequenceEqual(["--review-network-path"])) { await NetworkPathReviewChecks.RunAsync(); return; }
