@@ -387,7 +387,12 @@ public static class ClientConfiguration
         return text.ToString();
     }
 
-    private static string? Value(IReadOnlyDictionary<string, string?> values, string name) => values.TryGetValue(name, out var value) ? value : values.FirstOrDefault(item => item.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
+    // A variable set to nothing counts as unset, so it never turns a settings path into one relative to the current folder.
+    private static string? Value(IReadOnlyDictionary<string, string?> values, string name)
+    {
+        var value = values.TryGetValue(name, out var exact) ? exact : values.FirstOrDefault(item => item.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
+        return string.IsNullOrWhiteSpace(value) ? null : value;
+    }
     private static bool PathEquals(string left, string right) => string.Equals(Path.GetFullPath(left), Path.GetFullPath(right), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
     private sealed record CommandResult(int ExitCode, string StandardOutput, string StandardError);
 }
