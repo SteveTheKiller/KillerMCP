@@ -35,6 +35,11 @@ internal static class ProtectedReadReviewChecks
             Path.Combine(home, ".claude.json.backup"), Path.Combine(home, ".claude", "backups", ".claude.json.backup.1"),
             Path.Combine(home, ".codex", "config.toml"), Path.Combine(home, ".gemini", "settings.json"),
             Path.Combine(home, ".gemini", "config", "mcp_config.json"), Path.Combine(home, ".gemini", "antigravity", "mcp_config.json"),
+            // Antigravity's desktop browser profile, session and account files, and the copies setup leaves behind.
+            Path.Combine(roaming, "Antigravity", "Local Storage", "leveldb", "000003.log"), Path.Combine(home, ".gemini", "antigravity-unified-session"),
+            Path.Combine(home, ".gemini", "google_accounts.json"), Path.Combine(home, ".gemini", ".oauth_creds.json.bak"),
+            Path.Combine(Path.GetTempPath(), "project", ".agents", "mcp_config.json"), Path.Combine(Path.GetTempPath(), "project", "_agents", "mcp_config.json"),
+            Path.Combine(Path.GetTempPath(), "project", "_agent", "mcp_config.json"), Path.Combine(home, ".gemini", "config", "mcp_config.json.killermcp-recovery"),
             Path.Combine(roaming, "Code", "User", "mcp.json"), Path.Combine(roaming, "Code - Insiders", "User", "mcp.json"),
             // Claude Desktop keeps a browser profile, like the browser User Data folders.
             Path.Combine(roaming, "Claude", "Local Storage", "leveldb", "000003.log"),

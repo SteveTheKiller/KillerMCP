@@ -257,8 +257,10 @@ public static class AgentPaths
         var local = UserFolders.Get(Environment.SpecialFolder.LocalApplicationData);
         foreach (var name in new[] { ".ssh", ".aws", ".azure", ".kube", ".docker", ".gnupg", Path.Combine(".config", "gcloud"), Path.Combine(".config", "gh"), Path.Combine(".claude", "backups") })
             yield return Path.Combine(home, name);
-        // Claude Desktop keeps a browser profile here, like the browser User Data folders below.
+        // Claude Desktop and Antigravity keep browser profiles here, like the browser User Data folders below.
         yield return Path.Combine(roaming, "Claude");
+        yield return Path.Combine(roaming, "Antigravity");
+        yield return Path.Combine(home, ".gemini", "antigravity-unified-session");
         foreach (var root in new[] { roaming, local })
             foreach (var name in new[] { "Credentials", "Protect", "Vault" })
                 yield return Path.Combine(root, "Microsoft", name);
@@ -286,7 +288,7 @@ public static class AgentPaths
         foreach (var name in new[] { ".password-store", ".mozilla", ".thunderbird", ".filezilla", ".remmina", "snap", Path.Combine(".var", "app") })
             yield return Path.Combine(home, name);
         foreach (var root in new[] { roaming, Path.Combine(home, ".config") }.Distinct())
-            foreach (var name in new[] { "gcloud", "gh", "google-chrome", "google-chrome-beta", "chromium", "microsoft-edge", "BraveSoftware", "vivaldi", "opera", "mozilla", "filezilla", "remmina", "rclone" })
+            foreach (var name in new[] { "gcloud", "gh", "Antigravity", "google-chrome", "google-chrome-beta", "chromium", "microsoft-edge", "BraveSoftware", "vivaldi", "opera", "mozilla", "filezilla", "remmina", "rclone" })
                 yield return Path.Combine(root, name);
         foreach (var root in new[] { local, Path.Combine(home, ".local", "share") }.Distinct())
             foreach (var name in new[] { "keyrings", "kwalletd", "remmina", Path.Combine("powershell", "PSReadLine"), Path.Combine("fish", "fish_history") })
@@ -302,6 +304,7 @@ public static class AgentPaths
             ".claude.json", Path.Combine(".cursor", "mcp.json"), Path.Combine(".codeium", "windsurf", "mcp_config.json"),
             Path.Combine(".codex", "config.toml"), Path.Combine(".gemini", "settings.json"),
             Path.Combine(".gemini", "config", "mcp_config.json"), Path.Combine(".gemini", "antigravity", "mcp_config.json"),
+            Path.Combine(".gemini", "google_accounts.json"),
             ".vault-token", Path.Combine(".terraform.d", "credentials.tfrc.json"), ".terraformrc",
             // Shells and database tools use the same names on Windows and Linux.
             ".bash_history", ".zsh_history", ".ash_history", ".python_history", ".node_repl_history", ".psql_history", ".mysql_history", ".sqlite_history", ".rediscli_history",
@@ -341,6 +344,17 @@ public static class AgentPaths
             || name.StartsWith(".env.", StringComparison.OrdinalIgnoreCase) && !(name.EndsWith(".example", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".sample", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".template", StringComparison.OrdinalIgnoreCase)))
             return true;
         if (CredentialFiles().Any(file => full.Equals(file, StringComparison.OrdinalIgnoreCase)) || IsClaudeConfigCopy(full)) return true;
+        // Registration leaves a recovery copy beside a client config it changed; the copy holds the same tokens.
+        const string Recovery = ".killermcp-recovery";
+        if (name.EndsWith(Recovery, StringComparison.OrdinalIgnoreCase) && name.Length > Recovery.Length
+            && IsCredentialLocation(full[..^Recovery.Length])) return true;
+        var parentName = Path.GetFileName(Path.GetDirectoryName(full) ?? "");
+        // Gemini and Antigravity write copies of their sign-in beside it, such as .oauth_creds.json.bak.
+        if (parentName.Equals(".gemini", StringComparison.OrdinalIgnoreCase)
+            && (name.StartsWith("oauth_creds.json", StringComparison.OrdinalIgnoreCase) || name.StartsWith(".oauth_creds.json", StringComparison.OrdinalIgnoreCase))) return true;
+        // Antigravity reads a workspace's own MCP settings from these folders, with the same env tokens.
+        if (name.Equals("mcp_config.json", StringComparison.OrdinalIgnoreCase)
+            && parentName is { } folder && (folder.Equals(".agents", StringComparison.OrdinalIgnoreCase) || folder.Equals("_agents", StringComparison.OrdinalIgnoreCase) || folder.Equals("_agent", StringComparison.OrdinalIgnoreCase))) return true;
         // A repository's remote URL can carry a token, in any repository on the PC. Submodules and worktrees
         // keep their own copies further down in .git.
         if ((name.Equals("config", StringComparison.OrdinalIgnoreCase) || name.Equals("config.worktree", StringComparison.OrdinalIgnoreCase))
