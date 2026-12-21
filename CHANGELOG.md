@@ -11,6 +11,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 ### Security
 
 - File reads refuse Antigravity's `mcp_config.json` files, desktop profile, session and account files, workspace MCP settings and the recovery copies setup leaves, and agent writes refuse `_agents` and `_agent` customization folders.
+- Tool results no longer leak protected files reached through `\\?\` paths or folder links into a protected store.
+
+### Fixed
+
+- A blank client settings variable no longer puts client settings in the current folder.
 
 ### Changed
 
