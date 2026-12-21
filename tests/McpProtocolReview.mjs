@@ -79,6 +79,7 @@ export async function runReview(hostPath, scratchPath, mode, fixturePath) {
     }
     if (mode === 'load') {
       await host.request('initialize');
+      await host.request('tools/call', { name: 'killermcp_load_tools', arguments: { groups: ['killershot'] } });
       const tools = await host.request('tools/list');
       assert.ok(tools.result.tools.some(tool => tool.name === 'killershot_capture_all'));
       await host.request('tools/call', { name: 'encode_base64', arguments: { text: 'warmup' } });
@@ -114,7 +115,7 @@ export async function runReview(hostPath, scratchPath, mode, fixturePath) {
       const direct = start();
       const listed = (await direct.request('tools/list', current())).result;
       assert.equal(listed?.resultType, 'complete');
-      assert.ok(Number.isInteger(listed.ttlMs) && listed.ttlMs >= 0);
+      assert.equal(listed.ttlMs, 0, 'The progressive tool list follows what was loaded, so it must not be reused.');
       assert.equal(listed.cacheScope, 'private', 'The tool list depends on the apps installed on this computer.');
       assert.equal(listed._meta[key + 'serverInfo'].name, 'KillerMCP');
       const found = (await direct.request('server/discover', current())).result;

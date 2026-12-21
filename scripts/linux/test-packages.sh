@@ -49,6 +49,9 @@ try:
     info = ask(1, "initialize", {"protocolVersion": "2025-06-18"})["serverInfo"]
     assert (info["name"], info["version"]) == ("KillerMCP", sys.argv[2]), info
     names = {tool["name"] for tool in ask(2, "tools/list", {})["tools"]}
+    assert {"killermcp_find_tools", "killermcp_load_tools", "killermcp_run_tool"} <= names, names
+    ask(5, "tools/call", {"name": "killermcp_load_tools", "arguments": {"groups": ["conversion"]}})
+    names = {tool["name"] for tool in ask(6, "tools/list", {})["tools"]}
     assert {"convert_case", "write_text_file_local"} <= names, names
     answer = ask(3, "tools/call", {"name": "convert_case", "arguments": {"text": "Hello World"}})
     assert "hello-world" in answer["content"][0]["text"], answer

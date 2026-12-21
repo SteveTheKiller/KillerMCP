@@ -15,9 +15,11 @@ internal static class McpServer
     private const int MaximumRunningCalls = 32;
     private const int MaximumLocalCalls = 8;
     private const int MaximumWaitingLists = 8;
+    private static readonly JsonElement EmptyArguments = JsonDocument.Parse("{}").RootElement.Clone();
 
-    public static async Task RunAsync()
+    public static async Task RunAsync(string[]? arguments = null)
     {
+        var session = new ToolSession(ToolSession.AllToolsRequested(arguments ?? [], Environment.GetEnvironmentVariable));
         Console.InputEncoding = Encoding.UTF8;
         Console.OutputEncoding = Encoding.UTF8;
         var json = ReadableJson.Options;
@@ -36,6 +38,7 @@ internal static class McpServer
         var localRunning = 0;
         var externalRunning = 0;
         var waitingLists = 0;
+        var initialized = false;
         var calls = new HashSet<Task>();
         void Track(Task task)
         {
@@ -60,10 +63,14 @@ internal static class McpServer
                 : new { jsonrpc = "2.0", id, error = new { code, message } };
         }
         var serverInfo = new { name = "KillerMCP", version = currentVersion };
-        var capabilities = new { tools = new { listChanged = false } };
+        var capabilities = new { tools = new { listChanged = !session.AllTools } };
+        // A 2026-07-28 client has no session to send notices on, so discovery never promises them.
+        var standaloneCapabilities = new { tools = new { listChanged = false } };
+        // In progressive mode the list follows what this session loaded, so a client must not reuse it.
+        int? listFresh = session.AllTools ? null : 0;
         // Every result goes through here, so a client on 2026-07-28 always gets the fields that version requires.
-        object Reply(JsonElement id, object result, bool standalone, bool cacheable = false) =>
-            new { jsonrpc = "2.0", id, result = standalone ? ProtocolVersions.Complete(result, serverInfo, cacheable, json) : result };
+        object Reply(JsonElement id, object result, bool standalone, bool cacheable = false, int? fresh = null) =>
+            new { jsonrpc = "2.0", id, result = standalone ? ProtocolVersions.Complete(result, serverInfo, cacheable, json, fresh) : result };
         using var input = new BoundedLineReader(Console.OpenStandardInput(), MaximumMessageBytes);
         string? line;
         while ((line = input.ReadLine()) is not null)
@@ -103,6 +110,7 @@ internal static class McpServer
             if (expectsReply && id.ValueKind == JsonValueKind.String) _ = id.GetString();
             if (!expectsReply)
             {
+                if (method == "notifications/initialized") Volatile.Write(ref initialized, true);
                 if (method == "notifications/cancelled"
                     && request.TryGetProperty("params", out var cancelParams) && cancelParams.ValueKind == JsonValueKind.Object
                     && cancelParams.TryGetProperty("requestId", out var cancelledId)
@@ -146,7 +154,31 @@ internal static class McpServer
                     try
                     {
                         if (!localCall) await adaptersReady.ConfigureAwait(false);
-                        var result = await ToolRegistry.CallAsync(callParams, json, source.Token).ConfigureAwait(false);
+                        var listChanged = false;
+                        var toolName = callParams.ValueKind == JsonValueKind.Object && callParams.TryGetProperty("name", out var named) && named.ValueKind == JsonValueKind.String ? named.GetString() : null;
+                        object result;
+                        if (ToolSession.Handles(toolName))
+                        {
+                            var hasArguments = callParams.TryGetProperty("arguments", out var given) && given.ValueKind != JsonValueKind.Null;
+                            if (hasArguments && given.ValueKind != JsonValueKind.Object) throw new McpRequestException(-32602, "tools/call arguments must be an object.");
+                            var value = session.Call(toolName!, hasArguments ? given : EmptyArguments, ToolRegistry.Tools, out listChanged);
+                            result = value is ToolSession.DiscoveryError error
+                                ? new { content = new[] { new { type = "text", text = error.Text } }, isError = true }
+                                : new { content = new[] { new { type = "text", text = ReadableJson.Serialize(value, json) } } };
+                        }
+                        else if (ToolSession.IsRunner(toolName))
+                        {
+                            var hasArguments = callParams.TryGetProperty("arguments", out var given) && given.ValueKind != JsonValueKind.Null;
+                            if (hasArguments && given.ValueKind != JsonValueKind.Object) throw new McpRequestException(-32602, "tools/call arguments must be an object.");
+                            result = ToolSession.RunnerTarget(toolName!, hasArguments ? given : EmptyArguments, ToolRegistry.Tools, out var inner) is { } refusal
+                                ? new { content = new[] { new { type = "text", text = refusal } }, isError = true }
+                                : await ToolRegistry.CallAsync(inner, json, source.Token).ConfigureAwait(false);
+                        }
+                        else result = await ToolRegistry.CallAsync(callParams, json, source.Token).ConfigureAwait(false);
+                        // The notice goes before the reply, so a client that lists again after the reply sees the new list.
+                        // Only a client that finished the handshake can take notices; a 2026-07-28 request has no session to tell.
+                        if (listChanged && !standalone && Volatile.Read(ref initialized))
+                            Send(new { jsonrpc = "2.0", method = "notifications/tools/list_changed" });
                         // A cancelled request gets no reply, and a result too large to send is an error instead.
                         if (!source.IsCancellationRequested)
                         {
@@ -187,7 +219,7 @@ internal static class McpServer
                     try
                     {
                         await adaptersReady.ConfigureAwait(false);
-                        Send(Reply(id, new { tools = ToolRegistry.Tools }, standalone, cacheable: true));
+                        Send(Reply(id, new { tools = session.Listed(ToolRegistry.Tools) }, standalone, cacheable: true, fresh: listFresh));
                     }
                     catch (Exception exception) { Send(Failure(id, exception)); }
                     finally { Interlocked.Decrement(ref waitingLists); }
@@ -198,16 +230,16 @@ internal static class McpServer
             // request must never end the process. Failures go back as JSON-RPC errors on that id.
             try
             {
-                string Instructions() => "Use KillerMCP tools by task. Exact tool names are optional when the request is clear." + UpdateChecker.Instruction(BuiltInTools.Status);
+                string Instructions() => "Use KillerMCP tools by task. Exact tool names are optional when the request is clear." + session.Instruction(ToolRegistry.Tools) + UpdateChecker.Instruction(BuiltInTools.Status);
                 object result = method switch
                 {
                     "initialize" when !standalone => new { protocolVersion = ProtocolVersions.Agree(request), capabilities, serverInfo, instructions = Instructions() },
                     "ping" when !standalone => new { },
-                    "server/discover" when standalone => new { supportedVersions = ProtocolVersions.Supported, capabilities, instructions = Instructions() },
-                    "tools/list" => new { tools = ToolRegistry.Tools },
+                    "server/discover" when standalone => new { supportedVersions = ProtocolVersions.Supported, capabilities = standaloneCapabilities, instructions = Instructions() },
+                    "tools/list" => new { tools = session.Listed(ToolRegistry.Tools) },
                     _ => throw new McpRequestException(-32601, $"Method not found: {method}"),
                 };
-                Send(Reply(id, result, standalone, cacheable: true));
+                Send(Reply(id, result, standalone, cacheable: true, fresh: method == "tools/list" ? listFresh : null));
             }
             catch (Exception exception)
             {

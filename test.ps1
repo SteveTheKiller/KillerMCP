@@ -69,7 +69,7 @@ try {
     $env:KILLERMCP_PDF_CHECK_ROOT = Join-Path $work 'pdf-review'
     $env:KILLERMCP_ADAPTER_CHECK_ROOT = Join-Path $work 'adapter-review'
     $env:KILLERMCP_BENCH_CHECK_ROOT = Join-Path $work 'bench-review'
-    foreach ($review in @('--review-child-input', '--review-positional-input', '--review-download-paths', '--review-data-moves', '--review-repair-trust', '--review-uac-consent', '--review-async', '--review-adapter-safety', '--review-notes-bridge', '--review-notes-workflows', '--review-integration-pdf', '--review-network-path', '--review-release-gaps', '--review-update-flavor', '--review-agent-writes', '--review-dns-caps', '--review-sign-confirm', '--review-tool-results', '--review-pdf-options', '--bench-readonly')) {
+    foreach ($review in @('--review-child-input', '--review-positional-input', '--review-download-paths', '--review-data-moves', '--review-repair-trust', '--review-uac-consent', '--review-async', '--review-adapter-safety', '--review-notes-bridge', '--review-notes-workflows', '--review-integration-pdf', '--review-network-path', '--review-release-gaps', '--review-update-flavor', '--review-agent-writes', '--review-dns-caps', '--review-sign-confirm', '--review-tool-results', '--review-pdf-options', '--review-progressive-discovery', '--bench-readonly')) {
         Check "Review $review" { dotnet run --project $runtime -c Release --no-build -- $review }
     }
     Check 'Review drivers' { node (Join-Path $PSScriptRoot 'scripts\Test-ReviewDrivers.mjs') --root (Join-Path $work 'driver-checks') }

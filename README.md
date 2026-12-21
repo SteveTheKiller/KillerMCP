@@ -36,7 +36,7 @@ On Windows, KillerMCP checks GitHub Releases hourly and can stay off, ask, downl
 | KillerBench | Windows code lookups, diagnostic scans and guarded repairs that need UAC approval |
 | Cross-app | Export notes, scan reports, agendas and folder listings to PDF, or save reports as notes |
 
-Tools only appear when the installed app version advertises them. See [What KillerMCP can do](docs/CAPABILITIES.md) for the full tool guide, version requirements, limits, permissions and data handling.
+A connection starts with a few discovery tools, and the agent finds, loads or runs the rest by group or name, so the client isn't handed hundreds of tools up front. Set `KILLERMCP_ALL_TOOLS=1` to list them all at once. Tools only appear when the installed app version advertises them. See [What KillerMCP can do](docs/CAPABILITIES.md) for the full tool guide, version requirements, limits, permissions and data handling.
 
 ## Build from source
 

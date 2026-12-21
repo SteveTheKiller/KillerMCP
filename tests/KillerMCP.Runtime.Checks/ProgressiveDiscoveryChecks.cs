@@ -11,8 +11,250 @@ internal static class ProgressiveDiscoveryChecks
     public static async Task RunAsync()
     {
         CatalogAndGroupingChecks();
-        await Task.CompletedTask;
+        await DynamicDiscoveryChecksAsync();
+        await RunnerChecksAsync();
         Console.WriteLine("PASS: progressive tool discovery checks.");
+    }
+
+    private static readonly string[] CoreSix =
+    [
+        "killermcp_list_groups", "killermcp_find_tools", "killermcp_load_tools",
+        "killermcp_run_readonly", "killermcp_run_tool", "killermcp_update_status",
+    ];
+
+    // Drives the real KillerMCP.exe over stdio, isolated from installed apps and the network.
+    private static async Task DynamicDiscoveryChecksAsync()
+    {
+        var failures = new List<string>();
+
+        // A tool no group claims, such as a test fixture adapter, is left out of discovery instead of failing it.
+        var fixtureCatalog = new object[] { new { name = "review_slow", description = "Fixture" }, new { name = "parse_url", description = "Parse a URL" } };
+        try
+        {
+            var listing = new ToolSession(false).Call("killermcp_list_groups", JsonDocument.Parse("{}").RootElement, fixtureCatalog, out _);
+            if (!JsonSerializer.Serialize(listing).Contains("\"web\"", StringComparison.Ordinal)) failures.Add("Groups beside an unmapped tool must still list.");
+        }
+        catch (Exception exception) { failures.Add("An unmapped tool broke killermcp_list_groups: " + exception.Message); }
+
+        await using (var host = HostProcess.Start())
+        {
+            var init =await host.RequestAsync("initialize", new { protocolVersion = "2025-11-25", capabilities = new { }, clientInfo = new { name = "checks", version = "1" } });
+            if (!init.GetProperty("result").GetProperty("capabilities").GetProperty("tools").GetProperty("listChanged").GetBoolean())
+                failures.Add("Progressive mode must advertise tools.listChanged = true.");
+            var instructions = init.GetProperty("result").GetProperty("instructions").GetString()!;
+            foreach (var expected in new[] { "killermcp_list_groups", "killermcp_load_tools", "photography", "network" })
+                if (!instructions.Contains(expected, StringComparison.Ordinal)) failures.Add("Progressive instructions must name " + expected);
+            host.Notify("notifications/initialized", new { });
+            var names = ToolNames(await host.RequestAsync("tools/list", new { }));
+            if (!names.Order(StringComparer.Ordinal).SequenceEqual(CoreSix.Order(StringComparer.Ordinal), StringComparer.Ordinal))
+                failures.Add("Default tools/list must be the 6 core tools, got: " + string.Join(", ", names));
+
+            var load = await host.RequestAsync("tools/call", new { name = "killermcp_load_tools", arguments = new { groups = new[] { "photography" } } });
+            if (load.GetProperty("result").TryGetProperty("isError", out var loadError) && loadError.GetBoolean())
+                failures.Add("Loading photography failed: " + load.GetRawText());
+            var afterLoad = ToolNames(await host.RequestAsync("tools/list", new { }));
+            foreach (var expected in new[] { "calculate_depth_of_field", "calculate_reciprocity", "list_film_stocks" })
+                if (!afterLoad.Contains(expected, StringComparer.Ordinal)) failures.Add("Loaded photography list is missing " + expected);
+            if (afterLoad.Contains("encode_base64", StringComparer.Ordinal)) failures.Add("Loading photography also listed conversion tools.");
+            if (host.Notifications.Count(note => note.GetProperty("method").GetString() == "notifications/tools/list_changed") != 1)
+                failures.Add("Loading a group must send exactly one notifications/tools/list_changed.");
+
+            // Loading what is already loaded changes nothing, so no second notice.
+            await host.RequestAsync("tools/call", new { name = "killermcp_load_tools", arguments = new { groups = new[] { "photography" } } });
+            await host.RequestAsync("ping", new { });
+            if (host.Notifications.Count != 1) failures.Add("Reloading the same group must not notify again.");
+
+            await host.RequestAsync("tools/call", new { name = "killermcp_load_tools", arguments = new { groups = new[] { "photography" }, unload = true } });
+            var afterUnload = ToolNames(await host.RequestAsync("tools/list", new { }));
+            if (afterUnload.Contains("calculate_depth_of_field", StringComparer.Ordinal)) failures.Add("Unloading photography left its tools listed.");
+            if (host.Notifications.Count != 2) failures.Add("Unloading must notify once.");
+
+            var bad = await host.RequestAsync("tools/call", new { name = "killermcp_load_tools", arguments = new { groups = new[] { "no_such_group" } } });
+            if (!bad.GetProperty("result").GetProperty("isError").GetBoolean()) failures.Add("An unknown group must be an error result.");
+
+            // A direct call on a tool that was never loaded still runs.
+            var direct = await host.RequestAsync("tools/call", new { name = "encode_base64", arguments = new { text = "ready" } });
+            if (!direct.GetRawText().Contains("cmVhZHk=", StringComparison.Ordinal)) failures.Add("A direct call on an unloaded tool must still run.");
+        }
+        await using (var host = HostProcess.Start())
+        {
+            // Before notifications/initialized, and on 2026-07-28 standalone requests, nothing is sent unasked.
+            await host.RequestAsync("initialize", new { protocolVersion = "2025-11-25", capabilities = new { }, clientInfo = new { name = "checks", version = "1" } });
+            await host.RequestAsync("tools/call", new { name = "killermcp_load_tools", arguments = new { groups = new[] { "text" } } });
+            await host.RequestAsync("ping", new { });
+            if (host.Notifications.Count != 0) failures.Add("A load before notifications/initialized must not notify.");
+            host.Notify("notifications/initialized", new { });
+            var meta = new Dictionary<string, object>
+            {
+                ["io.modelcontextprotocol/protocolVersion"] = "2026-07-28",
+                ["io.modelcontextprotocol/clientCapabilities"] = new { },
+            };
+            var standalone = await host.RequestAsync("tools/call", new Dictionary<string, object> { ["name"] = "killermcp_load_tools", ["arguments"] = new { groups = new[] { "crypto" } }, ["_meta"] = meta });
+            await host.RequestAsync("ping", new { });
+            if (host.Notifications.Count != 0) failures.Add("A standalone 2026-07-28 load must not notify.");
+            if (standalone.GetProperty("result").GetProperty("resultType").GetString() != "complete") failures.Add("A standalone load must get a complete result.");
+            var standaloneList = await host.RequestAsync("tools/list", new Dictionary<string, object> { ["_meta"] = meta });
+            if (standaloneList.GetProperty("result").GetProperty("ttlMs").GetInt32() != 0) failures.Add("A progressive tools/list must have ttlMs 0.");
+            if (!ToolNames(standaloneList).Contains("hash_text_private", StringComparer.Ordinal)) failures.Add("A standalone list must show tools loaded in this process.");
+
+            var groups = await host.RequestAsync("tools/call", new { name = "killermcp_list_groups", arguments = new { } });
+            var groupText = groups.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!;
+            foreach (var id in new[] { "\"windows\"", "\"photography\"", "\"images_and_videos\"" })
+                if (!groupText.Contains(id, StringComparison.Ordinal)) failures.Add("killermcp_list_groups is missing " + id);
+            if (groupText.Contains("\"killerpdf\"", StringComparison.Ordinal)) failures.Add("killermcp_list_groups listed an app that is not installed.");
+
+            var found = await host.RequestAsync("tools/call", new { name = "killermcp_find_tools", arguments = new { query = "subnet" } });
+            if (!found.GetRawText().Contains("calculate_ipv4_subnet", StringComparison.Ordinal)) failures.Add("killermcp_find_tools did not find calculate_ipv4_subnet for subnet.");
+            var scoped = await host.RequestAsync("tools/call", new { name = "killermcp_find_tools", arguments = new { query = "subnet", group = "photography" } });
+            if (scoped.GetRawText().Contains("calculate_ipv4_subnet", StringComparison.Ordinal)) failures.Add("killermcp_find_tools ignored its group.");
+
+            var all = await host.RequestAsync("tools/call", new { name = "killermcp_load_tools", arguments = new { groups = new[] { "windows", "network", "conversion", "web", "text", "crypto", "development", "photography", "images_and_videos" } } });
+            if (!all.GetRawText().Contains("warning", StringComparison.Ordinal)) failures.Add("Loading past 90 listed tools must warn.");
+            if (all.GetProperty("result").TryGetProperty("isError", out var allError) && allError.GetBoolean()) failures.Add("Loading past 90 must warn, not refuse.");
+            var replaced = await host.RequestAsync("tools/call", new { name = "killermcp_load_tools", arguments = new { tools = new[] { "parse_url" }, replace = true } });
+            if (replaced.GetRawText().Contains("warning", StringComparison.Ordinal)) failures.Add("replace: true must leave only the named tools.");
+            var afterReplace = ToolNames(await host.RequestAsync("tools/list", new { }));
+            if (afterReplace.Length != 7 || !afterReplace.Contains("parse_url", StringComparer.Ordinal)) failures.Add("After replace the list must be the 6 core tools and parse_url, got " + afterReplace.Length);
+        }
+
+        foreach (var (label, environment, arguments) in new (string, Dictionary<string, string>?, string[])[]
+        {
+            ("KILLERMCP_ALL_TOOLS=1", new() { ["KILLERMCP_ALL_TOOLS"] = "1" }, []),
+            ("--all-tools", null, ["--all-tools"]),
+        })
+        {
+            await using var host = HostProcess.Start(environment, arguments);
+            var init = await host.RequestAsync("initialize", new { protocolVersion = "2025-11-25", capabilities = new { }, clientInfo = new { name = "checks", version = "1" } });
+            if (init.GetProperty("result").GetProperty("capabilities").GetProperty("tools").GetProperty("listChanged").GetBoolean())
+                failures.Add(label + " must advertise tools.listChanged = false.");
+            var names = ToolNames(await host.RequestAsync("tools/list", new { }));
+            foreach (var expected in new[] { "encode_base64", "calculate_depth_of_field", "lookup_windows_error", "killermcp_update_status" })
+                if (!names.Contains(expected, StringComparer.Ordinal)) failures.Add($"{label} list is missing {expected}.");
+            if (names.Length != names.Distinct(StringComparer.Ordinal).Count()) failures.Add(label + " list repeats a tool.");
+        }
+        if (failures.Count > 0) throw new Exception(string.Join(Environment.NewLine, failures));
+    }
+
+    // The runners reach any installed tool by name through the same checks a direct call gets.
+    private static async Task RunnerChecksAsync()
+    {
+        var failures = new List<string>();
+        await using var host = HostProcess.Start();
+        await host.RequestAsync("initialize", new { protocolVersion = "2025-11-25", capabilities = new { }, clientInfo = new { name = "checks", version = "1" } });
+        host.Notify("notifications/initialized", new { });
+        async Task<(bool error, string text)> Run(string runner, object arguments)
+        {
+            var reply = await host.RequestAsync("tools/call", new { name = runner, arguments });
+            if (reply.TryGetProperty("error", out var protocolError)) return (true, protocolError.GetRawText());
+            var result = reply.GetProperty("result");
+            return (result.TryGetProperty("isError", out var flag) && flag.GetBoolean(), result.GetProperty("content")[0].GetProperty("text").GetString()!);
+        }
+
+        var readOnly = await Run("killermcp_run_readonly", new { name = "encode_base64", arguments = new { text = "ready" } });
+        if (readOnly.error || !readOnly.text.Contains("cmVhZHk=", StringComparison.Ordinal)) failures.Add("killermcp_run_readonly must run encode_base64: " + readOnly.text);
+        var general = await Run("killermcp_run_tool", new { name = "calculate_percentage", arguments = new { mode = "percent_of", x = 50, y = 10 } });
+        if (general.error) failures.Add("killermcp_run_tool must run a read-only tool too: " + general.text);
+
+        var target = Path.Combine(host.Root, "written.txt");
+        var refused = await Run("killermcp_run_readonly", new { name = "write_text_file_local", arguments = new { path = target, text = "no" } });
+        if (!refused.error || !refused.text.Contains("killermcp_run_readonly will not run it", StringComparison.Ordinal))
+            failures.Add("killermcp_run_readonly must refuse a tool that writes because it writes: " + refused.text);
+        if (File.Exists(target))
+        {
+            File.Delete(target);
+            failures.Add("killermcp_run_readonly let write_text_file_local write a file.");
+        }
+
+        foreach (var runner in new[] { "killermcp_run_readonly", "killermcp_run_tool" })
+            foreach (var inner in new[] { "killermcp_run_tool", "killermcp_run_readonly", "killermcp_load_tools" })
+            {
+                var nested = await Run(runner, new { name = inner, arguments = new { name = "encode_base64", arguments = new { text = "x" } } });
+                if (!nested.error || !nested.text.Contains("call " + inner + " directly", StringComparison.Ordinal))
+                    failures.Add($"{runner} must refuse to run {inner}: {nested.text}");
+            }
+
+        var unknown = await Run("killermcp_run_tool", new { name = "no_such_tool", arguments = new { } });
+        if (!unknown.error) failures.Add("A runner must refuse an unknown tool.");
+        var badArguments = await Run("killermcp_run_readonly", new { name = "encode_base64", arguments = new { text = 5 } });
+        if (!badArguments.error || !badArguments.text.Contains("Invalid arguments", StringComparison.Ordinal)) failures.Add("A runner must apply the inner tool's schema: " + badArguments.text);
+        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var guarded = await Run("killermcp_run_readonly", new { name = "encode_file_base64_local", arguments = new { path = Path.Combine(home, ".aws", "credentials") } });
+        if (!guarded.error) failures.Add("A runner must apply the path guards.");
+
+        var log = File.ReadAllText(Path.Combine(host.Root, "calls.jsonl"));
+        if (!log.Contains("\"encode_base64\"", StringComparison.Ordinal)) failures.Add("The call log must name the inner tool.");
+        if (failures.Count > 0) throw new Exception(string.Join(Environment.NewLine, failures));
+    }
+
+    private static string[] ToolNames(JsonElement reply) => reply.GetProperty("result").GetProperty("tools").EnumerateArray()
+        .Select(tool => tool.GetProperty("name").GetString()!).ToArray();
+
+    private sealed class HostProcess : IAsyncDisposable
+    {
+        private readonly System.Diagnostics.Process process;
+        private readonly string root;
+        private int nextId;
+        public string Root => root;
+        public readonly List<JsonElement> Notifications = [];
+
+        private HostProcess(System.Diagnostics.Process process, string root) { this.process = process; this.root = root; }
+
+        public static HostProcess Start(IDictionary<string, string>? environment = null, params string[] arguments)
+        {
+            var root = Path.Combine(@"C:\Users\steve\scratch\killermcp-201", "host-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            var exe = Path.Combine(AppContext.BaseDirectory, "KillerMCP.exe");
+            var info = new System.Diagnostics.ProcessStartInfo(exe)
+            {
+                UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                StandardOutputEncoding = System.Text.Encoding.UTF8,
+            };
+            foreach (var argument in arguments) info.ArgumentList.Add(argument);
+            info.Environment.Remove("KILLERMCP_ALL_TOOLS");
+            info.Environment["KILLERMCP_UPDATE_API"] = "http://127.0.0.1:9/latest";
+            info.Environment["KILLERMCP_UPDATE_CACHE"] = Path.Combine(root, "update.json");
+            info.Environment["KILLERMCP_STATE_DIR"] = Path.Combine(root, "state");
+            info.Environment["KILLERMCP_TOOL_CALL_LOG"] = Path.Combine(root, "calls.jsonl");
+            foreach (var app in new[] { "KILLERPDF", "KILLERNOTES", "KILLERSHELL", "KILLERSCAN", "KILLERSHOT", "KILLENDAR", "KILLERBENCH" })
+                info.Environment[app + "_CLI"] = Path.Combine(root, "missing.exe");
+            if (environment is not null) foreach (var (key, value) in environment) info.Environment[key] = value;
+            var process = System.Diagnostics.Process.Start(info)!;
+            process.ErrorDataReceived += (_, _) => { };
+            process.BeginErrorReadLine();
+            return new HostProcess(process, root);
+        }
+
+        public void Notify(string method, object parameters) => Write(new { jsonrpc = "2.0", method, @params = parameters });
+
+        public async Task<JsonElement> RequestAsync(string method, object parameters)
+        {
+            var id = ++nextId;
+            Write(new { jsonrpc = "2.0", id, method, @params = parameters });
+            while (true)
+            {
+                var line = await process.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(30))
+                    ?? throw new InvalidOperationException("KillerMCP closed stdout during " + method);
+                var message = JsonDocument.Parse(line).RootElement.Clone();
+                if (message.TryGetProperty("id", out var replyId) && replyId.ValueKind == JsonValueKind.Number && replyId.GetInt32() == id) return message;
+                if (message.TryGetProperty("method", out _)) Notifications.Add(message);
+            }
+        }
+
+        private void Write(object message)
+        {
+            process.StandardInput.WriteLine(JsonSerializer.Serialize(message));
+            process.StandardInput.Flush();
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            try { process.StandardInput.Close(); } catch (IOException) { }
+            if (!process.WaitForExit(10_000)) process.Kill(true);
+            await Task.CompletedTask;
+            process.Dispose();
+            try { Directory.Delete(root, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
     }
 
     private static void CatalogAndGroupingChecks()

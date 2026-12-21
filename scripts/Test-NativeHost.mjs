@@ -84,6 +84,8 @@ const environment = {
   KILLERSHOT_CLI: fixtureExecutable,
   KILLERMCP_FAKE_SHOT: '1',
   KILLERMCP_FAKE_SHOT_MARK: join(updateDirectory, 'slow-capture.done'),
+  // These checks audit every tool's schema and annotations, so they read the full flat list.
+  KILLERMCP_ALL_TOOLS: '1',
 };
 const child = spawn(fixtureExecutable, hostArguments, { stdio: ['pipe', 'pipe', 'inherit'], env: environment });
 hosts.push(child);
@@ -247,6 +249,7 @@ assert.deepEqual(listed.tools.map(tool => tool.name), [
   'killershell_export_directory_pdf', 'killershell_save_directory_note', 'killerpdf_save_text_as_note',
   'killerpdf_save_report_as_note',
   'killerpdf_save_pages_as_notes',
+  'killermcp_list_groups', 'killermcp_find_tools', 'killermcp_load_tools', 'killermcp_run_readonly', 'killermcp_run_tool',
 ]);
 const templates = await request('resources/templates/list');
 assert.equal(templates.error.code, -32601);

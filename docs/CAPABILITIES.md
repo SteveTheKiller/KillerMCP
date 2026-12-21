@@ -18,6 +18,17 @@ The agent chooses a matching available tool from the request and context. `kille
 
 The installed native .NET 10 host includes all 81 KillerTools website utilities from the pinned KillerTools engine, plus tools supplied by supported Killer apps found on the computer. It runs as one local stdio MCP connection.
 
+### Finding tools
+
+KillerMCP starts each connection with six tools listed: `killermcp_list_groups`, `killermcp_find_tools`, `killermcp_load_tools`, `killermcp_run_readonly`, `killermcp_run_tool` and `killermcp_update_status`. The rest are grouped the way killertools.net groups them (`windows`, `network`, `conversion`, `web`, `text`, `crypto`, `development`, `photography` and `images_and_videos`), plus one group for each installed Killer app and `workflows` for cross app exports.
+
+- `killermcp_find_tools` searches every installed tool by words in its name or description.
+- `killermcp_load_tools` adds groups or single tools to the list, or takes them off with `unload`, and `replace` starts the list over. The client is told the list changed. Past 90 listed tools it warns, because some clients slow down or refuse long lists.
+- `killermcp_run_readonly` runs any read-only tool by name without loading it, and refuses tools that change files, settings or apps. `killermcp_run_tool` runs any tool by name and is marked destructive, so clients ask before using it.
+- A client can still call any installed tool directly by name, listed or not. Every call gets the same argument, path and approval checks however it arrives, and the call log records the tool that actually ran.
+
+Clients on the 2026-07-28 protocol have no session to be told about changes, so for them the list says not to reuse it. To list every tool at once, as before 2.0.1, start the host with `--all-tools` or set `KILLERMCP_ALL_TOOLS=1`.
+
 ### Tool permissions and visibility
 
 KillerMCP exposes each action as a separate MCP tool with its own name, description, and JSON input schema. The schema tells a client which arguments the action accepts. Each tool also includes `readOnlyHint`, `destructiveHint`, and `openWorldHint` annotations so clients can distinguish reads, changes, and external interaction. These are advisory metadata. Client approval behavior still depends on the client, and users should review the tool arguments before approving a call.

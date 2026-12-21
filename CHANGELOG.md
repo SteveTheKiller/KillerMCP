@@ -6,14 +6,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ## [2.0.1] - Unreleased
 
-2.0.1 adds Antigravity client registration and extends agent file guards to cover Antigravity's settings and customization folders.
+2.0.1 starts each connection with a short list of discovery tools instead of every tool at once, adds Antigravity client registration, and extends agent file guards to cover Antigravity's settings and customization folders.
 
 ### Security
 
 - File reads refuse Antigravity's `mcp_config.json` files, and agent writes refuse `_agents` and `_agent` customization folders.
 
+### Changed
+
+- The tool list starts with six discovery tools. Agents search, load and unload groups that match killertools.net's categories and each installed app, and the client is told when the list changes. `--all-tools` or `KILLERMCP_ALL_TOOLS=1` lists everything as before.
+
 ### Added
 
+- `killermcp_run_readonly` and `killermcp_run_tool` run any installed tool by name without loading it, with the same argument, path and approval checks as a direct call.
 - Setup and `killermcp-configure` detect Antigravity and register KillerMCP in `~/.gemini/config/mcp_config.json`, or `~/.gemini/antigravity/mcp_config.json` when only that legacy file is present.
 
 ## [2.0.0] - 2026-12-19

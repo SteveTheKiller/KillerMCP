@@ -53,13 +53,13 @@ internal static class ProtocolVersions
     }
 
     /// <summary>Adds what 2026-07-28 requires on a result. Lists and discovery also say how long they stay fresh.</summary>
-    public static object Complete(object result, object server, bool cacheable, JsonSerializerOptions json)
+    public static object Complete(object result, object server, bool cacheable, JsonSerializerOptions json, int? freshMilliseconds = null)
     {
         var complete = JsonSerializer.SerializeToNode(result, json)!.AsObject();
         complete["resultType"] = "complete";
         complete["_meta"] = new JsonObject { [Key + "serverInfo"] = JsonSerializer.SerializeToNode(server, json) };
         if (!cacheable) return complete;
-        complete["ttlMs"] = FreshMilliseconds;
+        complete["ttlMs"] = freshMilliseconds ?? FreshMilliseconds;
         // The answer depends on this computer's installed apps, so it is never shared between users.
         complete["cacheScope"] = "private";
         return complete;

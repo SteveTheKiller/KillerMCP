@@ -50,7 +50,10 @@ try {
   assert.equal(initialized.serverInfo.version, releaseVersion);
   const listed = await request('tools/list');
   assert.ok(listed.tools.some(tool => tool.name === 'killermcp_update_status'));
-  assert.ok(listed.tools.some(tool => tool.name === 'convert_case'));
+  assert.ok(listed.tools.some(tool => tool.name === 'killermcp_load_tools'));
+  await request('tools/call', { name: 'killermcp_load_tools', arguments: { groups: ['conversion'] } });
+  const loaded = await request('tools/list');
+  assert.ok(loaded.tools.some(tool => tool.name === 'convert_case'));
   const converted = await request('tools/call', { name: 'convert_case', arguments: { text: 'Hello World' } });
   assert.equal(JSON.parse(converted.content[0].text).find(item => item.label === 'Paramcase').value, 'hello-world');
   process.stdout.write('Native KillerMCP package passed MCP discovery and tool call.\n');
