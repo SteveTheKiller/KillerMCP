@@ -383,7 +383,8 @@ public static class AgentPaths
             return IsCredentialLocation(plain) || IsCredentialLocation(target)
                 || ProtectedFolders.Any(folder => IsInside(plain, Path.GetFullPath(folder)) || IsInside(target, Path.GetFullPath(folder)));
         }
-        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException) { return true; }
+        // Resolving the real target can fail on a row Windows will not open; that row is dropped, not the whole result.
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException or IOException or UnauthorizedAccessException) { return true; }
     }
 
     public static string? ReadRefusal(string path)

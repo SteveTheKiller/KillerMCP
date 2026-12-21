@@ -10,7 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ### Security
 
-- File reads refuse Antigravity's `mcp_config.json` files, and agent writes refuse `_agents` and `_agent` customization folders.
+- File reads refuse Antigravity's `mcp_config.json` files, desktop profile, session and account files, workspace MCP settings and the recovery copies setup leaves, and agent writes refuse `_agents` and `_agent` customization folders.
 
 ### Changed
 
@@ -19,7 +19,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 ### Added
 
 - `killermcp_run_readonly` and `killermcp_run_tool` run any installed tool by name without loading it, with the same argument, path and approval checks as a direct call.
-- Setup and `killermcp-configure` detect Antigravity and register KillerMCP in `~/.gemini/config/mcp_config.json`, or `~/.gemini/antigravity/mcp_config.json` when only that legacy file is present.
+- Setup and `killermcp-configure` detect Antigravity and register KillerMCP in `~/.gemini/config/mcp_config.json`, or `~/.gemini/antigravity/mcp_config.json` when only that legacy file is present. Uninstall removes KillerMCP from both files.
 
 ## [2.0.0] - 2026-12-19
 

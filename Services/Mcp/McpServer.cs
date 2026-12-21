@@ -230,7 +230,7 @@ internal static class McpServer
             // request must never end the process. Failures go back as JSON-RPC errors on that id.
             try
             {
-                string Instructions() => "Use KillerMCP tools by task. Exact tool names are optional when the request is clear." + session.Instruction(ToolRegistry.Tools) + UpdateChecker.Instruction(BuiltInTools.Status);
+                string Instructions() => "Use KillerMCP tools by task. Exact tool names are optional when the request is clear." + session.Instruction() + UpdateChecker.Instruction(BuiltInTools.Status);
                 object result = method switch
                 {
                     "initialize" when !standalone => new { protocolVersion = ProtocolVersions.Agree(request), capabilities, serverInfo, instructions = Instructions() },

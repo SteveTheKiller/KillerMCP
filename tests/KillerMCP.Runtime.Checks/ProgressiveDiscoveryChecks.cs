@@ -105,6 +105,14 @@ internal static class ProgressiveDiscoveryChecks
 
             var found = await host.RequestAsync("tools/call", new { name = "killermcp_find_tools", arguments = new { query = "subnet" } });
             if (!found.GetRawText().Contains("calculate_ipv4_subnet", StringComparison.Ordinal)) failures.Add("killermcp_find_tools did not find calculate_ipv4_subnet for subnet.");
+            var tabbed = await host.RequestAsync("tools/call", new { name = "killermcp_find_tools", arguments = new { query = "ipv4\tsubnet" } });
+            if (!tabbed.GetRawText().Contains("calculate_ipv4_subnet", StringComparison.Ordinal)) failures.Add("killermcp_find_tools must split on any whitespace.");
+            var blank = await host.RequestAsync("tools/call", new { name = "killermcp_find_tools", arguments = new { query = "   " } });
+            if (!blank.GetProperty("result").TryGetProperty("isError", out var blankError) || !blankError.GetBoolean()) failures.Add("A blank search must be an error result.");
+            var core = await host.RequestAsync("tools/call", new { name = "killermcp_load_tools", arguments = new { tools = new[] { "killermcp_update_status" } } });
+            if (core.GetProperty("result").TryGetProperty("isError", out var coreError) && coreError.GetBoolean()) failures.Add("Loading a core tool must succeed as already listed: " + core.GetRawText());
+            var unloadUnknown = await host.RequestAsync("tools/call", new { name = "killermcp_load_tools", arguments = new { tools = new[] { "no_such_tool" }, unload = true } });
+            if (unloadUnknown.GetProperty("result").TryGetProperty("isError", out var unloadError) && unloadError.GetBoolean()) failures.Add("Unloading a name that is not loaded must be a no-op.");
             var scoped = await host.RequestAsync("tools/call", new { name = "killermcp_find_tools", arguments = new { query = "subnet", group = "photography" } });
             if (scoped.GetRawText().Contains("calculate_ipv4_subnet", StringComparison.Ordinal)) failures.Add("killermcp_find_tools ignored its group.");
 
@@ -131,6 +139,12 @@ internal static class ProgressiveDiscoveryChecks
             foreach (var expected in new[] { "encode_base64", "calculate_depth_of_field", "lookup_windows_error", "killermcp_update_status" })
                 if (!names.Contains(expected, StringComparer.Ordinal)) failures.Add($"{label} list is missing {expected}.");
             if (names.Length != names.Distinct(StringComparer.Ordinal).Count()) failures.Add(label + " list repeats a tool.");
+            // Everything is already listed, so a load changes nothing and never sends the notice this mode does not promise.
+            host.Notify("notifications/initialized", new { });
+            var noop = await host.RequestAsync("tools/call", new { name = "killermcp_load_tools", arguments = new { groups = new[] { "windows", "network", "conversion", "web", "text", "crypto", "development", "photography", "images_and_videos" } } });
+            await host.RequestAsync("ping", new { });
+            if (host.Notifications.Count != 0) failures.Add(label + " must not send list_changed.");
+            if (noop.GetRawText().Contains("warning", StringComparison.Ordinal)) failures.Add(label + " load must not warn about a list it does not change.");
         }
         if (failures.Count > 0) throw new Exception(string.Join(Environment.NewLine, failures));
     }

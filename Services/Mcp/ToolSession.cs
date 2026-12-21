@@ -64,6 +64,8 @@ internal sealed class ToolSession(bool allTools)
     /// <summary>Above this many listed tools some clients slow down or refuse the list, so a load warns.</summary>
     public const int ActiveToolWarning = 90;
 
+    private static readonly JsonElement EmptyArguments = JsonDocument.Parse("{}").RootElement.Clone();
+
     private static readonly HashSet<string> DiscoveryNames = new(DiscoveryDefinitions.Select(NameOf), StringComparer.Ordinal);
     private static readonly Dictionary<string, JsonElement> DiscoverySchemas = DiscoveryDefinitions.ToDictionary(
         NameOf, tool => JsonSerializer.SerializeToElement(tool.GetType().GetProperty("inputSchema")!.GetValue(tool)), StringComparer.Ordinal);
@@ -87,7 +89,7 @@ internal sealed class ToolSession(bool allTools)
         if (!catalog.Any(tool => NameOf(tool) == name)) return $"Unknown tool: {name}. killermcp_find_tools shows what is installed.";
         if (runner == "killermcp_run_readonly" && !ToolSafety.IsReadOnly(name))
             return $"{name} can change files, settings or apps, so killermcp_run_readonly will not run it. Use killermcp_run_tool, which asks the client for approval as a destructive tool.";
-        var inner = arguments.TryGetProperty("arguments", out var given) ? given : JsonDocument.Parse("{}").RootElement;
+        var inner = arguments.TryGetProperty("arguments", out var given) ? given : EmptyArguments;
         call = JsonSerializer.SerializeToElement(new { name, arguments = inner });
         return null;
     }
@@ -154,7 +156,8 @@ internal sealed class ToolSession(bool allTools)
 
     private static object FindTools(JsonElement arguments, object[] catalog, Dictionary<string, List<string>> members)
     {
-        var words = arguments.GetProperty("query").GetString()!.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var words = arguments.GetProperty("query").GetString()!.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0) return Error("Give at least one word to search for.");
         var group = arguments.TryGetProperty("group", out var given) ? given.GetString() : null;
         var limit = arguments.TryGetProperty("limit", out var max) ? max.GetInt32() : 15;
         if (group is not null && !members.ContainsKey(group)) return Error($"Unknown group: {group}. killermcp_list_groups lists the groups on this computer.");
@@ -186,12 +189,17 @@ internal sealed class ToolSession(bool allTools)
         var replace = arguments.TryGetProperty("replace", out var r) && r.GetBoolean();
         var unload = arguments.TryGetProperty("unload", out var u) && u.GetBoolean();
         if (groups.Length == 0 && tools.Length == 0 && !replace) return Error("Name at least one group or tool to load.");
+        // In all-tools mode everything is listed already, so nothing changes and no notice is owed.
+        if (AllTools) return new { note = "Every tool is already listed in this session." };
+        // Core tools are always listed, so naming one is not an error and changes nothing.
+        tools = [.. tools.Where(tool => !ToolGroups.IsCore(tool) && !IsDiscoveryTool(tool))];
         var known = members.Values.SelectMany(list => list).ToHashSet(StringComparer.Ordinal);
         var unknownGroups = groups.Where(group => !members.ContainsKey(group)).ToArray();
-        var unknownTools = tools.Where(tool => !known.Contains(tool)).ToArray();
+        // Taking off something that is not there is already done.
+        var unknownTools = unload ? [] : tools.Where(tool => !known.Contains(tool)).ToArray();
         if (unknownGroups.Length > 0 || unknownTools.Length > 0)
             return Error("Not installed on this computer: " + string.Join(", ", unknownGroups.Concat(unknownTools)) + ". killermcp_list_groups and killermcp_find_tools show what is.");
-        var named = groups.SelectMany(group => members[group]).Concat(tools).ToHashSet(StringComparer.Ordinal);
+        var named = groups.SelectMany(group => members[group]).Concat(tools.Where(known.Contains)).ToHashSet(StringComparer.Ordinal);
         lock (gate)
         {
             var before = loaded.ToHashSet(StringComparer.Ordinal);
@@ -210,9 +218,10 @@ internal sealed class ToolSession(bool allTools)
     }
 
     /// <summary>What the initialize instructions add, so an agent knows how to reach tools that are not listed yet.</summary>
-    public string Instruction(object[] catalog) => AllTools ? "" :
-        " Only the discovery tools are listed at first. Groups here: " + string.Join(", ", ToolGroups.Definitions.Select(group => group.Id).Where(Members(catalog).ContainsKey))
-        + ". Use killermcp_find_tools or killermcp_list_groups to look, killermcp_load_tools to list a group, or killermcp_run_readonly and killermcp_run_tool to run any tool by name.";
+    // Installed apps can still be loading when a client initializes, so only the fixed categories are named here.
+    public string Instruction() => AllTools ? "" :
+        " Only the discovery tools are listed at first. Groups: windows, network, conversion, web, text, crypto, development, photography, images_and_videos, one per installed Killer app, and workflows; killermcp_list_groups shows which are on this computer."
+        + " Use killermcp_find_tools or killermcp_list_groups to look, killermcp_load_tools to list a group, or killermcp_run_readonly and killermcp_run_tool to run any tool by name.";
 
     private int ListedCountLocked() => DiscoveryDefinitions.Length + 1 + loaded.Count;
 
