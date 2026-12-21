@@ -338,7 +338,7 @@ public static class AgentPaths
     /// these are dropped as well, so a content search cannot quote them.</summary>
     public static bool IsCredentialLocation(string path)
     {
-        var full = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar);
+        var full = Plain(path).TrimEnd(Path.DirectorySeparatorChar);
         var name = Path.GetFileName(full);
         if (name.Equals(".env", StringComparison.OrdinalIgnoreCase)
             || name.StartsWith(".env.", StringComparison.OrdinalIgnoreCase) && !(name.EndsWith(".example", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".sample", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".template", StringComparison.OrdinalIgnoreCase)))
@@ -362,11 +362,27 @@ public static class AgentPaths
         return CredentialFolders().Any(folder => IsInside(full, folder));
     }
 
+    // The full path without the \\?\ or \\?\UNC\ prefix, which names the same file but defeats prefix comparisons.
+    private static string Plain(string path)
+    {
+        var full = Path.GetFullPath(path);
+        if (!OperatingSystem.IsWindows()) return full;
+        if (full.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase)) return @"\\" + full[8..];
+        return full.StartsWith(@"\\?\", StringComparison.Ordinal) || full.StartsWith(@"\\.\", StringComparison.Ordinal) && full.Length > 6 && full[5] == ':' ? full[4..] : full;
+    }
+
     /// <summary>True for a path no result may name: a credential store, or the KillerMCP or KillerBench settings.
     /// A path that cannot be read as one counts as protected.</summary>
     internal static bool IsProtectedLocation(string path)
     {
-        try { return IsCredentialLocation(path) || ProtectedFolders.Any(folder => IsInside(Path.GetFullPath(path), Path.GetFullPath(folder))); }
+        try
+        {
+            // A row can name a link, junction or short name that leads into a store, so its real target is checked too.
+            var plain = Plain(path);
+            var target = Resolve(plain);
+            return IsCredentialLocation(plain) || IsCredentialLocation(target)
+                || ProtectedFolders.Any(folder => IsInside(plain, Path.GetFullPath(folder)) || IsInside(target, Path.GetFullPath(folder)));
+        }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException) { return true; }
     }
 

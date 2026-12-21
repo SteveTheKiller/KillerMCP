@@ -72,6 +72,31 @@ internal static class ProtectedReadReviewChecks
             if (method.Invoke(null, new object[] { path }) is not null) throw new Exception("Ordinary read refused as a credential: " + path);
         if (!AgentPaths.IsCredentialLocation(Path.Combine(home, ".ssh", "known_hosts")) || AgentPaths.IsCredentialLocation(Path.Combine(home, "Documents", "x.txt")))
             throw new Exception("Search result filter does not match the credential list.");
+        // The same store spelled with the extended-length prefix is still the same store.
+        if (OperatingSystem.IsWindows())
+            foreach (var spelled in new[] { @"\\?\" + Path.Combine(home, ".ssh", "known_hosts"), @"\\?\" + Path.Combine(roaming, "Claude", "x.json") })
+                if (!AgentPaths.IsCredentialLocation(spelled)) throw new Exception("Search result filter missed an extended-length path: " + spelled);
+        // A junction that leads into a store names the store, so a listing row for it is dropped.
+        if (OperatingSystem.IsWindows() && Directory.Exists(Path.Combine(roaming, "Claude")))
+        {
+            var scratch = Path.Combine(Path.GetTempPath(), "killermcp-junction-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(scratch);
+            var link = Path.Combine(scratch, "innocent");
+            try
+            {
+                var mklink = new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe")) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
+                foreach (var argument in new[] { "/c", "mklink", "/J", link, Path.Combine(roaming, "Claude") }) mklink.ArgumentList.Add(argument);
+                using (var process = System.Diagnostics.Process.Start(mklink)!) process.WaitForExit();
+                if (!Directory.Exists(link)) throw new Exception("The junction fixture was not created.");
+                var check = typeof(AgentPaths).GetMethod("IsProtectedLocation", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!;
+                if (!(bool)check.Invoke(null, [link])!) throw new Exception("Listing filter missed a junction into a credential store: " + link);
+            }
+            finally
+            {
+                if (Directory.Exists(link)) Directory.Delete(link);
+                Directory.Delete(scratch, true);
+            }
+        }
         // A folder walk that would pass through a credential store is refused at its root, so listings such as
         // KillerBench's large files and duplicates never name or hash what is inside one.
         foreach (var root in new[] { roaming, Path.Combine(roaming, "Microsoft"), Path.Combine(home, ".config"),
