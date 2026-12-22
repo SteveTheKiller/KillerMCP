@@ -16,6 +16,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 ### Fixed
 
 - A blank client settings variable no longer puts client settings in the current folder.
+- KillerBench's evidence, knowledge, review and catalog tools no longer make some model services refuse the request.
+- Setup reads a client's settings again when the client creates or deletes them at the same moment.
+- Linux: KillerMCP starts and connects clients when two environment variables differ only in case, such as `http_proxy` and `HTTP_PROXY`.
+- Linux: client settings follow `HOME` and `XDG_CONFIG_HOME`, and new settings folders are private to your account.
 
 ### Changed
 

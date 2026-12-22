@@ -149,18 +149,14 @@ public static partial class KillerBenchAdapter
                     var variants = group.Select(ReadFieldSchema).DistinctBy(fieldSchema => fieldSchema.ToJsonString()).ToArray();
                     fields[group.Key] = variants.Length == 1 ? variants[0] : new JsonObject { ["anyOf"] = new JsonArray(variants.Cast<JsonNode?>().ToArray()) };
                 }
+                // Some model services refuse a schema with alternatives at its top level, so the description says which
+                // fields go with which operation, and ReadOnly checks them.
                 var schema = Schema(fields, "operation");
-                var alternatives = new JsonArray();
-                foreach (var operation in available)
-                {
-                    var properties = new JsonObject { ["operation"] = Enum(operation.Name) };
-                    foreach (var field in operation.Fields) properties[field.Name] = ReadFieldSchema(field);
-                    alternatives.Add(Schema(properties, ["operation", .. operation.Fields.Where(field => !field.Optional).Select(field => field.Name)]));
-                }
-                schema["oneOf"] = alternatives;
+                var takes = string.Join("; ", available.Select(operation => operation.Name + "(" +
+                    string.Join(", ", operation.Fields.Select(field => field.Name + (field.Optional ? "?" : ""))) + ")"));
                 var captured = domain;
                 yield return Tool("killerbench_" + domain,
-                    "Read-only KillerBench " + domain + ". Only operation-specific fields are accepted. No repair, export or activation. Historical records do not establish current health. Evidence may contain private paths, identities or raw contents; share only as intended. Long reads return a jobId for killerbench_job.",
+                    "Read-only KillerBench " + domain + ". Each operation accepts only its own fields, and ? marks an optional one: " + takes + ". No repair, export or activation. Historical records do not establish current health. Evidence may contain private paths, identities or raw contents; share only as intended. Long reads return a jobId for killerbench_job.",
                     schema, (input, token) => ReadOnly(captured, input, token));
             }
         }

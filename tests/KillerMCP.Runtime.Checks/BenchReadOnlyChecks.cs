@@ -62,17 +62,23 @@ internal static class BenchReadOnlyChecks
             var result = await Call(tool, input);
             Require(result.GetProperty("data").GetProperty("forwarded").EnumerateArray().Select(value => value.GetString()).SequenceEqual(expected));
         }
-        void SchemaRefuses(string tool, object input)
+        // Some model services refuse every tool in a request when one schema has oneOf, anyOf or allOf at its top level.
+        foreach (var (name, tool) in tools)
+            foreach (var keyword in new[] { "oneOf", "anyOf", "allOf" })
+                if (tool.Tool.InputSchema.ContainsKey(keyword)) throw new InvalidOperationException($"{name} has {keyword} at the top level of its schema.");
+        // So the description says which fields each operation takes, with a question mark on the optional ones.
+        foreach (var (name, fields) in new[]
         {
-            using var arguments = JsonDocument.Parse(JsonSerializer.Serialize(input));
-            using var schema = JsonDocument.Parse(tools[tool].Tool.InputSchema.ToJsonString());
-            Require(KillerMCP.Services.Mcp.ToolSchema.Validate(arguments.RootElement, schema.RootElement) is not null);
-        }
-        SchemaRefuses("killerbench_knowledge", new { operation = "bluetooth", pack = file, identity = "76" });
-        SchemaRefuses("killerbench_knowledge", new { operation = "bluetooth", pack = file, identity = 65536 });
-        SchemaRefuses("killerbench_knowledge", new { operation = "driver", pack = file, identity = 76, architecture = "x64", platform = "client", build = 26100 });
-        SchemaRefuses("killerbench_knowledge", new { operation = "uefi", pack = file, registry = "PNP", identity = new string('A', 17) });
-        SchemaRefuses("killerbench_knowledge", new { operation = "mac", pack = file, identity = "AA:BB:CC:00:11:22", build = 26100 });
+            ("killerbench_knowledge", "bluetooth(pack, identity)"), ("killerbench_evidence", "task_journal(path, completion?)"),
+            ("killerbench_review", "large_files(root, minBytes?, maxFiles?, limit?)"), ("killerbench_catalog", "workflows()"),
+        })
+            if (!tools[name].Tool.Description.Contains(fields, StringComparison.Ordinal)) throw new InvalidOperationException($"{name} does not describe {fields}.");
+        await Call("killerbench_knowledge", new { operation = "bluetooth", pack = file, identity = "76" }, true);
+        await Call("killerbench_knowledge", new { operation = "bluetooth", pack = file, identity = 65536 }, true);
+        await Call("killerbench_knowledge", new { operation = "driver", pack = file, identity = 76, architecture = "x64", platform = "client", build = 26100 }, true);
+        await Call("killerbench_knowledge", new { operation = "uefi", pack = file, registry = "PNP", identity = new string('A', 17) }, true);
+        await Call("killerbench_knowledge", new { operation = "mac", pack = file, identity = "AA:BB:CC:00:11:22", build = 26100 }, true);
+        await Call("killerbench_knowledge", new { operation = "mac", pack = file }, true);
         await Forward("killerbench_catalog", new { operation = "workflows" }, "workflows");
         await Forward("killerbench_catalog", new { operation = "workflow_options", workflow = "storage" }, "workflow-options", "storage");
         await Forward("killerbench_catalog", new { operation = "packs" }, "pack", "list");
