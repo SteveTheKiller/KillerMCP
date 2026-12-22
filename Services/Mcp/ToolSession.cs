@@ -156,8 +156,8 @@ internal sealed class ToolSession(bool allTools)
 
     private static object FindTools(JsonElement arguments, object[] catalog, Dictionary<string, List<string>> members)
     {
-        var words = arguments.GetProperty("query").GetString()!.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length == 0) return Error("Give at least one word to search for.");
+        var query = arguments.GetProperty("query").GetString()!;
+        if (string.IsNullOrWhiteSpace(query)) return Error("Give at least one word to search for.");
         var group = arguments.TryGetProperty("group", out var given) ? given.GetString() : null;
         var limit = arguments.TryGetProperty("limit", out var max) ? max.GetInt32() : 15;
         if (group is not null && !members.ContainsKey(group)) return Error($"Unknown group: {group}. killermcp_list_groups lists the groups on this computer.");
@@ -168,15 +168,11 @@ internal sealed class ToolSession(bool allTools)
                 if (!groupsOf.TryGetValue(name, out var list)) groupsOf[name] = list = [];
                 list.Add(id);
             }
-        var matches = catalog
-            .Select(tool => (name: NameOf(tool), description: (string?)tool.GetType().GetProperty("description")?.GetValue(tool) ?? ""))
-            .Where(tool => groupsOf.ContainsKey(tool.name) && (group is null || groupsOf[tool.name].Contains(group)))
-            .Select(tool => (tool.name, tool.description, score: words.Sum(word =>
-                (tool.name.Contains(word, StringComparison.OrdinalIgnoreCase) ? 2 : 0) + (tool.description.Contains(word, StringComparison.OrdinalIgnoreCase) ? 1 : 0))))
-            .Where(tool => tool.score > 0)
-            .OrderByDescending(tool => tool.score).ThenBy(tool => tool.name, StringComparer.Ordinal)
+        var descriptions = catalog.ToDictionary(NameOf, tool => (string?)tool.GetType().GetProperty("description")?.GetValue(tool) ?? "", StringComparer.Ordinal);
+        var matches = ToolSearch.Rank(query, [.. descriptions.Select(tool => (tool.Key, tool.Value))])
+            .Where(name => groupsOf.TryGetValue(name, out var ids) && (group is null || ids.Contains(group)))
             .Take(limit)
-            .Select(tool => new { tool.name, groups = groupsOf[tool.name], tool.description })
+            .Select(name => new { name, groups = groupsOf[name], description = descriptions[name] })
             .ToArray();
         return new { tools = matches, note = "Call any of these directly, or load them with killermcp_load_tools to list them." };
     }

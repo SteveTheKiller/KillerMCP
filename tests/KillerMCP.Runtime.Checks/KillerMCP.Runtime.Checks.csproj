@@ -8,6 +8,7 @@
     <!-- The approval window's translation, checked against the records the host really sends it. -->
     <Compile Include="../../Shell/Loc.cs" Link="Loc.cs" />
     <Compile Include="../../Shell/ApprovalTranslation.cs" Link="ApprovalTranslation.cs" />
+    <None Include="Fixtures/app-tools.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <Import Project="../../Strings/Strings.props" />
 </Project>

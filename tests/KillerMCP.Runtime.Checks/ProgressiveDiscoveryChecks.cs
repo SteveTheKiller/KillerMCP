@@ -11,6 +11,7 @@ internal static class ProgressiveDiscoveryChecks
     public static async Task RunAsync()
     {
         CatalogAndGroupingChecks();
+        SearchRankingChecks();
         await DynamicDiscoveryChecksAsync();
         await RunnerChecksAsync();
         Console.WriteLine("PASS: progressive tool discovery checks.");
@@ -269,6 +270,38 @@ internal static class ProgressiveDiscoveryChecks
             process.Dispose();
             try { Directory.Delete(root, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
+    }
+
+    // Requests worded the way people word them must put the right tool in the first three results.
+    // The app tools are a snapshot of what the installed apps list; the built-in tools are the live ones.
+    private static void SearchRankingChecks()
+    {
+        var failures = new List<string>();
+        var apps = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "app-tools.json"))).RootElement.EnumerateArray()
+            .Select(tool => (object)new { name = tool.GetProperty("name").GetString()!, description = tool.GetProperty("description").GetString()! });
+        object[] catalog = [.. BuiltInTools.Definitions, .. apps];
+        foreach (var (query, right) in new (string, string[])[]
+        {
+            ("merge these PDFs", ["killerpdf_merge"]),
+            ("what's on my LAN", ["killerscan_scan_network"]),
+            ("take a screenshot of my second monitor", ["killershot_capture_monitor"]),
+            ("make this PDF smaller", ["killerpdf_optimize"]),
+            ("what is using up my disk space", ["killershell_storage_report"]),
+            ("what meetings do I have tomorrow", ["killendar_agenda"]),
+            ("password protect a PDF", ["killerpdf_protect"]),
+            ("find my note about the router", ["killernotes_search"]),
+            ("what does error 0x80070005 mean", ["lookup_windows_error"]),
+            ("is my internet slow", ["killerscan_speed_test"]),
+            ("turn a Word document into a PDF", ["killerpdf_convert_office"]),
+            ("who makes the device with this MAC address", ["lookup_mac_vendor", "killerscan_mac_vendor"]),
+        })
+        {
+            var reply = new ToolSession(false).Call("killermcp_find_tools", JsonSerializer.SerializeToElement(new { query, limit = 3 }), catalog, out _);
+            var found = JsonSerializer.SerializeToElement(reply).GetProperty("tools").EnumerateArray().Select(tool => tool.GetProperty("name").GetString()!).ToArray();
+            if (!found.Any(name => right.Contains(name, StringComparer.Ordinal)))
+                failures.Add($"\"{query}\" must find {string.Join(" or ", right)} in the first three, got: {string.Join(", ", found)}");
+        }
+        if (failures.Count > 0) throw new Exception(string.Join(Environment.NewLine, failures));
     }
 
     private static void CatalogAndGroupingChecks()
