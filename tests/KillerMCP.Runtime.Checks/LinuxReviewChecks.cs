@@ -313,6 +313,11 @@ internal static class LinuxReviewChecks
         Environment.SetEnvironmentVariable("TMPDIR", "/tmp");
         try
         {
+            Environment.SetEnvironmentVariable("KILLENDAR_PROFILE_ROOT", "/killendar-closed-" + Guid.NewGuid().ToString("N"));
+            var closed = KillendarAdapter.CreateAppointmentAsync(app).GetAwaiter().GetResult() ?? throw new Exception("Creating appointments was not offered.");
+            var refusal = closed.CallAsync(JsonSerializer.SerializeToElement(new { requestId = Guid.NewGuid(), title = "Site visit", start = "2026-10-01T09:00", end = "2026-10-01T10:00" }), CancellationToken.None).GetAwaiter().GetResult();
+            if (!refusal.IsError || refusal.Text != "Open and unlock Killendar before using calendar commands") failures.Add("A closed Killendar did not ask to be opened: " + refusal.Text);
+
             foreach (var (profile, name) in new (string?, string)[]
             {
                 ("/killendar-check", "Killendar-7E20FB7A775E64EF-CalendarCommands"),

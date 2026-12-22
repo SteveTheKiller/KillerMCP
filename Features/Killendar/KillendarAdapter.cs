@@ -117,6 +117,11 @@ public static class KillendarAdapter
             }
             return new AppCallResult(uncertain, true);
         }
+        // Only Windows can tell a closed Killendar from a busy one before connecting.
+        catch (TimeoutException) when (!dispatched && !OperatingSystem.IsWindows())
+        {
+            return new AppCallResult("Open and unlock Killendar before using calendar commands", true);
+        }
         catch (Exception exception) when (exception is IOException or JsonException or TimeoutException or InvalidOperationException or UnauthorizedAccessException or OperationCanceledException)
         {
             return new AppCallResult(dispatched ? uncertain : Truncate(exception.Message), true);
