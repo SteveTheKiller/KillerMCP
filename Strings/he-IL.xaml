@@ -73,6 +73,7 @@
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP לא הצליח לאמת את רשומת ההסרה המעודכנת שלו.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">קובץ ההתקנה המותקן של KillerMCP חסר, ורשומת ההסרה שלו מצביעה על תיקייה אחרת. הסירו את הרשומה תחת HKCU\{0} והפעילו שוב את ההתקנה.</sys:String>
     <sys:String x:Key="Str_Error_SetupInUse">KillerMCP לא הצליח להסיר את קובץ ההתקנה שלו. סגרו חלונות אחרים של KillerMCP ונסו שוב.</sys:String>
+    <sys:String x:Key="Str_Error_OldSetupOpen">חלון התקנה של גרסה ישנה יותר של KillerMCP עדיין פתוח. סגרו את החלון הזה ונסו שוב.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">כבר קיים קובץ התקנה לא רשום של KillerMCP.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">קובץ ההתקנה המותקן של KillerMCP או רשומת ההסרה שלו השתנו.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">לא ניתן היה לרשום את בדיקת העדכונים של KillerMCP.</sys:String>

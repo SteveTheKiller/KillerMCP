@@ -73,6 +73,7 @@
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">A KillerMCP nem tudta ellenőrizni a frissített eltávolítási bejegyzését.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">A telepített KillerMCP telepítőfájl hiányzik, és az eltávolítási bejegyzése másik mappára mutat. Törölje a bejegyzést a HKCU\{0} alatt, és futtassa újra a telepítőt.</sys:String>
     <sys:String x:Key="Str_Error_SetupInUse">A KillerMCP nem tudta eltávolítani a telepítőfájlját. Zárja be a többi KillerMCP-ablakot, és próbálja újra.</sys:String>
+    <sys:String x:Key="Str_Error_OldSetupOpen">A KillerMCP egy régebbi verziójának telepítőablaka még nyitva van. Zárja be azt az ablakot, és próbálja újra.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">Már létezik egy nem regisztrált KillerMCP telepítőfájl.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">A telepített KillerMCP telepítőfájl vagy annak eltávolítási bejegyzése megváltozott.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">Nem sikerült regisztrálni a KillerMCP frissítésellenőrzését.</sys:String>

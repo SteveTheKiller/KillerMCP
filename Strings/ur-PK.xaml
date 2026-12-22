@@ -73,6 +73,7 @@
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP اپنے اپ ڈیٹ شدہ ان انسٹال اندراج کی تصدیق نہیں کر سکا۔</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">انسٹال شدہ KillerMCP سیٹ اپ فائل موجود نہیں، اور اس کا ان انسٹال اندراج کسی دوسرے فولڈر کی طرف اشارہ کرتا ہے۔ HKCU\{0} کے تحت اندراج ہٹائیں اور سیٹ اپ دوبارہ چلائیں۔</sys:String>
     <sys:String x:Key="Str_Error_SetupInUse">KillerMCP اپنی سیٹ اپ فائل نہیں ہٹا سکا۔ KillerMCP کی دوسری ونڈوز بند کریں اور دوبارہ کوشش کریں۔</sys:String>
+    <sys:String x:Key="Str_Error_OldSetupOpen">KillerMCP کے پرانے ورژن کی ایک سیٹ اپ ونڈو ابھی تک کھلی ہے۔ وہ ونڈو بند کریں اور دوبارہ کوشش کریں۔</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">KillerMCP کی ایک غیر رجسٹرڈ سیٹ اپ فائل پہلے سے موجود ہے۔</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">انسٹال شدہ KillerMCP سیٹ اپ فائل یا ان انسٹال اندراج بدل گیا ہے۔</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">KillerMCP کی اپ ڈیٹ جانچ رجسٹر نہیں ہو سکی۔</sys:String>

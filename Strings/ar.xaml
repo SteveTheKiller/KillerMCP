@@ -73,6 +73,7 @@
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">تعذّر على KillerMCP التحقق من إدخال إلغاء التثبيت المحدَّث الخاص به.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">ملف إعداد KillerMCP المثبّت مفقود، ويشير إدخال إلغاء التثبيت إلى مجلد مختلف. احذف الإدخال الموجود تحت HKCU\{0} ثم شغّل الإعداد مرة أخرى.</sys:String>
     <sys:String x:Key="Str_Error_SetupInUse">تعذّر على KillerMCP إزالة ملف الإعداد الخاص به. أغلق نوافذ KillerMCP الأخرى وحاول مرة أخرى.</sys:String>
+    <sys:String x:Key="Str_Error_OldSetupOpen">لا تزال نافذة إعداد KillerMCP من إصدار أقدم مفتوحة. أغلق تلك النافذة وحاول مرة أخرى.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">يوجد بالفعل ملف إعداد KillerMCP غير مسجّل.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">تغيّر ملف إعداد KillerMCP المثبّت أو إدخال إلغاء التثبيت.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">تعذّر تسجيل التحقق من تحديثات KillerMCP.</sys:String>

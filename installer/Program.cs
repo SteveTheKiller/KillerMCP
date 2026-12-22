@@ -75,7 +75,7 @@ namespace KillerMCP.Setup
                     if (!silent && !SetupDialog.ConfirmUninstall()) return 0;
                     IReadOnlyList<string> warnings = UninstallRegistered(destination);
                     foreach (string warning in warnings) Console.Error.WriteLine(warning);
-                    if (!silent && warnings.Count > 0) SetupDialog.ShowFailure(ClientWarnings.Text(warnings));
+                    if (!silent && warnings.Count > 0) SetupDialog.ShowUninstalled(ClientWarnings.Text(warnings));
                     return 0;
                 }
                 if (silent)
@@ -87,6 +87,9 @@ namespace KillerMCP.Setup
                         return KillerFamily.Deployment.InstallerExitCodes.SecurityRejected;
                     }
                     if (!RuntimeReady(isolated)) return MissingRuntimeExitCode;
+                    // Install checks this again. A setup that has to leave a client's job loses its error output,
+                    // so the reason is given here, where the caller still reads it.
+                    OldSetupWindow.Refuse();
                     int? detached = ClientJobEscape.RunOutsideClientJob(args);
                     if (detached.HasValue) return detached.Value;
                     Install(destination, args.Any(value => value.Equals("/allow-downgrade", StringComparison.OrdinalIgnoreCase)), enforceVersion: true);
@@ -161,6 +164,7 @@ namespace KillerMCP.Setup
         {
             ManifestPaths.EnsureSafeRoot(destination);
             using var installLease = AcquireInstallLease();
+            OldSetupWindow.Refuse();
             if (enforceVersion) EnsureVersionAllowed(InstalledVersion(destination), CurrentVersion, allowDowngrade);
             using var repairLease = AcquireRepairLease();
             SetupCopy.RemoveLeftovers(SetupAside(destination));

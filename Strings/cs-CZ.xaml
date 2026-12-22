@@ -73,6 +73,7 @@
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP nemohl ověřit svou aktualizovanou položku odinstalace.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">Nainstalovaný instalační soubor KillerMCP chybí a jeho položka odinstalace uvádí jinou složku. Odeberte položku v HKCU\{0} a spusťte instalaci znovu.</sys:String>
     <sys:String x:Key="Str_Error_SetupInUse">KillerMCP nemohl odebrat svůj instalační soubor. Zavřete ostatní okna KillerMCP a zkuste to znovu.</sys:String>
+    <sys:String x:Key="Str_Error_OldSetupOpen">Je stále otevřené okno instalace starší verze KillerMCP. Zavřete toto okno a zkuste to znovu.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">Již existuje neregistrovaný instalační soubor KillerMCP.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">Nainstalovaný instalační soubor KillerMCP nebo jeho položka odinstalace se změnily.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">Nelze zaregistrovat kontrolu aktualizací KillerMCP.</sys:String>

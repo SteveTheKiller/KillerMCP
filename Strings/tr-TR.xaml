@@ -73,6 +73,7 @@
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP güncellenmiş kaldırma girdisini doğrulayamadı.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">Yüklü KillerMCP kurulum dosyası eksik ve kaldırma girdisi farklı bir klasörü gösteriyor. HKCU\{0} altındaki girdiyi kaldırın ve kurulumu yeniden çalıştırın.</sys:String>
     <sys:String x:Key="Str_Error_SetupInUse">KillerMCP kurulum dosyasını kaldıramadı. Diğer KillerMCP pencerelerini kapatın ve yeniden deneyin.</sys:String>
+    <sys:String x:Key="Str_Error_OldSetupOpen">Daha eski bir KillerMCP sürümünün kurulum penceresi hâlâ açık. O pencereyi kapatın ve yeniden deneyin.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">Kayıtlı olmayan bir KillerMCP kurulum dosyası zaten var.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">Yüklü KillerMCP kurulum dosyası veya kaldırma girdisi değişmiş.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">KillerMCP güncelleme denetimi kaydedilemedi.</sys:String>

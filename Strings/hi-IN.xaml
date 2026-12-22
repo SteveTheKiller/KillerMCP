@@ -73,6 +73,7 @@
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP अपनी अपडेट की गई अनइंस्टॉल प्रविष्टि को सत्यापित नहीं कर सका।</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">इंस्टॉल की गई KillerMCP सेटअप फ़ाइल नहीं मिली, और उसकी अनइंस्टॉल प्रविष्टि किसी दूसरे फ़ोल्डर का नाम बताती है। HKCU\{0} के अंतर्गत वह प्रविष्टि हटाएँ और सेटअप फिर से चलाएँ।</sys:String>
     <sys:String x:Key="Str_Error_SetupInUse">KillerMCP अपनी सेटअप फ़ाइल नहीं हटा सका। KillerMCP की अन्य विंडो बंद करें और फिर कोशिश करें।</sys:String>
+    <sys:String x:Key="Str_Error_OldSetupOpen">KillerMCP के पुराने संस्करण की एक सेटअप विंडो अभी भी खुली है। वह विंडो बंद करें और फिर कोशिश करें।</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">एक अपंजीकृत KillerMCP सेटअप फ़ाइल पहले से मौजूद है।</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">इंस्टॉल की गई KillerMCP सेटअप फ़ाइल या अनइंस्टॉल प्रविष्टि बदल गई है।</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">KillerMCP की अपडेट जाँच पंजीकृत नहीं की जा सकी।</sys:String>

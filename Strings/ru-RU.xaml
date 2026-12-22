@@ -73,6 +73,7 @@
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP не удалось проверить свою обновлённую запись для удаления.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">Установленный файл программы установки KillerMCP отсутствует, а его запись для удаления указывает на другую папку. Удалите запись в HKCU\{0} и снова запустите установку.</sys:String>
     <sys:String x:Key="Str_Error_SetupInUse">KillerMCP не удалось удалить свой файл программы установки. Закройте другие окна KillerMCP и повторите попытку.</sys:String>
+    <sys:String x:Key="Str_Error_OldSetupOpen">Окно программы установки более старой версии KillerMCP всё ещё открыто. Закройте это окно и повторите попытку.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">Незарегистрированный файл программы установки KillerMCP уже существует.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">Установленный файл программы установки KillerMCP или запись для удаления изменились.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">Не удалось зарегистрировать проверку обновлений KillerMCP.</sys:String>

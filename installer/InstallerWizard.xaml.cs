@@ -105,6 +105,7 @@ namespace KillerMCP.Setup
             catch (Exception exception)
             {
                 UpdateBehaviorBox.IsEnabled = true;
+                Heading.Text = Loc.Get("Str_Dialog_FailureHeading");
                 Status.Text = Loc.Translate(exception.Message);
                 Status.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(227, 93, 106));
                 InstallButton.IsEnabled = true;
@@ -132,6 +133,7 @@ namespace KillerMCP.Setup
             }
             catch (Exception exception)
             {
+                Heading.Text = Loc.Get("Str_Dialog_FailureHeading");
                 Status.Text = Loc.Translate(exception.Message);
                 Status.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(227, 93, 106));
                 InstallButton.IsEnabled = true;

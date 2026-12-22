@@ -73,6 +73,7 @@
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">O KillerMCP não conseguiu verificar a entrada de desinstalação atualizada.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">O arquivo de instalação do KillerMCP não foi encontrado e a entrada de desinstalação aponta para outra pasta. Remova a entrada em HKCU\{0} e execute a instalação novamente.</sys:String>
     <sys:String x:Key="Str_Error_SetupInUse">O KillerMCP não conseguiu remover seu arquivo de instalação. Feche as outras janelas do KillerMCP e tente novamente.</sys:String>
+    <sys:String x:Key="Str_Error_OldSetupOpen">Uma janela de instalação de uma versão anterior do KillerMCP ainda está aberta. Feche essa janela e tente novamente.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">Já existe um arquivo de instalação do KillerMCP não registrado.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">O arquivo de instalação do KillerMCP ou a entrada de desinstalação foi alterado.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">Não foi possível registrar a verificação de atualizações do KillerMCP.</sys:String>

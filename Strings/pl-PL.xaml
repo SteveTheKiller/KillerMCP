@@ -73,6 +73,7 @@
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP nie mógł zweryfikować zaktualizowanego wpisu odinstalowania.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">Brakuje zainstalowanego pliku instalatora KillerMCP, a jego wpis odinstalowania wskazuje inny folder. Usuń wpis w HKCU\{0} i uruchom instalator ponownie.</sys:String>
     <sys:String x:Key="Str_Error_SetupInUse">KillerMCP nie mógł usunąć swojego pliku instalatora. Zamknij inne okna KillerMCP i spróbuj ponownie.</sys:String>
+    <sys:String x:Key="Str_Error_OldSetupOpen">Okno instalatora starszej wersji KillerMCP jest nadal otwarte. Zamknij to okno i spróbuj ponownie.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">Istnieje już niezarejestrowany plik instalatora KillerMCP.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">Zainstalowany plik instalatora KillerMCP lub jego wpis odinstalowania uległ zmianie.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">Nie można zarejestrować sprawdzania aktualizacji KillerMCP.</sys:String>

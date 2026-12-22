@@ -73,6 +73,7 @@
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP가 업데이트된 제거 항목을 확인할 수 없습니다.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">설치된 KillerMCP 설치 파일이 없고, 제거 항목이 다른 폴더를 가리킵니다. HKCU\{0} 아래의 항목을 제거한 다음 설치를 다시 실행하세요.</sys:String>
     <sys:String x:Key="Str_Error_SetupInUse">KillerMCP가 설치 파일을 제거할 수 없습니다. 다른 KillerMCP 창을 닫고 다시 시도하세요.</sys:String>
+    <sys:String x:Key="Str_Error_OldSetupOpen">이전 버전의 KillerMCP 설치 창이 아직 열려 있습니다. 해당 창을 닫고 다시 시도하세요.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">등록되지 않은 KillerMCP 설치 파일이 이미 있습니다.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">설치된 KillerMCP 설치 파일 또는 제거 항목이 변경되었습니다.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">KillerMCP 업데이트 확인을 등록할 수 없습니다.</sys:String>

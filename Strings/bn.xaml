@@ -73,6 +73,7 @@
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP তার আপডেট করা আনইনস্টল এন্ট্রি যাচাই করতে পারেনি।</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">ইনস্টল করা KillerMCP সেটআপ ফাইলটি পাওয়া যাচ্ছে না, এবং তার আনইনস্টল এন্ট্রি অন্য একটি ফোল্ডারের নাম দেখাচ্ছে। HKCU\{0}-এর অধীনের এন্ট্রিটি সরিয়ে আবার সেটআপ চালান।</sys:String>
     <sys:String x:Key="Str_Error_SetupInUse">KillerMCP তার সেটআপ ফাইল সরাতে পারেনি। অন্য KillerMCP উইন্ডো বন্ধ করে আবার চেষ্টা করুন।</sys:String>
+    <sys:String x:Key="Str_Error_OldSetupOpen">পুরোনো সংস্করণের একটি KillerMCP সেটআপ উইন্ডো এখনও খোলা আছে। সেই উইন্ডোটি বন্ধ করে আবার চেষ্টা করুন।</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">একটি নিবন্ধিত নয় এমন KillerMCP সেটআপ ফাইল আগে থেকেই আছে।</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">ইনস্টল করা KillerMCP সেটআপ ফাইল বা আনইনস্টল এন্ট্রি বদলে গেছে।</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">KillerMCP আপডেট পরীক্ষা নিবন্ধন করা যায়নি।</sys:String>

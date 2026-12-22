@@ -102,7 +102,7 @@ try
     Equal("off", UpdatePreferences.Read(preferences));
     Console.WriteLine("PASS update preference file");
 
-    return SetupCopyChecks.Run(root) & SetupMessageChecks.Run() ? 0 : 1;
+    return SetupCopyChecks.Run(root) & SetupMessageChecks.Run() & OldSetupWindowChecks.Run() ? 0 : 1;
 }
 finally
 {

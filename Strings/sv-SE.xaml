@@ -73,6 +73,7 @@
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP kunde inte verifiera sin uppdaterade avinstallationspost.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">Den installerade installationsfilen för KillerMCP saknas, och dess avinstallationspost pekar på en annan mapp. Ta bort posten under HKCU\{0} och kör Setup igen.</sys:String>
     <sys:String x:Key="Str_Error_SetupInUse">KillerMCP kunde inte ta bort sin installationsfil. Stäng andra KillerMCP-fönster och försök igen.</sys:String>
+    <sys:String x:Key="Str_Error_OldSetupOpen">Ett installationsfönster från en äldre version av KillerMCP är fortfarande öppet. Stäng det fönstret och försök igen.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">Det finns redan en oregistrerad installationsfil för KillerMCP.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">Den installerade installationsfilen för KillerMCP eller dess avinstallationspost har ändrats.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">Det gick inte att registrera uppdateringskontrollen för KillerMCP.</sys:String>

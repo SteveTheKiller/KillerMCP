@@ -11,7 +11,7 @@ namespace KillerMCP.Setup
     {
         private bool _confirmed;
 
-        private SetupDialog(string heading, string detail, bool confirmation, string? confirmLabel = null, bool cancelIsDefault = false)
+        private SetupDialog(string heading, string detail, bool confirmation, string? confirmLabel = null, bool cancelIsDefault = false, bool warning = false)
         {
             InitializeComponent();
             LocalizedWindow.Apply(this);
@@ -25,8 +25,8 @@ namespace KillerMCP.Setup
             OkButton.IsDefault = !cancelIsDefault;
             CancelButton.IsDefault = cancelIsDefault;
             if (cancelIsDefault) Loaded += (_, _) => CancelButton.Focus();
-            NoticeGlyph.Text = confirmation ? "!" : "×";
-            NoticeGlyph.Foreground = new SolidColorBrush(confirmation
+            NoticeGlyph.Text = confirmation || warning ? "!" : "×";
+            NoticeGlyph.Foreground = new SolidColorBrush(confirmation || warning
                 ? Color.FromRgb(255, 190, 80)
                 : Color.FromRgb(227, 93, 106));
             NoticeRing.BorderBrush = NoticeGlyph.Foreground;
@@ -62,6 +62,14 @@ namespace KillerMCP.Setup
         {
             SetupApplication.Current();
             var dialog = new SetupDialog(Loc.Get("Str_Dialog_FailureHeading"), Loc.Translate(message), confirmation: false);
+            dialog.ShowDialog();
+        }
+
+        /// <summary>The uninstall finished, and the user still has something to do.</summary>
+        internal static void ShowUninstalled(string message)
+        {
+            SetupApplication.Current();
+            var dialog = new SetupDialog(Loc.Get("Str_Setup_Uninstalled"), Loc.Translate(message), confirmation: false, warning: true);
             dialog.ShowDialog();
         }
 
