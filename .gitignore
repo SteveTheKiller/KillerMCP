@@ -1,6 +1,7 @@
 dist/
 artifacts/
 node_modules/
+.wrangler/
 installer/bin/
 installer/obj/
 **/bin/
