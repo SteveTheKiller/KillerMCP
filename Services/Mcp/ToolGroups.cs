@@ -2,8 +2,6 @@ namespace KillerMCP.Services.Mcp;
 
 internal sealed record ToolGroupInfo(string Id, string Title, string Description);
 
-internal sealed record ToolGroupSummary(string Id, string Title, string Description, int ToolCount, int LoadedCount);
-
 /// <summary>
 /// Maps every KillerMCP tool to one or more discovery groups. Built-in KillerTools utilities mirror
 /// killertools.net's 9 categories; installed Killer apps each form their own group, and cross-app
@@ -31,8 +29,6 @@ internal static class ToolGroups
         new("killendar", "Killendar", "Calendar agenda lookup and single appointments while Killendar is open and unlocked"),
         new("workflows", "Workflows", "Cross-app exports and reports such as creating PDFs or saving scan, agenda, PDF and directory reports as notes"),
     ];
-
-    private static readonly Dictionary<string, ToolGroupInfo> ById = Definitions.ToDictionary(group => group.Id, StringComparer.Ordinal);
 
     private static readonly HashSet<string> CoreTools = new(StringComparer.Ordinal)
     {
@@ -180,10 +176,6 @@ internal static class ToolGroups
 
     public static bool IsCore(string name) => CoreTools.Contains(name);
 
-    public static bool IsKnownGroup(string groupId) => ById.ContainsKey(groupId);
-
-    public static ToolGroupInfo? Find(string groupId) => ById.TryGetValue(groupId, out var info) ? info : null;
-
     public static IReadOnlyList<string> GroupsFor(string name)
     {
         if (CoreTools.Contains(name)) return [];
@@ -193,30 +185,5 @@ internal static class ToolGroups
         if (prefix is "killerpdf" or "killernotes" or "killershot" or "killerscan" or "killerbench" or "killershell" or "killendar")
             return [prefix];
         throw new InvalidOperationException("Discovery group is missing for " + name);
-    }
-
-    public static IReadOnlyList<ToolGroupSummary> AvailableGroups(IEnumerable<string> builtInNames, IEnumerable<string> adapterNames, IReadOnlySet<string>? loadedTools = null)
-    {
-        var members = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
-        foreach (var name in builtInNames.Concat(adapterNames))
-        {
-            foreach (var groupId in GroupsFor(name))
-            {
-                if (!members.TryGetValue(groupId, out var set))
-                {
-                    set = new HashSet<string>(StringComparer.Ordinal);
-                    members[groupId] = set;
-                }
-                set.Add(name);
-            }
-        }
-        var result = new List<ToolGroupSummary>();
-        foreach (var definition in Definitions)
-        {
-            if (!members.TryGetValue(definition.Id, out var set) || set.Count == 0) continue;
-            var loadedCount = loadedTools is null ? 0 : set.Count(loadedTools.Contains);
-            result.Add(new ToolGroupSummary(definition.Id, definition.Title, definition.Description, set.Count, loadedCount));
-        }
-        return result;
     }
 }

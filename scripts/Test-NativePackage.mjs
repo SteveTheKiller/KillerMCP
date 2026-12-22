@@ -66,7 +66,10 @@ finally {
 const clientRoot = await mkdtemp(join(tmpdir(), 'killermcp-native-clients-'));
 try {
   const clientEnvironment = { ...environment, PATH: '', CODEX_CLI_PATH: join(clientRoot, 'missing-codex') };
-  for (const name of ['CLAUDE', 'CURSOR', 'COPILOT', 'GEMINI', 'ANTIGRAVITY', 'WINDSURF', 'CLAUDE_DESKTOP']) {
+  const clients = ['CLAUDE', 'CURSOR', 'COPILOT', 'GEMINI', 'ANTIGRAVITY', 'WINDSURF', 'CLAUDE_DESKTOP'];
+  const settings = async name => JSON.parse(await readFile(clientEnvironment[`KILLERMCP_TEST_${name}_CONFIG`], 'utf8'));
+  const serverName = name => name === 'CLAUDE_DESKTOP' ? 'KillerMCP' : 'killermcp';
+  for (const name of clients) {
     const path = join(clientRoot, name, 'settings.json');
     await mkdir(join(clientRoot, name), { recursive: true });
     await writeFile(path, '{"preservedSetting":"keep"}');
@@ -74,12 +77,18 @@ try {
   }
   const registered = spawnSync(configurator, ['register', executable], { env: clientEnvironment, encoding: 'utf8', windowsHide: true });
   assert.equal(registered.status, 0, registered.stderr);
-  const cursor = JSON.parse(await readFile(clientEnvironment.KILLERMCP_TEST_CURSOR_CONFIG, 'utf8'));
-  assert.equal(cursor.preservedSetting, 'keep');
-  assert.equal(cursor.mcpServers.killermcp.command, executable);
+  for (const name of clients) {
+    const saved = await settings(name);
+    assert.equal(saved.preservedSetting, 'keep', name);
+    assert.equal(saved.mcpServers?.[serverName(name)]?.command, executable, name);
+  }
   const removed = spawnSync(configurator, ['unregister', executable], { env: clientEnvironment, encoding: 'utf8', windowsHide: true });
   assert.equal(removed.status, 0, removed.stderr);
-  assert.equal(JSON.parse(await readFile(clientEnvironment.KILLERMCP_TEST_CURSOR_CONFIG, 'utf8')).mcpServers.killermcp, undefined);
+  for (const name of clients) {
+    const saved = await settings(name);
+    assert.equal(saved.preservedSetting, 'keep', name);
+    assert.equal(saved.mcpServers?.[serverName(name)], undefined, name);
+  }
   process.stdout.write('Native KillerMCP package passed isolated client registration.\n');
 }
 finally {

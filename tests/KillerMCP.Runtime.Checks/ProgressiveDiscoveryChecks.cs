@@ -333,8 +333,13 @@ internal static class ProgressiveDiscoveryChecks
             failures.Add("open_browser_companion_local must belong to both web and images_and_videos.");
 
         // With no adapters installed, only the 9 killertools.net categories appear (no uninstalled app groups).
-        var emptySummary = ToolGroups.AvailableGroups(builtInNames, []);
-        var emptyIds = emptySummary.Select(group => group.Id).ToArray();
+        static string[] Listed(IEnumerable<string> names)
+        {
+            object[] catalog = [.. names.Select(name => (object)new { name, description = "" })];
+            var reply = new ToolSession(false).Call("killermcp_list_groups", JsonSerializer.SerializeToElement(new { }), catalog, out _);
+            return [.. JsonSerializer.SerializeToElement(reply).GetProperty("groups").EnumerateArray().Select(group => group.GetProperty("id").GetString()!)];
+        }
+        var emptyIds = Listed(builtInNames);
         if (!expectedBuiltInGroups.SequenceEqual(emptyIds, StringComparer.Ordinal))
             failures.Add("Expected exact 9 killertools.net categories without apps, got: " + string.Join(", ", emptyIds));
 
@@ -343,8 +348,7 @@ internal static class ProgressiveDiscoveryChecks
         {
             "killerpdf_merge", "killernotes_search", "killer_create_pdf", "killernotes_export_pdf", "killerbench_save_scan_note",
         };
-        var withApps = ToolGroups.AvailableGroups(builtInNames, sampleAdapters);
-        var withAppIds = withApps.Select(group => group.Id).ToArray();
+        var withAppIds = Listed(builtInNames.Concat(sampleAdapters));
         foreach (var present in new[] { "killerpdf", "killernotes", "workflows" })
             if (!withAppIds.Contains(present, StringComparer.Ordinal)) failures.Add("Missing installed group: " + present);
         foreach (var absent in new[] { "killerscan", "killershell", "killendar", "killerbench", "killershot" })
