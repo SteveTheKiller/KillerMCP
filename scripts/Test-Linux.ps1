@@ -30,6 +30,10 @@ if ($dotnet) {
         finally { Pop-Location }
         if ($LASTEXITCODE -ne 0) { throw "The Linux checks failed: $checks" }
     }
+    Push-Location -LiteralPath $root
+    try { & wsl.exe -u root -e bash scripts/linux/test-root-configure.sh $dotnet 'tests/KillerMCP.Clients.Checks/bin/Release/net10.0/KillerMCP.Configure.dll' }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw 'The Linux checks failed: running the configurator as root' }
 } else {
     Write-Host 'SKIP: the Linux path and client checks need the .NET 10 runtime in WSL.' -ForegroundColor Yellow
 }

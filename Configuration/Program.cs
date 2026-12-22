@@ -18,7 +18,8 @@ if (args.Length != 2 || args[0] is not ("register" or "unregister") || !Path.IsP
 // A test run that redirects the client config files writes only into its own scratch files, as isolated setup does.
 // Every client file must be redirected, and each redirect must come from the test process itself. A value
 // persisted in the user's registry environment reaches an elevated run too, so it marks the run as planted.
-string[] clientSeams = ["KILLERMCP_TEST_CLAUDE_CONFIG", "KILLERMCP_TEST_CURSOR_CONFIG", "KILLERMCP_TEST_COPILOT_CONFIG",
+// Codex changes its own settings, so its program is the part that has to be redirected.
+string[] clientSeams = ["CODEX_CLI_PATH", "KILLERMCP_TEST_CLAUDE_CONFIG", "KILLERMCP_TEST_CURSOR_CONFIG", "KILLERMCP_TEST_COPILOT_CONFIG",
     "KILLERMCP_TEST_GEMINI_CONFIG", "KILLERMCP_TEST_ANTIGRAVITY_CONFIG", "KILLERMCP_TEST_WINDSURF_CONFIG", "KILLERMCP_TEST_CLAUDE_DESKTOP_CONFIG"];
 bool isolated = clientSeams.All(name => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(name))
     && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.User))
