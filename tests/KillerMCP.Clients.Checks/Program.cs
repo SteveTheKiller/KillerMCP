@@ -339,6 +339,26 @@ try
     Equal(1, Read(busy)["recent"]!.AsArray().Count);
     Equal(executable, Read(busy)["mcpServers"]!["killermcp"]!["command"]!.GetValue<string>());
 
+    // A client that creates or deletes its settings in that moment is read again, not reported as a failure.
+    string Raced(string? text, Action<string> change, Func<string, object> update)
+    {
+        var path = Path.Combine(root, "raced-" + Guid.NewGuid().ToString("N") + ".json");
+        if (text is not null) File.WriteAllText(path, text);
+        var changes = 0;
+        ClientRegistration.BeforeReplace = target => { if (changes++ == 0) change(target); };
+        try { update(path); }
+        catch (IOException exception) { throw new Exception("A settings file that changed during the update stopped it: " + exception.Message); }
+        finally { ClientRegistration.BeforeReplace = null; }
+        return path;
+    }
+    var created = Raced(null, path => File.WriteAllText(path, "{ \"theme\": \"new\" }"), path => ClientRegistration.RegisterJsonClient(path, "Cursor", executable));
+    Equal("new", Read(created)["theme"]!.GetValue<string>());
+    Equal(executable, Read(created)["mcpServers"]!["killermcp"]!["command"]!.GetValue<string>());
+    var deleted = Raced("{ \"theme\": \"dark\" }", File.Delete, path => ClientRegistration.RegisterJsonClient(path, "Cursor", executable));
+    Equal(executable, Read(deleted)["mcpServers"]!["killermcp"]!["command"]!.GetValue<string>());
+    var removing = Raced(File.ReadAllText(deleted), File.Delete, path => ClientRegistration.RemoveJsonClient(path, "Cursor", executable));
+    Equal(false, File.Exists(removing));
+
     File.WriteAllText(busy, "{\"theme\":\"dark\"}");
     bool concurrentSaveSucceeded = false;
     ClientRegistration.BeforePublish = path =>

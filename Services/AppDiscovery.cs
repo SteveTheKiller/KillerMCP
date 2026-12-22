@@ -80,7 +80,8 @@ public static class AppDiscovery
         }
     }
 
+    // Variable names ignore case on Windows only. On Linux http_proxy and HTTP_PROXY can both be set.
     private static IReadOnlyDictionary<string, string?> ReadEnvironment() => Environment.GetEnvironmentVariables()
         .Cast<System.Collections.DictionaryEntry>()
-        .ToDictionary(entry => (string)entry.Key, entry => entry.Value?.ToString(), StringComparer.OrdinalIgnoreCase);
+        .ToDictionary(entry => (string)entry.Key, entry => entry.Value?.ToString(), OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 }

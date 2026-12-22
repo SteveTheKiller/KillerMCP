@@ -464,7 +464,7 @@ public static class AgentPaths
         {
             Environment.GetFolderPath(Environment.SpecialFolder.Startup),
             Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs"),
+            Path.Combine(UserFolders.Get(Environment.SpecialFolder.LocalApplicationData), "Programs"),
         })
         {
             if (string.IsNullOrEmpty(folder)) continue;

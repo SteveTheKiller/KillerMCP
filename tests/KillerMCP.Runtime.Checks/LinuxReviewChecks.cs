@@ -24,7 +24,7 @@ internal static class LinuxReviewChecks
         {
             foreach (var (name, check) in new (string, Action<string, string, List<string>>)[]
             {
-                ("state folders", StateFolders), ("app packages", AppPackages),("reads", Reads), ("links", Links), ("mounts", Mounts), ("writes", Writes),
+                ("state folders", StateFolders), ("new account writes", NewAccountWrites), ("variable names", VariableNames), ("app packages", AppPackages),("reads", Reads), ("links", Links), ("mounts", Mounts), ("writes", Writes),
                 ("standard folders", StandardFolders), ("file tools", FileTools), ("published folders", PublishedFolders), ("private folders", PrivateFolders), ("update notice", UpdateNotice), ("signing", Signing),
             })
                 try { check(home, temp, failures); }
@@ -39,6 +39,32 @@ internal static class LinuxReviewChecks
     {
         foreach (var (folder, expected) in new[] { (KillerBenchSettings.Folder, "KillerMCP"), (KillerBenchSettings.BenchFolder, "KillerBench") })
             if (folder != Path.Combine(home, ".local", "share", expected)) failures.Add("A new account keeps settings in " + folder);
+    }
+
+    // The guard on installed programs is for the account's own data folder, which a new account does not have
+    // yet. It is not for a folder of the same name wherever the agent client was started.
+    private static void NewAccountWrites(string home, string temp, List<string> failures)
+    {
+        if (Directory.Exists(home + "/.local/share")) failures.Add("The new account already has a data folder.");
+        Directory.CreateDirectory(home + "/Downloads");
+        var previous = Environment.CurrentDirectory;
+        Environment.CurrentDirectory = home + "/Downloads";
+        try { if (AgentPaths.WriteRefusal(home + "/Downloads/Programs/out.pdf") is { } refusal) failures.Add("Write refused Programs in Downloads: " + refusal); }
+        finally { Environment.CurrentDirectory = previous; }
+    }
+
+    // Linux variable names are case-sensitive, and many accounts set a proxy under both spellings.
+    private static void VariableNames(string home, string temp, List<string> failures)
+    {
+        var before = (Environment.GetEnvironmentVariable("http_proxy"), Environment.GetEnvironmentVariable("HTTP_PROXY"));
+        Environment.SetEnvironmentVariable("http_proxy", "http://127.0.0.1:9");
+        Environment.SetEnvironmentVariable("HTTP_PROXY", "http://127.0.0.1:9");
+        try { AppDiscovery.DiscoverAll(); }
+        finally
+        {
+            Environment.SetEnvironmentVariable("http_proxy", before.Item1);
+            Environment.SetEnvironmentVariable("HTTP_PROXY", before.Item2);
+        }
     }
 
     // Each Killer app's package installs the app in a folder of its own name under /opt.
@@ -94,6 +120,9 @@ internal static class LinuxReviewChecks
             home + "/.config/google-chrome/Default/Login Data", home + "/.config/chromium/Default/Cookies", home + "/.config/microsoft-edge/Default/Cookies",
             home + "/.config/BraveSoftware/Brave-Browser/Default/Cookies", home + "/.config/vivaldi/Default/Cookies", home + "/.config/opera/Cookies",
             home + "/snap/firefox/common/.mozilla/firefox/x/logins.json", home + "/.var/app/org.mozilla.firefox/x",
+            home + "/.config/Antigravity/Default/Cookies", home + "/.gemini/config/mcp_config.json", home + "/.gemini/antigravity/mcp_config.json",
+            home + "/.gemini/oauth_creds.json", home + "/.gemini/google_accounts.json", home + "/.gemini/antigravity-unified-session/x",
+            temp + "/project/.agents/mcp_config.json", home + "/.gemini/config/mcp_config.json.killermcp-recovery",
             home + "/.config/Claude/claude_desktop_config.json", home + "/.claude.json", home + "/.config/Code/User/mcp.json",
             home + "/.config/filezilla/sitemanager.xml", home + "/.config/remmina/remmina.pref", home + "/.local/share/remmina/x.remmina", home + "/.config/rclone/rclone.conf",
             home + "/.config/containers/auth.json", home + "/.config/KillerNotes/x.db", home + "/.local/share/Killendar/x.kcal",
@@ -176,6 +205,7 @@ internal static class LinuxReviewChecks
         foreach (var path in new[]
         {
             home + "/out.pdf", home + "/bin/tool.pdf", home + "/.config/autostart/x.pdf", home + "/.local/bin/x.pdf", home + "/.bashrc", home + "/Documents/.git/hooks/x",
+            home + "/Documents/project/_agents/rules/x.md", home + "/Documents/project/.agents/mcp_config.json", home + "/.gemini/config/mcp_config.json",
             home + "/Documents/CLAUDE.md", home + "/downloads/out.pdf", home + "/Downloads", "/etc/cron.d/x", "/usr/local/bin/x", "/dev/shm/x.pdf", "/out.pdf",
         })
             if (path != home + "/Downloads" && AgentPaths.WriteRefusal(path) is null) failures.Add("Write accepted " + path);

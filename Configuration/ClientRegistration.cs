@@ -233,7 +233,7 @@ public static class ClientRegistration
         var target = TargetPath(path);
         var directory = Path.GetDirectoryName(target)
             ?? throw new InvalidOperationException("The MCP configuration directory is unavailable.");
-        Directory.CreateDirectory(directory);
+        CreatePrivateFolder(directory);
         var temporary = target + ".tmp-" + Guid.NewGuid().ToString("N");
         var recovery = target + ".killermcp-recovery";
         if (File.Exists(recovery)) throw new IOException("An interrupted settings update needs review. Recovery copy: " + recovery);
@@ -241,7 +241,11 @@ public static class ClientRegistration
         {
             using (var staged = CreatePrivate(temporary)) staged.Write(new UTF8Encoding(false).GetBytes(root.ToJsonString(Json) + Environment.NewLine));
             BeforeReplace?.Invoke(target);
-            using var held = original is null ? CreatePrivate(target) : new FileStream(target, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            // The client can create or delete its settings after they were read, which is a change like any other.
+            FileStream opened;
+            try { opened = original is null ? CreatePrivate(target) : new FileStream(target, FileMode.Open, FileAccess.ReadWrite, FileShare.None); }
+            catch (IOException) when (original is null == File.Exists(target)) { return false; }
+            using var held = opened;
             byte[] previous = new byte[held.Length];
             held.ReadExactly(previous);
             string? current = null;
@@ -290,6 +294,15 @@ public static class ClientRegistration
         var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.ReadWrite, Share = FileShare.None };
         if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         return new FileStream(path, options);
+    }
+
+    // Every folder made on the way to a new settings file is closed to other accounts too.
+    private static void CreatePrivateFolder(string path)
+    {
+        if (Directory.Exists(path)) return;
+        if (OperatingSystem.IsWindows()) { Directory.CreateDirectory(path); return; }
+        if (Path.GetDirectoryName(path) is { } parent) CreatePrivateFolder(parent);
+        Directory.CreateDirectory(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
 
     internal static string TargetPath(string path)

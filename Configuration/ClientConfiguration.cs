@@ -12,16 +12,14 @@ public static class ClientConfiguration
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
         if (!Path.IsPathFullyQualified(executablePath)) throw new ArgumentException("KillerMCP executable path must be absolute.");
-        var values = environment ?? Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
-            .ToDictionary(item => (string)item.Key, item => item.Value?.ToString(), StringComparer.OrdinalIgnoreCase);
+        var values = environment ?? ReadEnvironment();
         var codex = FindCodex(values);
         var clients = JsonClients(values);
         // Antigravity moved its settings to ~/.gemini/config. An entry written to the old file before that move
         // still starts KillerMCP if Antigravity falls back to it, so uninstall clears that file as well.
         if (remove && string.IsNullOrWhiteSpace(Value(values, "KILLERMCP_TEST_ANTIGRAVITY_CONFIG")))
         {
-            var profile = Value(values, "USERPROFILE") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            var legacy = Path.GetFullPath(Path.Combine(profile, ".gemini", "antigravity", "mcp_config.json"));
+            var legacy = Path.GetFullPath(Path.Combine(Folders(values).Profile,".gemini", "antigravity", "mcp_config.json"));
             if (File.Exists(legacy) && !clients.Any(client => PathEquals(client.Path, legacy)))
                 clients = [.. clients, new JsonClient("Antigravity", legacy, false)];
         }
@@ -123,19 +121,16 @@ public static class ClientConfiguration
 
     public static IReadOnlyList<JsonClient> JsonClients(IReadOnlyDictionary<string, string?>? environment = null)
     {
-        var values = environment ?? Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
-            .ToDictionary(item => (string)item.Key, item => item.Value?.ToString(), StringComparer.OrdinalIgnoreCase);
-        var profile = Value(values, "USERPROFILE") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        // A new Linux account has no ~/.config yet. Without DoNotVerify its path is empty, and the clients
-        // would be looked for in the current folder.
-        var roaming = Value(values, "APPDATA") ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify);
-        var local = Value(values, "LOCALAPPDATA") ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify);
-        var programFiles =Value(values, "ProgramFiles") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        var values = environment ?? ReadEnvironment();
+        var (profile, roaming, local) = Folders(values);
+        var programFiles = Value(values, "ProgramFiles") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        // Linux has no Program Files, so that path is empty there and would name a file in the current folder.
+        bool HasProgram(params string[] parts) => OperatingSystem.IsWindows() && File.Exists(Path.Combine(parts));
         var clients = new List<JsonClient>();
         Add(clients, values, "KILLERMCP_TEST_CLAUDE_CONFIG", "Claude Code", Path.Combine(profile, ".claude.json"),
             FindExecutable("CLAUDE_CLI_PATH", OperatingSystem.IsWindows() ? "claude.exe" : "claude", values) is not null || File.Exists(Path.Combine(profile, ".claude.json")), true);
         Add(clients, values, "KILLERMCP_TEST_CURSOR_CONFIG", "Cursor", Path.Combine(profile, ".cursor", "mcp.json"),
-            FindOnPath(OperatingSystem.IsWindows() ? "cursor.exe" : "cursor", values) is not null || Directory.Exists(Path.Combine(profile, ".cursor")) || File.Exists(Path.Combine(local, "Programs", "Cursor", "Cursor.exe")) || File.Exists(Path.Combine(programFiles, "Cursor", "Cursor.exe")));
+            FindOnPath(OperatingSystem.IsWindows() ? "cursor.exe" : "cursor", values) is not null || Directory.Exists(Path.Combine(profile, ".cursor")) || HasProgram(local, "Programs", "Cursor", "Cursor.exe") || HasProgram(programFiles, "Cursor", "Cursor.exe"));
         Add(clients, values, "KILLERMCP_TEST_COPILOT_CONFIG", "GitHub Copilot", Path.Combine(profile, ".copilot", "mcp-config.json"),
             FindOnPath(OperatingSystem.IsWindows() ? "copilot.exe" : "copilot", values) is not null || FindOnPath(OperatingSystem.IsWindows() ? "code.exe" : "code", values) is not null || Directory.Exists(Path.Combine(profile, ".copilot")));
         Add(clients, values, "KILLERMCP_TEST_GEMINI_CONFIG", "Gemini CLI", Path.Combine(profile, ".gemini", "settings.json"),
@@ -151,21 +146,20 @@ public static class ClientConfiguration
             || Directory.Exists(antigravityConfigDirectory)
             || Directory.Exists(antigravityDataDirectory)
             || Directory.Exists(Path.Combine(profile, ".gemini", "antigravity-cli"))
-            || (OperatingSystem.IsWindows()
-                ? File.Exists(Path.Combine(local, "agy", "bin", "agy.exe"))
-                    || File.Exists(Path.Combine(local, "Programs", "Antigravity", "Antigravity.exe"))
-                    || File.Exists(Path.Combine(programFiles, "Antigravity", "Antigravity.exe"))
-                : File.Exists(Path.Combine(profile, ".local", "bin", "agy")));
+            || HasProgram(local, "agy", "bin", "agy.exe")
+            || HasProgram(local, "Programs", "Antigravity", "Antigravity.exe")
+            || HasProgram(programFiles, "Antigravity", "Antigravity.exe")
+            || (!OperatingSystem.IsWindows() && File.Exists(Path.Combine(profile, ".local", "bin", "agy")));
         Add(clients, values, "KILLERMCP_TEST_ANTIGRAVITY_CONFIG", "Antigravity", selectedAntigravityConfig, antigravityInstalled);
         Add(clients, values, "KILLERMCP_TEST_WINDSURF_CONFIG", "Windsurf", Path.Combine(profile, ".codeium", "windsurf", "mcp_config.json"),
-            FindOnPath(OperatingSystem.IsWindows() ? "windsurf.exe" : "windsurf", values) is not null || Directory.Exists(Path.Combine(profile, ".codeium", "windsurf")) || File.Exists(Path.Combine(local, "Programs", "Windsurf", "Windsurf.exe")));
+            FindOnPath(OperatingSystem.IsWindows() ? "windsurf.exe" : "windsurf", values) is not null || Directory.Exists(Path.Combine(profile, ".codeium", "windsurf")) || HasProgram(local, "Programs", "Windsurf", "Windsurf.exe"));
         string ordinaryClaudeDirectory = Path.Combine(roaming, "Claude");
         string ordinaryClaudeConfig = Path.Combine(ordinaryClaudeDirectory, "claude_desktop_config.json");
         string? packagedClaudeConfig = FindPackagedClaudeConfig(local);
         string claudeConfig = packagedClaudeConfig is not null && (File.Exists(packagedClaudeConfig) || !Directory.Exists(ordinaryClaudeDirectory))
             ? packagedClaudeConfig : ordinaryClaudeConfig;
         Add(clients, values, "KILLERMCP_TEST_CLAUDE_DESKTOP_CONFIG", "Claude Desktop", claudeConfig,
-            Directory.Exists(ordinaryClaudeDirectory) || File.Exists(Path.Combine(local, "Programs", "Claude", "Claude.exe")) || File.Exists(Path.Combine(local, "AnthropicClaude", "claude.exe")) || File.Exists(Path.Combine(programFiles, "Claude", "Claude.exe")) || packagedClaudeConfig is not null);
+            Directory.Exists(ordinaryClaudeDirectory) || HasProgram(local, "Programs", "Claude", "Claude.exe") || HasProgram(local, "AnthropicClaude", "claude.exe") || HasProgram(programFiles, "Claude", "Claude.exe") || packagedClaudeConfig is not null);
         return clients;
     }
 
@@ -387,10 +381,28 @@ public static class ClientConfiguration
         return text.ToString();
     }
 
+    // Variable names ignore case on Windows only. On Linux http_proxy and HTTP_PROXY can both be set.
+    private static IReadOnlyDictionary<string, string?> ReadEnvironment() => Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
+        .ToDictionary(item => (string)item.Key, item => item.Value?.ToString(), OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
+    // The folders clients keep their settings in. Linux takes them from HOME and the XDG variables, which must be
+    // absolute, and never from the Windows variables that WSL can share with it.
+    private static (string Profile, string Roaming, string Local) Folders(IReadOnlyDictionary<string, string?> values)
+    {
+        if (OperatingSystem.IsWindows())
+            return (Value(values, "USERPROFILE") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                Value(values, "APPDATA") ?? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.DoNotVerify),
+                Value(values, "LOCALAPPDATA") ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify));
+        string? Absolute(string name) => Value(values, name) is { } path && Path.IsPathFullyQualified(path) ? path : null;
+        var home = Absolute("HOME") ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify);
+        return (home, Absolute("XDG_CONFIG_HOME") ?? Path.Combine(home, ".config"), Absolute("XDG_DATA_HOME") ?? Path.Combine(home, ".local", "share"));
+    }
+
     // A variable set to nothing counts as unset, so it never turns a settings path into one relative to the current folder.
     private static string? Value(IReadOnlyDictionary<string, string?> values, string name)
     {
-        var value = values.TryGetValue(name, out var exact) ? exact : values.FirstOrDefault(item => item.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
+        var value = values.TryGetValue(name, out var exact) || !OperatingSystem.IsWindows() ? exact
+            : values.FirstOrDefault(item => item.Key.Equals(name, StringComparison.OrdinalIgnoreCase)).Value;
         return string.IsNullOrWhiteSpace(value) ? null : value;
     }
     private static bool PathEquals(string left, string right) => string.Equals(Path.GetFullPath(left), Path.GetFullPath(right), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
