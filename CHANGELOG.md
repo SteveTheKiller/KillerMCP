@@ -18,6 +18,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - A blank client settings variable no longer puts client settings in the current folder.
 - KillerBench's evidence, knowledge, review and catalog tools no longer make some model services refuse the request.
 - Setup reads a client's settings again when the client creates or deletes them at the same moment.
+- `convert_toml` writes dates and times as they appear in the TOML instead of as internal date fields.
 - Setup installs again when an earlier uninstall left its signed setup file behind, instead of refusing because the file is unregistered.
 - Setup shows its error and warning messages after you confirm an uninstall or update, instead of closing without them.
 - Setup asks you to close an open setup window from 2.0.0 or earlier before it installs, because closing that window later deletes the new setup file.
@@ -29,6 +30,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 - The tool list starts with six discovery tools. Agents search, load and unload groups that match killertools.net's categories and each installed app, and the client is told when the list changes. `--all-tools` or `KILLERMCP_ALL_TOOLS=1` lists everything as before.
 - Uninstall no longer starts a hidden PowerShell to delete its own setup file. Setup moves the file to your Temp folder, and the next KillerMCP install or uninstall deletes it.
+- Updated the KillerTools engine, with CronExpressionDescriptor 2.53.0, Jint 4.18.2, Markdig 1.8.0, QRCoder 1.10.0, Sphere10.HashLib4CSharp 3.2.8, Tomlyn 2.11.6 and YamlDotNet 18.1.2.
 
 ### Added
 

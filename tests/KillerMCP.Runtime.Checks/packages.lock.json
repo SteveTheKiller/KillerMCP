@@ -4,8 +4,8 @@
     "net10.0": {
       "Acornima": {
         "type": "Transitive",
-        "resolved": "1.7.0",
-        "contentHash": "a2I4O4qkuAdB0oSaGz6/k0n/bXxMbGcLBra5dNTTVSLmTwM7uORA8ebpOrNMmDfFWOMwvuaRL6gPprRV4HTV0w=="
+        "resolved": "1.9.1",
+        "contentHash": "8dzVWz1AMyCaHq1DRU+qjNGd6jZyc4BgUBhl0qqdG0y+C02f2JASQaobF+O6A9vrW2QZL5Kx2q6V/KP3Q2LU+A=="
       },
       "BCrypt.Net-Next": {
         "type": "Transitive",
@@ -14,15 +14,15 @@
       },
       "CronExpressionDescriptor": {
         "type": "Transitive",
-        "resolved": "2.51.0",
-        "contentHash": "HL9DICwTMJBbGcQSQxDp0WmsrH5YOPWFRnAcGXnsFwKOy+7lHcXLQLU4urSNrVkIhySdtmdk4utsWmZ6FJ6flA=="
+        "resolved": "2.53.0",
+        "contentHash": "EC/rJdzvMDI42mNM45Ng8KChkHe3wH3sebm35TB8yticy/SBGRPTMyesT47bEz1IcHDEUEpHdYlST6w9wuhyzQ=="
       },
       "Jint": {
         "type": "Transitive",
-        "resolved": "4.16.4",
-        "contentHash": "Gdqc4XA5N7MqUxv2phUZ7U2ZMvcz7tF6ktCe1xVfpP0MEykP41QTKmjyaFTmVPGgawUgQAW4jJi8jv/YEQQY2w==",
+        "resolved": "4.18.2",
+        "contentHash": "ApG1uckFhwSYlVzIH0zjew6tR6qtk2eYkqkQ4iVksKakDzhTzydnPs3ai/3/Fit3o7keZtW7BIGjNJGzkQYM3Q==",
         "dependencies": {
-          "Acornima": "1.7.0"
+          "Acornima": "1.9.1"
         }
       },
       "libphonenumber-csharp": {
@@ -32,33 +32,33 @@
       },
       "Markdig": {
         "type": "Transitive",
-        "resolved": "1.4.2",
-        "contentHash": "C5jl2hFLK5KHxWWWO6JxfuQCRirW5DGnCn9IEhJ7xgBMVnd+PjRNdAKO2C6YHpkOtVvZMJ8Zbma7B+CDi+hl+g=="
+        "resolved": "1.8.0",
+        "contentHash": "FSbvOVANd1gIM1kPUaMnAQra4kxmvy/OVj3tS7ZpijDH5rk8Hs253y7aMpmQwGy8myOXM/a6VMcACu45hzP/OQ=="
       },
       "Microsoft.Win32.SystemEvents": {
         "type": "Transitive",
-        "resolved": "6.0.0",
-        "contentHash": "hqTM5628jSsQiv+HGpiq3WKBl2c8v1KZfby2J6Pr7pEPlK9waPdgEO6b8A/+/xn/yZ9ulv8HuqK71ONy2tg67A=="
+        "resolved": "8.0.0",
+        "contentHash": "9opKRyOKMCi2xJ7Bj7kxtZ1r9vbzosMvRrdEhVhDz8j8MoBGgB+WmC94yH839NPH+BclAjtQ/pyagvi/8gDLkw=="
       },
       "QRCoder": {
         "type": "Transitive",
-        "resolved": "1.8.1",
-        "contentHash": "aGfRFpU/IPexAtEOEXCNxC3fMCAqgn6kqALRvXt6LxVAW0VolSDGHiyrY+o2CJgTITOsMpsrsDi7svMJaJ9Vfg==",
+        "resolved": "1.10.0",
+        "contentHash": "y8TWCkL9pa0vQs/kPxqc/SRhhjIUicgI4qtqKiYF4lQgw8+BDyysTZtTddGrrYT4A4gF9W3wk5QBXvPgwgFiKQ==",
         "dependencies": {
-          "System.Drawing.Common": "6.0.0"
+          "System.Drawing.Common": "8.0.34"
         }
       },
       "Sphere10.HashLib4CSharp": {
         "type": "Transitive",
-        "resolved": "3.1.2",
-        "contentHash": "k9pOIaoeDOFJITRxjIFdstSB18qBKlI86Ecld0rwtgpAT80QIPcvxnEASqvNPhJH8sCVPMEafQdW4VGIrStXKw=="
+        "resolved": "3.2.8",
+        "contentHash": "bKw+QuJQAj8x6PQgNkysLfi67NTK+ISeHuKZAhzyc+rIMM5f1jIp5nCMk89YRyoj0sjKZUDfWWJLFuQXSYmSqw=="
       },
       "System.Drawing.Common": {
         "type": "Transitive",
-        "resolved": "6.0.0",
-        "contentHash": "NfuoKUiP2nUWwKZN6twGqXioIe1zVD0RIj2t976A+czLHr2nY454RwwXs6JU9Htc6mwqL6Dn/nEL3dpVf2jOhg==",
+        "resolved": "8.0.34",
+        "contentHash": "yOas90AdhOD3EtD2UbWMyyJWM+eUa7E+NTnUSpAxFU2lS/bHesq/QR5cr5ERQqVfffgCIGL/0PkxLltfmUlL5w==",
         "dependencies": {
-          "Microsoft.Win32.SystemEvents": "6.0.0"
+          "Microsoft.Win32.SystemEvents": "8.0.0"
         }
       },
       "System.Security.Cryptography.Pkcs": {
@@ -68,8 +68,8 @@
       },
       "Tomlyn": {
         "type": "Transitive",
-        "resolved": "2.10.2",
-        "contentHash": "phQ8NSO4T9BDJu5hwmWcBA0rj2u1MgwY5YtmRqf4GOkPfo2Gc1POTpspUY09XvbT6Sr1y/X1Aeq1NLUARMLFlQ=="
+        "resolved": "2.11.6",
+        "contentHash": "WWnd+AHvYU/aK5TbzeQHU6BW8NrdKI7woVUIVBFZoD2Ril+2lpDBCzj8K98Xo8FcAhYKiFfJBaCanA1lzTb0cA=="
       },
       "UAParser": {
         "type": "Transitive",
@@ -78,8 +78,8 @@
       },
       "YamlDotNet": {
         "type": "Transitive",
-        "resolved": "18.1.1",
-        "contentHash": "K/mJp2XLo+4WXQqCIQmY1wBg5rUOq/sNcVUqF5jukMswYKVVzOPMVMDTBfTCOvyLIk9CXSVemJBaIMu2aDHQIg=="
+        "resolved": "18.1.2",
+        "contentHash": "tICOyA2dfHxfaz1zYUQuos988sMUk/EMjmZ+BR97Y0I6vdjwSdAsIiZM5ev8abxYc+8Sbej1mYCYT2J3sjJ98w=="
       },
       "killermcp": {
         "type": "Project",
@@ -91,15 +91,15 @@
         "type": "Project",
         "dependencies": {
           "BCrypt.Net-Next": "[4.2.0, )",
-          "CronExpressionDescriptor": "[2.51.0, )",
-          "Jint": "[4.16.4, )",
-          "Markdig": "[1.4.2, )",
-          "QRCoder": "[1.8.1, )",
-          "Sphere10.HashLib4CSharp": "[3.1.2, )",
+          "CronExpressionDescriptor": "[2.53.0, )",
+          "Jint": "[4.18.2, )",
+          "Markdig": "[1.8.0, )",
+          "QRCoder": "[1.10.0, )",
+          "Sphere10.HashLib4CSharp": "[3.2.8, )",
           "System.Security.Cryptography.Pkcs": "[10.0.16, )",
-          "Tomlyn": "[2.10.2, )",
+          "Tomlyn": "[2.11.6, )",
           "UAParser": "[3.1.47, )",
-          "YamlDotNet": "[18.1.1, )",
+          "YamlDotNet": "[18.1.2, )",
           "libphonenumber-csharp": "[9.0.45, )"
         }
       }

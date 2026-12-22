@@ -19,7 +19,7 @@ internal static class RealAppCompatibilityChecks
 
     internal static async Task ShotAsync(string executable, string root)
     {
-        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Use an owned Windows test VM");
+        if (!OperatingSystem.IsWindowsVersionAtLeast(6, 1)) throw new PlatformNotSupportedException("Use an owned Windows test VM");
         var actual = (await KillerShotAdapter.CreateAsync(executable)).ToDictionary(item => item.Tool.Name);
         foreach (string name in new[] { "killershot_read_text", "killershot_text_languages", "killershot_read_qr", "killershot_edit_image", "killershot_recording_control" })
             Require(actual.ContainsKey(name), "Released KillerShot must advertise " + name);
