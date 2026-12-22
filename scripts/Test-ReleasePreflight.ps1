@@ -44,6 +44,8 @@ FixtureFile (Join-Path $seed 'scripts\Test-PluginVersion.ps1') "Write-Output 'Fi
 FixtureFile (Join-Path $seed 'CHANGELOG.md') '## [0.6.0] - 2026-10-20'
 # The fixture never contacts the Store or submits a package.
 FixtureFile (Join-Path $seed 'store\Submit-StoreRelease.ps1') 'param($ProductId, $PackageUrl, [switch]$PreflightOnly); if (-not $PreflightOnly) { throw "STORE_SUBMISSION_MUST_NOT_RUN" }; Write-Output "STORE_PREFLIGHT"'
+# The package repository check lives beside the checkout, so the fixture has one that answers without the network.
+FixtureFile (Join-Path $scratch 'killertools-apt\Test-PublishReady.ps1') "Write-Output 'APT_PREFLIGHT'"
 Git $seed @('-c', 'protocol.file.allow=always', 'submodule', 'add', '--quiet', $engine, 'dependencies/KillerTools')
 Git $seed @('add', '.')
 Git $seed @('commit', '--quiet', '-m', 'Fixture release inputs')
@@ -93,6 +95,7 @@ if ($LASTEXITCODE -ne 1 -or $text -notlike '*BUILD_STARTED*' -or $text -like '*L
 if ($text -notlike '*STORE_PREFLIGHT*' -or $text -like '*STORE_SUBMISSION_MUST_NOT_RUN*') {
     throw "The release did not restrict Store access to preflight before building:`n$text`nFixture retained at $scratch"
 }
+if ($text -notlike '*APT_PREFLIGHT*') { throw "The release did not check the package repository before building:`n$text`nFixture retained at $scratch" }
 Write-Output 'PASS: a matching checkout reaches the build boundary.'
 
 # Runs a release with stand-in commands. Its error output is part of the result, not a failure of this test.
