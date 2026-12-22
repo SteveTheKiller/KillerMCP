@@ -35,8 +35,7 @@ namespace KillerMCP.Setup
 
         internal static bool ConfirmUninstall(Window? owner = null)
         {
-            bool ownsApplication = Application.Current == null;
-            Application? application = ownsApplication ? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown } : null;
+            SetupApplication.Current();
             var dialog = new SetupDialog(
                 Loc.Get("Str_Dialog_UninstallHeading"),
                 Loc.Get("Str_Dialog_UninstallDetail"),
@@ -44,31 +43,26 @@ namespace KillerMCP.Setup
                 cancelIsDefault: true);
             if (owner != null) { dialog.Owner = owner; dialog.WindowStartupLocation = WindowStartupLocation.CenterOwner; }
             dialog.ShowDialog();
-            bool result = dialog._confirmed;
-            application?.Shutdown();
-            return result;
+            return dialog._confirmed;
         }
 
         internal static bool ConfirmUpdate(string version)
         {
-            var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            SetupApplication.Current();
             var dialog = new SetupDialog(
                 Loc.Format("Str_Dialog_UpdateHeading", version),
                 Loc.Get("Str_Dialog_UpdateDetail"),
                 confirmation: true,
                 confirmLabel: Loc.Get("Str_Update"));
             dialog.ShowDialog();
-            bool result = dialog._confirmed;
-            application.Shutdown();
-            return result;
+            return dialog._confirmed;
         }
 
         internal static void ShowFailure(string message)
         {
-            var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            SetupApplication.Current();
             var dialog = new SetupDialog(Loc.Get("Str_Dialog_FailureHeading"), Loc.Translate(message), confirmation: false);
             dialog.ShowDialog();
-            application.Shutdown();
         }
 
         private void Ok_Click(object sender, RoutedEventArgs e) { _confirmed = true; Close(); }

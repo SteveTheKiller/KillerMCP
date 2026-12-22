@@ -112,8 +112,14 @@ internal static class ToolSearch
     {
         if (word.Length > 4 && word.EndsWith("ies", StringComparison.Ordinal)) word = word[..^3] + "y";
         else if (word.Length > 3 && word.EndsWith('s') && !word.EndsWith("ss", StringComparison.Ordinal)) word = word[..^1];
-        if (word.Length > 5 && word.EndsWith("ing", StringComparison.Ordinal)) word = word[..^3];
-        else if (word.Length > 4 && word.EndsWith("ed", StringComparison.Ordinal)) word = word[..^2];
-        return word.Length > 3 && word.EndsWith('e') ? word[..^1] : word;
+        if (word.Length > 5 && word.EndsWith("ing", StringComparison.Ordinal)) word = Single(word[..^3]);
+        else if (word.Length > 4 && word.EndsWith("ed", StringComparison.Ordinal)) word = Single(word[..^2]);
+        // Without its e, note would read as the word not.
+        return word.Length > 3 && word.EndsWith('e') && word != "note" ? word[..^1] : word;
     }
+
+    // Splitting doubles the last letter of split. Words such as call, pass and buzz end that way themselves, and
+    // settings are not about the word set.
+    private static string Single(string word) =>
+        word.Length > 3 && word[^1] == word[^2] && !"flsz".Contains(word[^1]) && word != "sett" ? word[..^1] : word;
 }

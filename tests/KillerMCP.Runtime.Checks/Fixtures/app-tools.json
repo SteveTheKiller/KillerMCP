@@ -38,6 +38,8 @@
   {"name":"killershot_capture_window","description":"Take a screenshot of one window with KillerShot, including a covered window, and return the saved PNG or JPEG path. Name the window by handle or by part of its title from killershot_list_windows."},
   {"name":"killershot_recent","description":"List up to 20 recent captures, optionally searching their titles, programs, notes, collections and recognized text. Search requires KillerShot 1.1.1 or later. Does not change the library."},
   {"name":"killershot_set_capture_note","description":"Set or clear the note on one capture in KillerShot's library, replacing its current note. Use the id from killershot_recent."},
+  {"name":"killershot_open_in_editor","description":"Open an image file in the KillerShot editor on the user's screen for annotation, redaction or cropping."},
+  {"name":"killerpdf_crop","description":"Crop or resize all or the selected pages of a local PDF into a new PDF, or clear a crop. Boxes are x,y,width,height in PDF points. Never changes the source."},
   {"name":"killer_create_pdf","description":"Create a new PDF from HTML or plain text. Use this to turn agent output or data from a Killer app into a PDF."},
   {"name":"killerscan_export_report_pdf","description":"Scan a network and create a PDF report with a device table."},
   {"name":"killerscan_save_report_note","description":"Scan a network and save the device report as a new KillerNotes note."},

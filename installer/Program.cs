@@ -75,7 +75,7 @@ namespace KillerMCP.Setup
                     if (!silent && !SetupDialog.ConfirmUninstall()) return 0;
                     IReadOnlyList<string> warnings = UninstallRegistered(destination);
                     foreach (string warning in warnings) Console.Error.WriteLine(warning);
-                    if (!silent && warnings.Count > 0) SetupDialog.ShowFailure(ClientWarningText(warnings));
+                    if (!silent && warnings.Count > 0) SetupDialog.ShowFailure(ClientWarnings.Text(warnings));
                     return 0;
                 }
                 if (silent)
@@ -255,17 +255,9 @@ namespace KillerMCP.Setup
         {
             using var installLease = AcquireInstallLease();
             IReadOnlyList<string> warnings = UninstallLeased(destination, removeRegistration: true);
-            try { RemoveInstalledApp(destination); }
-            catch (InvalidOperationException exception) when (warnings.Count > 0)
-            {
-                // The program files are gone, so a second uninstall no longer knows which clients were left.
-                throw new InvalidOperationException(ClientWarningText(warnings) + Environment.NewLine + exception.Message, exception);
-            }
+            ClientWarnings.KeepThrough(() => RemoveInstalledApp(destination), warnings);
             return warnings;
         }
-
-        internal static string ClientWarningText(IReadOnlyList<string> warnings) =>
-            "KillerMCP was removed, but these agent clients could not be updated:" + Environment.NewLine + string.Join(Environment.NewLine, warnings.Select(warning => warning.Substring("Warning: ".Length)));
 
         // KillerMCP installs for one account, so its install lease is a lock file in that account's own
         // KillerMCP folder. The family's machine-wide mutex name could be created or held by another local

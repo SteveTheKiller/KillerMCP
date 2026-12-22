@@ -45,10 +45,9 @@ namespace KillerMCP.Setup
 
         internal static int Run(string destination, bool isolated)
         {
-            var application = new System.Windows.Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            SetupApplication.Current();
             var wizard = new InstallerWizard(destination, isolated);
             bool? result = wizard.ShowDialog();
-            application.Shutdown();
             return result == true ? KillerFamily.Deployment.InstallerExitCodes.Success : KillerFamily.Deployment.InstallerExitCodes.Cancelled;
         }
 
@@ -125,7 +124,7 @@ namespace KillerMCP.Setup
                 await Task.WhenAll(uninstall, Task.Delay(700));
                 _installed = true;
                 Heading.Text = Loc.Get("Str_Setup_Uninstalled");
-                Status.Text = uninstall.Result.Count == 0 ? Loc.Get("Str_Setup_UninstalledStatus") : Loc.Translate(Program.ClientWarningText(uninstall.Result));
+                Status.Text = uninstall.Result.Count == 0 ? Loc.Get("Str_Setup_UninstalledStatus") : Loc.Translate(ClientWarnings.Text(uninstall.Result));
                 Status.Foreground = (Brush)FindResource("PrimaryBrush");
                 InstallButton.Content = Loc.Get("Str_Done");
                 InstallButton.IsEnabled = true;

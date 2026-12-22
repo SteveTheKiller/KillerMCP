@@ -294,12 +294,28 @@ internal static class ProgressiveDiscoveryChecks
             ("is my internet slow", ["killerscan_speed_test"]),
             ("turn a Word document into a PDF", ["killerpdf_convert_office"]),
             ("who makes the device with this MAC address", ["lookup_mac_vendor", "killerscan_mac_vendor"]),
+            ("splitting a pdf", ["killerpdf_split"]),
+            ("cropping a pdf", ["killerpdf_crop"]),
         })
         {
-            var reply = new ToolSession(false).Call("killermcp_find_tools", JsonSerializer.SerializeToElement(new { query, limit = 3 }), catalog, out _);
-            var found = JsonSerializer.SerializeToElement(reply).GetProperty("tools").EnumerateArray().Select(tool => tool.GetProperty("name").GetString()!).ToArray();
+            var found = Find(query, 3, catalog);
             if (!found.Any(name => right.Contains(name, StringComparer.Ordinal)))
                 failures.Add($"\"{query}\" must find {string.Join(" or ", right)} in the first three, got: {string.Join(", ", found)}");
+        }
+        // Words that only look alike must not bring in each other's tools.
+        foreach (var (query, right, wrong) in new[]
+        {
+            ("note", (name: "killernotes_get", description: "Read one note by ID."), (name: "killershell_read_event_log", description: "Read recent log entries. Does not clear or change logs.")),
+            ("settings", (name: "killershot_settings", description: "Read KillerShot's capture, recording and shortcut settings without changing them."), (name: "killerpdf_set_metadata", description: "Set the title of a local PDF.")),
+        })
+        {
+            var found = Find(query, 3, [new { right.name, right.description }, new { wrong.name, wrong.description }]);
+            if (!found.SequenceEqual([right.name])) failures.Add($"\"{query}\" must find only {right.name}, got: {string.Join(", ", found)}");
+        }
+        static string[] Find(string query, int limit, object[] tools)
+        {
+            var reply = new ToolSession(false).Call("killermcp_find_tools", JsonSerializer.SerializeToElement(new { query, limit }), tools, out _);
+            return [.. JsonSerializer.SerializeToElement(reply).GetProperty("tools").EnumerateArray().Select(tool => tool.GetProperty("name").GetString()!)];
         }
         if (failures.Count > 0) throw new Exception(string.Join(Environment.NewLine, failures));
     }
