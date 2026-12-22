@@ -22,6 +22,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - Setup shows its error and warning messages after you confirm an uninstall or update, instead of closing without them.
 - Setup asks you to close an open setup window from 2.0.0 or earlier before it installs, because closing that window later deletes the new setup file.
 - Linux: KillerMCP starts and connects clients when two environment variables differ only in case, such as `http_proxy` and `HTTP_PROXY`.
+- Linux: creating a Killendar appointment reaches the open Killendar instead of timing out.
 - Linux: client settings follow `HOME` and `XDG_CONFIG_HOME`, and new settings folders are private to your account.
 
 ### Changed

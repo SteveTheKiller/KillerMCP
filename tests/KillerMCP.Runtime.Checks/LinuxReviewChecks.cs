@@ -25,7 +25,7 @@ internal static class LinuxReviewChecks
             foreach (var (name, check) in new (string, Action<string, string, List<string>>)[]
             {
                 ("state folders", StateFolders), ("new account writes", NewAccountWrites), ("variable names", VariableNames), ("app packages", AppPackages),("reads", Reads), ("links", Links), ("mounts", Mounts), ("writes", Writes),
-                ("standard folders", StandardFolders), ("file tools", FileTools), ("published folders", PublishedFolders), ("private folders", PrivateFolders), ("update notice", UpdateNotice), ("signing", Signing),
+                ("standard folders", StandardFolders), ("file tools", FileTools), ("published folders", PublishedFolders), ("private folders", PrivateFolders), ("update notice", UpdateNotice), ("signing", Signing), ("appointments", Appointments),
             })
                 try { check(home, temp, failures); }
                 catch (Exception exception) { failures.Add("The " + name + " check ended with " + exception.GetType().Name + ": " + exception.Message); }
@@ -299,6 +299,42 @@ internal static class LinuxReviewChecks
         var answer = sign.CallAsync(JsonSerializer.SerializeToElement(new { path = temp + "/contract.pdf", output = temp + "/signed.pdf", pfx = temp + "/signer.pfx", pfxPassword = "x" }), CancellationToken.None).GetAwaiter().GetResult();
         if (!answer.IsError) failures.Add("A refused signature answered: " + answer.Text);
         if (File.Exists(log) || File.Exists(temp + "/signed.pdf")) failures.Add("KillerPDF started without the user's approval.");
+    }
+
+    // Killendar for Linux listens under a name made from its data folder: the start of the folder's SHA-256.
+    // The first name below was worked out with sha256sum. Killendar puts the socket in the shared temp folder.
+    private static void Appointments(string home, string temp, List<string> failures)
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var app = temp + "/Killendar";
+        File.WriteAllText(app, "#!/bin/sh\necho appointment-request-id-v1\n");
+        File.SetUnixFileMode(app, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        var folder = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(home + "/.local/share/Killendar"));
+        Environment.SetEnvironmentVariable("TMPDIR", "/tmp");
+        try
+        {
+            foreach (var (profile, name) in new (string?, string)[]
+            {
+                ("/killendar-check", "Killendar-7E20FB7A775E64EF-CalendarCommands"),
+                (null, "Killendar-" + Convert.ToHexString(folder)[..16] + "-CalendarCommands"),
+                ("not-a-full-path", "Killendar-" + Convert.ToHexString(folder)[..16] + "-CalendarCommands"),
+            })
+            {
+                Environment.SetEnvironmentVariable("KILLENDAR_PROFILE_ROOT", profile);
+                using var server = new System.IO.Pipes.NamedPipeServerStream(name, System.IO.Pipes.PipeDirection.InOut, 1,
+                    System.IO.Pipes.PipeTransmissionMode.Byte, System.IO.Pipes.PipeOptions.Asynchronous | System.IO.Pipes.PipeOptions.CurrentUserOnly);
+                var serve = Adapter095Checks.RespondAsync(server, false);
+                var tool = KillendarAdapter.CreateAppointmentAsync(app).GetAwaiter().GetResult() ?? throw new Exception("Creating appointments was not offered.");
+                var answer = tool.CallAsync(JsonSerializer.SerializeToElement(new { requestId = Guid.NewGuid(), title = "Site visit", start = "2026-10-01T09:00", end = "2026-10-01T10:00" }), CancellationToken.None).GetAwaiter().GetResult();
+                if (answer.IsError || !answer.Text.Contains("Site visit", StringComparison.Ordinal)) failures.Add("Killendar with the profile " + (profile ?? "of a normal account") + " did not get the appointment: " + answer.Text);
+                else serve.GetAwaiter().GetResult();
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("KILLENDAR_PROFILE_ROOT", null);
+            Environment.SetEnvironmentVariable("TMPDIR", temp);
+        }
     }
 
     // Setup is a Windows program, so a Linux user is sent to the release page.

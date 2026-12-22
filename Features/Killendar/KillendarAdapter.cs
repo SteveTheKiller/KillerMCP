@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO.Pipes;
+using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
@@ -225,7 +226,21 @@ public static class KillendarAdapter
         return ProcessRunner.RunAsync(path, prefix.Concat(arguments), timeout, maximumCharacters, cancellationToken);
     }
 
-    private static string CalendarPipeName => "Killendar-" + System.Diagnostics.Process.GetCurrentProcess().SessionId + "-CalendarCommands";
+    private static string CalendarPipeName => "Killendar-" + (OperatingSystem.IsWindows()
+        ? System.Diagnostics.Process.GetCurrentProcess().SessionId.ToString(CultureInfo.InvariantCulture) : LinuxProfile) + "-CalendarCommands";
+
+    // Killendar for Linux names its connection after its data folder, which KILLENDAR_PROFILE_ROOT can move.
+    private static string LinuxProfile
+    {
+        get
+        {
+            var root = Environment.GetEnvironmentVariable("KILLENDAR_PROFILE_ROOT");
+            var data = !string.IsNullOrWhiteSpace(root) && Path.IsPathRooted(root)
+                ? Path.Combine(Path.GetFullPath(root), "Local") : UserFolders.Get(Environment.SpecialFolder.LocalApplicationData);
+            return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.Combine(data, "Killendar"))))[..16];
+        }
+    }
+
     private static bool CalendarPipeMissing() => NotesContent.PipeMissing(CalendarPipeName);
 
     private static bool IsFile(string? path)
