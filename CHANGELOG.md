@@ -6,27 +6,27 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ## [2.0.1] - 2026-12-22
 
-2.0.1 starts each connection with a short list of discovery tools instead of every tool at once, adds Antigravity client registration, and extends agent file guards to cover Antigravity's settings and customization folders.
+2.0.1 gives agents a short list of discovery tools instead of every tool at once, adds Antigravity support, and fixes setup and Linux problems.
 
 ### Security
 
-- File reads refuse Antigravity's `mcp_config.json` files, desktop profile, session and account files, workspace MCP settings and the recovery copies setup leaves, and agent writes refuse `_agents` and `_agent` customization folders.
 - Tool results no longer leak protected files reached through `\\?\` paths or folder links into a protected store.
+- File reads refuse Antigravity's `mcp_config.json` files, desktop profile, session and account files, workspace MCP settings and the recovery copies setup leaves, and agent writes refuse `_agents` and `_agent` customization folders.
 
 ### Fixed
 
 - `format_sql` refuses SQL that is nested too deeply instead of stopping the whole MCP server, and formats statements up to its full 4,096 characters.
-- A blank client settings variable no longer puts client settings in the current folder.
 - KillerBench's evidence, knowledge, review and catalog tools no longer make some model services refuse the request.
-- Setup reads a client's settings again when the client creates or deletes them at the same moment.
-- `convert_toml` writes dates and times as they appear in the TOML instead of as internal date fields.
-- YAML output keeps Windows and less common line breaks inside text, and keys such as `a *b` read back correctly. `format_yaml` takes indent sizes 2 to 9, because 1 and 10 always failed.
-- Setup installs again when an earlier uninstall left its signed setup file behind, instead of refusing because the file is unregistered.
-- Setup shows its error and warning messages after you confirm an uninstall or update, instead of closing without them.
-- Setup asks you to close an open setup window from 2.0.0 or earlier before it installs, because closing that window later deletes the new setup file.
 - Linux: KillerMCP starts and connects clients when two environment variables differ only in case, such as `http_proxy` and `HTTP_PROXY`.
+- Setup installs again when an earlier uninstall left its signed setup file behind, instead of refusing because the file is unregistered.
+- Setup asks you to close an open setup window from 2.0.0 or earlier before it installs, because closing that window later deletes the new setup file.
+- Setup shows its error and warning messages after you confirm an uninstall or update, instead of closing without them.
+- Setup reads a client's settings again when the client creates or deletes them at the same moment.
 - Linux: creating a Killendar appointment reaches the open Killendar instead of timing out, and asks you to open Killendar when it is closed.
 - Linux: client settings follow `HOME` and `XDG_CONFIG_HOME`, and new settings folders are private to your account.
+- YAML output keeps Windows and less common line breaks inside text, and keys such as `a *b` read back correctly. `format_yaml` takes indent sizes 2 to 9, because 1 and 10 always failed.
+- `convert_toml` writes dates and times as they appear in the TOML instead of as internal date fields.
+- A blank client settings variable no longer puts client settings in the current folder.
 
 ### Changed
 
@@ -36,8 +36,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ### Added
 
-- `killermcp_run_readonly` and `killermcp_run_tool` run any installed tool by name without loading it, with the same argument, path and approval checks as a direct call.
 - Setup and `killermcp-configure` detect Antigravity and register KillerMCP in `~/.gemini/config/mcp_config.json`, or `~/.gemini/antigravity/mcp_config.json` when only that legacy file is present. Uninstall removes KillerMCP from both files.
+- `killermcp_run_readonly` and `killermcp_run_tool` run any installed tool by name without loading it, with the same argument, path and approval checks as a direct call.
 
 ## [2.0.0] - 2026-12-19
 
