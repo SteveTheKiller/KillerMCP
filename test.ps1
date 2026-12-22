@@ -29,6 +29,12 @@ function Check([string]$Name, [scriptblock]$Body) {
     if ($LASTEXITCODE -ne 0) { Fail "$Name failed with exit code $LASTEXITCODE - fix it before releasing" }
 }
 
+# These files never need the tests again. Anything a test or a package reads must stay out of this list.
+$docs = '^\.wrangler/|^docs/(screenshots/|[^/]+\.(md|png)$)|^(README|CONTRIBUTING|PRIVACY|SECURITY)\.md$'
+. (Join-Path $PSScriptRoot 'scripts\docs-only-tests.ps1')
+$pass = Start-TestPass $PSScriptRoot $docs
+if ($pass.Kept) { exit 0 }
+
 $runtime = Join-Path $PSScriptRoot 'tests\KillerMCP.Runtime.Checks\KillerMCP.Runtime.Checks.csproj'
 $work = Join-Path ([IO.Path]::GetTempPath()) ('KillerMCP-test-' + [guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($work) | Out-Null
@@ -82,6 +88,7 @@ try {
     if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+Save-TestPass $pass
 Write-Host ""
 if ($env:COMPUTERNAME -eq 'SHREDDER') {
     Write-Host "SKIPPED HERE: the administrator approval tests. SN01 and the Checks workflow run them." -ForegroundColor Yellow
