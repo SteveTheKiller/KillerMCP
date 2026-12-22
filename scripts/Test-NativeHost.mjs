@@ -358,6 +358,14 @@ const yamlJson = await request('tools/call', { name: 'convert_yaml', arguments: 
 assert.equal(JSON.parse(yamlJson.content[0].text).text, '{\n  "a": 1\n}');
 const formattedYaml = await request('tools/call', { name: 'format_yaml', arguments: { text: 'b: 2\na: 1', sortKeys: true } });
 assert.equal(JSON.parse(formattedYaml.content[0].text).text, 'a: 1\nb: 2\n');
+for (const [indentSize, expected] of [[1, 'Invalid arguments: indentSize must be at least 2'], [2, 'a:\n  b: 1\n'], [9, 'a:\n         b: 1\n'], [10, 'Invalid arguments: indentSize must be at most 9']]) {
+  const sized = await request('tools/call', { name: 'format_yaml', arguments: { text: 'a: {b: 1}', indentSize } });
+  assert.equal(sized.isError ? sized.content[0].text : JSON.parse(sized.content[0].text).text, expected);
+}
+const nestedSql = await request('tools/call', { name: 'format_sql', arguments: { sql: `select ${'('.repeat(60)}` } });
+assert.equal(nestedSql.isError, true);
+const sqlAfterNested = await request('tools/call', { name: 'format_sql', arguments: { sql: 'select a from t' } });
+assert.equal(sqlAfterNested.isError, undefined);
 const metaTags = await request('tools/call', { name: 'generate_meta_tags', arguments: { fields: { title: 'KillerTools' } } });
 const cryptoActions = listed.tools.find(tool => tool.name === 'crypt_text_private').inputSchema.properties.action.enum;
 const updatedEngine = cryptoActions.includes('encrypt');
