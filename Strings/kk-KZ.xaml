@@ -72,6 +72,7 @@
     <sys:String x:Key="Str_Error_EntryNotVerified">KillerMCP өзінің жою жазбасын тексере алмады.</sys:String>
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP өзінің жаңартылған жою жазбасын тексере алмады.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">Орнатылған KillerMCP орнату файлы жоқ, ал оның жою жазбасы басқа қалтаны көрсетеді. HKCU\{0} астындағы жазбаны жойып, орнатуды қайта іске қосыңыз.</sys:String>
+    <sys:String x:Key="Str_Error_SetupInUse">KillerMCP өзінің орнату файлын жоя алмады. Басқа KillerMCP терезелерін жауып, қайталап көріңіз.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">Тіркелмеген KillerMCP орнату файлы бұрыннан бар.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">Орнатылған KillerMCP орнату файлы немесе жою жазбасы өзгерген.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">KillerMCP жаңартуды тексеруін тіркеу мүмкін болмады.</sys:String>

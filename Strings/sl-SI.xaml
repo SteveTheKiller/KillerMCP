@@ -72,6 +72,7 @@
     <sys:String x:Key="Str_Error_EntryNotVerified">KillerMCP ni mogel preveriti svojega vnosa za odstranitev.</sys:String>
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP ni mogel preveriti posodobljenega vnosa za odstranitev.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">Nameščena namestitvena datoteka KillerMCP manjka, njen vnos za odstranitev pa navaja drugo mapo. Odstranite vnos pod HKCU\{0} in znova zaženite namestitev.</sys:String>
+    <sys:String x:Key="Str_Error_SetupInUse">KillerMCP ni mogel odstraniti svoje namestitvene datoteke. Zaprite druga okna KillerMCP in poskusite znova.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">Neregistrirana namestitvena datoteka KillerMCP že obstaja.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">Nameščena namestitvena datoteka KillerMCP ali njen vnos za odstranitev se je spremenil.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">Preverjanja posodobitev KillerMCP ni bilo mogoče registrirati.</sys:String>

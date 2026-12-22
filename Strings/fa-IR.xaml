@@ -72,6 +72,7 @@
     <sys:String x:Key="Str_Error_EntryNotVerified">KillerMCP نتوانست ورودی حذف نصب خود را تأیید کند.</sys:String>
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP نتوانست ورودی حذف نصب به‌روزشده خود را تأیید کند.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">فایل راه‌اندازی نصب‌شده KillerMCP وجود ندارد و ورودی حذف نصب آن به پوشه‌ای دیگر اشاره می‌کند. ورودی زیر HKCU\{0} را حذف کنید و راه‌اندازی را دوباره اجرا کنید.</sys:String>
+    <sys:String x:Key="Str_Error_SetupInUse">KillerMCP نتوانست فایل راه‌اندازی خود را حذف کند. پنجره‌های دیگر KillerMCP را ببندید و دوباره امتحان کنید.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">یک فایل راه‌اندازی KillerMCP ثبت‌نشده از قبل وجود دارد.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">فایل راه‌اندازی نصب‌شده KillerMCP یا ورودی حذف نصب آن تغییر کرده است.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">بررسی به‌روزرسانی KillerMCP ثبت نشد.</sys:String>

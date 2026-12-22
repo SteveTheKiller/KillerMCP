@@ -72,6 +72,7 @@
     <sys:String x:Key="Str_Error_EntryNotVerified">KillerMCP không thể xác minh mục gỡ cài đặt của nó.</sys:String>
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP không thể xác minh mục gỡ cài đặt đã được cập nhật của nó.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">Thiếu tệp thiết lập KillerMCP đã cài đặt, và mục gỡ cài đặt của nó chỉ đến một thư mục khác. Hãy xóa mục dưới HKCU\{0} rồi chạy lại thiết lập.</sys:String>
+    <sys:String x:Key="Str_Error_SetupInUse">KillerMCP không thể xóa tệp thiết lập của nó. Hãy đóng các cửa sổ KillerMCP khác rồi thử lại.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">Đã có sẵn một tệp thiết lập KillerMCP chưa được đăng ký.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">Tệp thiết lập KillerMCP đã cài đặt hoặc mục gỡ cài đặt đã bị thay đổi.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">Không thể đăng ký việc kiểm tra cập nhật KillerMCP.</sys:String>

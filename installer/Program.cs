@@ -8,7 +8,6 @@ using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
-using System.Text;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 
@@ -164,6 +163,7 @@ namespace KillerMCP.Setup
             using var installLease = AcquireInstallLease();
             if (enforceVersion) EnsureVersionAllowed(InstalledVersion(destination), CurrentVersion, allowDowngrade);
             using var repairLease = AcquireRepairLease();
+            SetupCopy.RemoveLeftovers(SetupAside(destination));
             ValidateSetupRegistration(destination);
             string parent = Path.GetDirectoryName(destination) ?? throw new InvalidOperationException("The installation directory is unavailable.");
             Directory.CreateDirectory(parent);
@@ -255,7 +255,12 @@ namespace KillerMCP.Setup
         {
             using var installLease = AcquireInstallLease();
             IReadOnlyList<string> warnings = UninstallLeased(destination, removeRegistration: true);
-            RemoveInstalledApp(destination);
+            try { RemoveInstalledApp(destination); }
+            catch (InvalidOperationException exception) when (warnings.Count > 0)
+            {
+                // The program files are gone, so a second uninstall no longer knows which clients were left.
+                throw new InvalidOperationException(ClientWarningText(warnings) + Environment.NewLine + exception.Message, exception);
+            }
             return warnings;
         }
 
@@ -556,6 +561,8 @@ namespace KillerMCP.Setup
                     throw new InvalidOperationException("The installed KillerMCP setup file is missing, and its uninstall entry names a different folder. Remove the entry under HKCU\\" + RegistryPath(destination) + " and run setup again.");
                 }
                 if (key != null && string.Equals(key.GetValue("SetupSha256") as string, Sha256(setup), StringComparison.OrdinalIgnoreCase)) return;
+                if (key == null && (!Directory.Exists(destination) || !ContainsFiles(destination))
+                    && SetupCopy.AcceptStranded(setup, Assembly.GetExecutingAssembly().Location, SetupAside(destination), SetupMoveRetry, IsTrustedSetup)) return;
                 if (!IsRecoverableSetup(destination, setup, key)) throw new InvalidOperationException(key == null ? "An unregistered KillerMCP setup file already exists." : "The installed KillerMCP setup file or uninstall entry has changed.");
             }
         }
@@ -624,23 +631,25 @@ namespace KillerMCP.Setup
 
         private static bool IsTrustedSetup(string setup) => KillerMCP.Signing.ReleaseSignature.IsKillerMcpRelease(setup);
 
+        // The entry goes last. If the setup copy cannot be moved, the entry still names it, so the user can
+        // uninstall again to finish.
         private static void RemoveInstalledApp(string destination)
         {
-            string setup = SetupCopyPath(destination);
+            string aside = SetupAside(destination);
+            SetupCopy.RemoveLeftovers(aside);
             UpdateBootstrap.Unregister(destination);
+            SetupCopy.Remove(SetupCopyPath(destination), aside, SetupMoveRetry);
             Registry.CurrentUser.DeleteSubKeyTree(RegistryPath(destination), false);
-            if (!File.Exists(setup)) return;
-            if (!Path.GetFullPath(Assembly.GetExecutingAssembly().Location).Equals(Path.GetFullPath(setup), StringComparison.OrdinalIgnoreCase)) { File.Delete(setup); return; }
-            Process.Start(SelfRemovalProcess(setup, Process.GetCurrentProcess().Id));
         }
 
-        internal static ProcessStartInfo SelfRemovalProcess(string setup, int processId)
-        {
-            string script = "Wait-Process -Id " + processId + " -ErrorAction SilentlyContinue; Remove-Item -LiteralPath '" + setup.Replace("'", "''") + "' -Force -ErrorAction SilentlyContinue";
-            string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
-            string powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-            return new ProcessStartInfo(powershell, "-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand " + encoded) { UseShellExecute = false, CreateNoWindow = true };
-        }
+        // How long setup waits for another program, such as a virus scanner, to let go of the setup copy.
+        private const int SetupMoveRetry = 5000;
+
+        // The setup copy is renamed, never copied, so this has to be on its drive. The Temp folder beside
+        // Programs is; the one in the TEMP variable can be on another. A test install stays inside its own folder.
+        private static string SetupAside(string destination) => TestRoot() is null
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp")
+            : Path.GetDirectoryName(destination)!;
 
         private static string ValidateTestRoot(string value)
         {

@@ -76,6 +76,7 @@
     <sys:String x:Key="Str_Error_EntryNotVerified">KillerMCP could not verify its uninstall entry.</sys:String>
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP could not verify its updated uninstall entry.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">The installed KillerMCP setup file is missing, and its uninstall entry names a different folder. Remove the entry under HKCU\{0} and run setup again.</sys:String>
+    <sys:String x:Key="Str_Error_SetupInUse">KillerMCP could not remove its setup file. Close other KillerMCP windows and try again.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">An unregistered KillerMCP setup file already exists.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">The installed KillerMCP setup file or uninstall entry has changed.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">Could not register the KillerMCP update check.</sys:String>

@@ -61,12 +61,15 @@ internal static class InstallerLifecycleReviewChecks
         }
         if (File.Exists(hold)) throw new InvalidOperationException("Setup left its repair hold file behind.");
         Console.WriteLine("PASS repair blocks setup; setup blocks new repairs until its lease ends (3 selected regressions)");
-        var removal = (System.Diagnostics.ProcessStartInfo)Invoke("SelfRemovalProcess", Path.Combine(scratch, "setup's copy.exe"), 12345)!;
-        string expectedPowerShell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
-        if (!string.Equals(removal.FileName, expectedPowerShell, StringComparison.OrdinalIgnoreCase) || removal.UseShellExecute || !removal.CreateNoWindow)
-            throw new InvalidOperationException("Uninstall self-removal did not use the trusted system PowerShell path.");
-        if (!removal.Arguments.Contains("-EncodedCommand")) throw new InvalidOperationException("Uninstall did not encode its self-removal command.");
-        Console.WriteLine("PASS self-removal uses full system PowerShell path without launching it (1 selected regression)");
+        // Text in a compiled program is stored as UTF-16, starting at an odd or an even byte.
+        byte[] compiled = File.ReadAllBytes(setup);
+        foreach (int start in new[] { 0, 1 })
+        {
+            string text = System.Text.Encoding.Unicode.GetString(compiled, start, (compiled.Length - start) / 2 * 2);
+            foreach (string shell in new[] { "powershell", "pwsh", "cmd.exe", "EncodedCommand" })
+                if (text.IndexOf(shell, StringComparison.OrdinalIgnoreCase) >= 0) throw new InvalidOperationException("Setup can still start a command shell: " + shell);
+        }
+        Console.WriteLine("PASS setup names no PowerShell or command prompt it could start (1 selected regression)");
     }
 
     private static object? Invoke(string method, params object?[] args)

@@ -72,6 +72,7 @@
     <sys:String x:Key="Str_Error_EntryNotVerified">KillerMCP 無法驗證其解除安裝項目。</sys:String>
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP 無法驗證其更新後的解除安裝項目。</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">已安裝的 KillerMCP 安裝檔案遺失，且其解除安裝項目指向另一個資料夾。請刪除 HKCU\{0} 下的該項目，然後重新執行安裝程式。</sys:String>
+    <sys:String x:Key="Str_Error_SetupInUse">KillerMCP 無法移除其安裝檔案。請關閉其他 KillerMCP 視窗後再試一次。</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">已存在一個未註冊的 KillerMCP 安裝檔案。</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">已安裝的 KillerMCP 安裝檔案或解除安裝項目已被變更。</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">無法註冊 KillerMCP 更新檢查。</sys:String>

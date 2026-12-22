@@ -72,6 +72,7 @@
     <sys:String x:Key="Str_Error_EntryNotVerified">KillerMCP tidak dapat memverifikasi entri pencopotan pemasangannya.</sys:String>
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP tidak dapat memverifikasi entri pencopotan pemasangannya yang telah diperbarui.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">Berkas penyiapan KillerMCP yang terinstal tidak ditemukan, dan entri pencopotan pemasangannya menyebut folder lain. Hapus entri di bawah HKCU\{0} dan jalankan penyiapan lagi.</sys:String>
+    <sys:String x:Key="Str_Error_SetupInUse">KillerMCP tidak dapat menghapus berkas penyiapannya. Tutup jendela KillerMCP lainnya dan coba lagi.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">Berkas penyiapan KillerMCP yang tidak terdaftar sudah ada.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">Berkas penyiapan KillerMCP yang terinstal atau entri pencopotan pemasangannya telah berubah.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">Tidak dapat mendaftarkan pemeriksaan pembaruan KillerMCP.</sys:String>

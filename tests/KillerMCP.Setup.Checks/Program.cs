@@ -101,7 +101,8 @@ try
     UpdatePreferences.Write(preferences, "off");
     Equal("off", UpdatePreferences.Read(preferences));
     Console.WriteLine("PASS update preference file");
-    return 0;
+
+    return SetupCopyChecks.Run(root) ? 0 : 1;
 }
 finally
 {

@@ -72,6 +72,7 @@
     <sys:String x:Key="Str_Error_EntryNotVerified">KillerMCP kunne ikke verifisere avinstallasjonsoppføringen sin.</sys:String>
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP kunne ikke verifisere den oppdaterte avinstallasjonsoppføringen sin.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">Den installerte KillerMCP-oppsettfilen mangler, og avinstallasjonsoppføringen peker til en annen mappe. Fjern oppføringen under HKCU\{0} og kjør Setup på nytt.</sys:String>
+    <sys:String x:Key="Str_Error_SetupInUse">KillerMCP kunne ikke fjerne oppsettfilen sin. Lukk andre KillerMCP-vinduer og prøv igjen.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">Det finnes allerede en uregistrert KillerMCP-oppsettfil.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">Den installerte KillerMCP-oppsettfilen eller avinstallasjonsoppføringen er endret.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">Kunne ikke registrere oppdateringskontrollen for KillerMCP.</sys:String>

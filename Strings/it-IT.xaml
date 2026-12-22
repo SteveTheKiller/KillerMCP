@@ -72,6 +72,7 @@
     <sys:String x:Key="Str_Error_EntryNotVerified">KillerMCP non è riuscito a verificare la propria voce di disinstallazione.</sys:String>
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP non è riuscito a verificare la voce di disinstallazione aggiornata.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">Il file di installazione di KillerMCP non è presente e la sua voce di disinstallazione indica un'altra cartella. Rimuovi la voce sotto HKCU\{0} ed esegui di nuovo l'installazione.</sys:String>
+    <sys:String x:Key="Str_Error_SetupInUse">KillerMCP non è riuscito a rimuovere il proprio file di installazione. Chiudi le altre finestre di KillerMCP e riprova.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">Esiste già un file di installazione di KillerMCP non registrato.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">Il file di installazione di KillerMCP o la sua voce di disinstallazione è cambiato.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">Impossibile registrare il controllo degli aggiornamenti di KillerMCP.</sys:String>

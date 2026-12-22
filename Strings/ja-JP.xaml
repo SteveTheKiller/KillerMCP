@@ -72,6 +72,7 @@
     <sys:String x:Key="Str_Error_EntryNotVerified">KillerMCP はアンインストール用エントリを検証できませんでした。</sys:String>
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP は更新後のアンインストール用エントリを検証できませんでした。</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">インストール済みの KillerMCP セットアップ ファイルが見つからず、アンインストール用エントリが別のフォルダーを指しています。HKCU\{0} の下にあるエントリを削除して、セットアップをもう一度実行してください。</sys:String>
+    <sys:String x:Key="Str_Error_SetupInUse">KillerMCP はセットアップ ファイルを削除できませんでした。ほかの KillerMCP ウィンドウを閉じて、もう一度お試しください。</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">登録されていない KillerMCP セットアップ ファイルが既に存在します。</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">インストール済みの KillerMCP セットアップ ファイルまたはアンインストール用エントリが変更されています。</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">KillerMCP の更新確認を登録できませんでした。</sys:String>

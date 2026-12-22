@@ -72,6 +72,7 @@
     <sys:String x:Key="Str_Error_EntryNotVerified">KillerMCP konnte seinen Deinstallationseintrag nicht überprüfen.</sys:String>
     <sys:String x:Key="Str_Error_EntryUpdateNotVerified">KillerMCP konnte seinen aktualisierten Deinstallationseintrag nicht überprüfen.</sys:String>
     <sys:String x:Key="Str_Error_EntryOtherFolder">Die installierte KillerMCP-Setupdatei fehlt, und ihr Deinstallationseintrag nennt einen anderen Ordner. Entfernen Sie den Eintrag unter HKCU\{0} und führen Sie das Setup erneut aus.</sys:String>
+    <sys:String x:Key="Str_Error_SetupInUse">KillerMCP konnte seine Setupdatei nicht entfernen. Schließen Sie andere KillerMCP-Fenster und versuchen Sie es erneut.</sys:String>
     <sys:String x:Key="Str_Error_SetupUnregistered">Es ist bereits eine nicht registrierte KillerMCP-Setupdatei vorhanden.</sys:String>
     <sys:String x:Key="Str_Error_SetupChanged">Die installierte KillerMCP-Setupdatei oder ihr Deinstallationseintrag wurde geändert.</sys:String>
     <sys:String x:Key="Str_Error_UpdateCheckNotRegistered">Die KillerMCP-Updateprüfung konnte nicht registriert werden.</sys:String>

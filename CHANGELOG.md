@@ -18,12 +18,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - A blank client settings variable no longer puts client settings in the current folder.
 - KillerBench's evidence, knowledge, review and catalog tools no longer make some model services refuse the request.
 - Setup reads a client's settings again when the client creates or deletes them at the same moment.
+- Setup installs again when an earlier uninstall left its signed setup file behind, instead of refusing because the file is unregistered.
 - Linux: KillerMCP starts and connects clients when two environment variables differ only in case, such as `http_proxy` and `HTTP_PROXY`.
 - Linux: client settings follow `HOME` and `XDG_CONFIG_HOME`, and new settings folders are private to your account.
 
 ### Changed
 
 - The tool list starts with six discovery tools. Agents search, load and unload groups that match killertools.net's categories and each installed app, and the client is told when the list changes. `--all-tools` or `KILLERMCP_ALL_TOOLS=1` lists everything as before.
+- Uninstall no longer starts a hidden PowerShell to delete its own setup file. Setup moves the file to your Temp folder, and the next KillerMCP install or uninstall deletes it.
 
 ### Added
 

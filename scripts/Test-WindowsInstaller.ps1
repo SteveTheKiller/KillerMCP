@@ -266,6 +266,40 @@ try {
     $uninstall = Invoke-SetupCheck -FilePath $setup -ArgumentList '/silent', '/uninstall' -Wait -PassThru -WindowStyle Hidden
     if ($uninstall.ExitCode -ne 0 -or (Test-Path -LiteralPath $installed)) { throw 'Final uninstall after the stranded-folder checks failed.' }
 
+    # Windows Settings starts the installed setup copy, which cannot delete itself while it runs. It moves out of
+    # the way, and the next install deletes the file it left. A test install keeps that file in its own folder.
+    $leftovers = { @(Get-ChildItem -LiteralPath $scratch -File -Filter 'KillerMCP-Setup-removed-*.exe') }
+    $install = Invoke-SetupCheck -FilePath $setup -ArgumentList '/silent' -Wait -PassThru -WindowStyle Hidden
+    if ($install.ExitCode -ne 0) { throw "Install before the setup copy checks failed with exit code $($install.ExitCode)." }
+    $uninstall = Invoke-SetupCheck -FilePath $setupCopy -ArgumentList '/silent', '/uninstall' -Wait -PassThru -WindowStyle Hidden
+    if ($uninstall.ExitCode -ne 0 -or (Test-Path -LiteralPath $installed) -or (Test-Path -LiteralPath $setupCopy) -or (Test-Path -LiteralPath $uninstallKey)) { throw "The installed setup copy did not uninstall KillerMCP and itself (exit $($uninstall.ExitCode)): $($uninstall.Error)" }
+    if ((& $leftovers).Count -ne 1) { throw "The installed setup copy left $((& $leftovers).Count) moved files instead of one." }
+    $install = Invoke-SetupCheck -FilePath $setup -ArgumentList '/silent' -Wait -PassThru -WindowStyle Hidden
+    if ($install.ExitCode -ne 0 -or (& $leftovers).Count -ne 0) { throw "The next install did not delete the moved setup copy (exit $($install.ExitCode))." }
+
+    # A setup copy another program holds keeps its uninstall entry, so uninstalling again finishes the job.
+    $holder = [IO.File]::Open($setupCopy, 'Open', 'Read', 'None')
+    try { $blocked = Invoke-SetupCheck -FilePath $setup -ArgumentList '/silent', '/uninstall' -Wait -PassThru -WindowStyle Hidden }
+    finally { $holder.Dispose() }
+    if ($blocked.ExitCode -ne 1618 -or -not (Test-Path -LiteralPath $setupCopy) -or -not (Test-Path -LiteralPath $uninstallKey)) { throw "Uninstall did not keep the entry of a setup copy in use (exit $($blocked.ExitCode)): $($blocked.Error)" }
+    $uninstall = Invoke-SetupCheck -FilePath $setup -ArgumentList '/silent', '/uninstall' -Wait -PassThru -WindowStyle Hidden
+    if ($uninstall.ExitCode -ne 0 -or (Test-Path -LiteralPath $setupCopy) -or (Test-Path -LiteralPath $uninstallKey) -or (& $leftovers).Count -ne 0) { throw "A second uninstall did not finish after the setup copy was released (exit $($uninstall.ExitCode))." }
+
+    # A setup copy without an entry or program files is replaced only when it is a signed KillerMCP release.
+    Copy-Item -LiteralPath $setup -Destination $setupCopy
+    [IO.File]::AppendAllText($setupCopy, 'modified')
+    $blocked = Invoke-SetupCheck -FilePath $setup -ArgumentList '/silent' -Wait -PassThru -WindowStyle Hidden
+    if ($blocked.ExitCode -eq 0 -or -not (Test-Path -LiteralPath $setupCopy) -or (Test-Path -LiteralPath $installed)) { throw 'Install replaced a stranded setup copy that is not a signed KillerMCP release.' }
+    Remove-Item -LiteralPath $setupCopy
+    if ($PreviousSignedSetup) {
+        Copy-Item -LiteralPath $PreviousSignedSetup -Destination $setupCopy
+        $install = Invoke-SetupCheck -FilePath $setup -ArgumentList '/silent' -Wait -PassThru -WindowStyle Hidden
+        if ($install.ExitCode -ne 0 -or (& $leftovers).Count -ne 0) { throw "Install did not replace a stranded signed setup copy (exit $($install.ExitCode)): $($install.Error)" }
+        $uninstall = Invoke-SetupCheck -FilePath $setup -ArgumentList '/silent', '/uninstall' -Wait -PassThru -WindowStyle Hidden
+        if ($uninstall.ExitCode -ne 0) { throw "Uninstall after the stranded setup copy check failed with exit code $($uninstall.ExitCode)." }
+        Write-Output 'A stranded signed setup copy was replaced.'
+    }
+
     if ($PreviousSignedSetup -and $PreviousSignedInstall) {
         if ((Get-AuthenticodeSignature -LiteralPath $PreviousSignedSetup).Status -ne 'Valid') { throw 'The previous setup fixture is not signed and trusted.' }
         New-Item -ItemType Directory -Path $installed -Force | Out-Null
