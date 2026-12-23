@@ -151,8 +151,8 @@ if (-not $SkipSign) {
 }
 
 Step 'Building KillerMCP Setup'
-Invoke-Checked { powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Build-WindowsInstaller.ps1 -ArtifactRoot $ArtifactRoot @signArgs } 'KillerMCP installer build failed.'
-Invoke-Checked { powershell -NoProfile -ExecutionPolicy Bypass -File scripts\Build-WindowsInstaller.ps1 -ArtifactRoot $ArtifactRoot -Store @signArgs } 'KillerMCP Store installer build failed.'
+Invoke-Checked { pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\Build-WindowsInstaller.ps1 -ArtifactRoot $ArtifactRoot @signArgs } 'KillerMCP installer build failed.'
+Invoke-Checked { pwsh -NoProfile -ExecutionPolicy Bypass -File scripts\Build-WindowsInstaller.ps1 -ArtifactRoot $ArtifactRoot -Store @signArgs } 'KillerMCP Store installer build failed.'
 foreach ($setup in $setups) { if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { Fail "Installer was not produced: $setup" } }
 
 if ($SkipSign) {

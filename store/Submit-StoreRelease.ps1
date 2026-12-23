@@ -167,7 +167,7 @@ if ($PreflightOnly) { Write-Host "  Store preflight OK."; return }
 $listingArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $listingScript,
     '-App', 'KillerMCP', '-ListingsOnly', '-StoreProductId', $ProductId, '-StoreDirectory', $PSScriptRoot)
 if (-not $DryRun) { $listingArgs += '-DraftOnly' }
-& powershell @listingArgs
+& pwsh @listingArgs
 if ($LASTEXITCODE -ne 0) { throw 'Store listing sync failed. The installer was not submitted.' }
 
 if ($package.packageUrl -eq $PackageUrl) {
