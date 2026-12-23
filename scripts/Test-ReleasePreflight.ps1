@@ -1,5 +1,7 @@
 param([string]$ScratchRoot = '')
 
+# Runs release.ps1 in a made-up repository with stand-in tools, and checks what stops it before anything is built.
+# The steps every Killer app shares have their own test in KillerUI, tests/Test-ReleaseSteps.ps1.
 $ErrorActionPreference = 'Stop'
 $repository = Split-Path -Parent $PSScriptRoot
 $ScratchRoot = & (Join-Path $PSScriptRoot 'Get-ArtifactRoot.ps1') -ArtifactRoot $ScratchRoot
@@ -36,12 +38,14 @@ Git $engine @('commit', '--quiet', '-m', 'Fixture engine')
 Git $seed @('init', '--initial-branch=main', '--quiet')
 Git $seed @('config', 'user.name', $authorName)
 Git $seed @('config', 'user.email', $authorEmail)
-Copy-Item -LiteralPath (Join-Path $repository 'release.ps1') -Destination (Join-Path $seed 'release.ps1')
-[IO.Directory]::CreateDirectory((Join-Path $seed 'scripts')) | Out-Null
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Get-ArtifactRoot.ps1') -Destination (Join-Path $seed 'scripts\Get-ArtifactRoot.ps1')
+foreach ($file in 'release.ps1', 'build\kit\ReleaseSteps.ps1', 'scripts\Get-ArtifactRoot.ps1', 'scripts\docs-only-tests.ps1') {
+    [IO.Directory]::CreateDirectory((Split-Path -Parent (Join-Path $seed $file))) | Out-Null
+    Copy-Item -LiteralPath (Join-Path $repository $file) -Destination (Join-Path $seed $file)
+}
+FixtureFile (Join-Path $seed 'test.ps1') "`$docs = '^README\.md`$'"
 FixtureFile (Join-Path $seed 'KillerMCP.csproj') '<Project><PropertyGroup><Version>0.6.0</Version><ReleaseDate>2026-10-20</ReleaseDate></PropertyGroup></Project>'
-FixtureFile (Join-Path $seed 'scripts\Test-PluginVersion.ps1') "Write-Output 'Fixture plugin check'"
-FixtureFile (Join-Path $seed 'CHANGELOG.md') '## [0.6.0] - 2026-10-20'
+FixtureFile (Join-Path $seed 'CHANGELOG.md') "## [0.6.0] - 2026-10-20`n`n- A fixture change."
+FixtureFile (Join-Path $seed 'scripts\Build-WindowsInstaller.ps1') "Write-Output 'INSTALLER_STARTED'; exit 17"
 # The fixture never contacts the Store or submits a package.
 FixtureFile (Join-Path $seed 'store\Submit-StoreRelease.ps1') 'param($ProductId, $PackageUrl, [switch]$PreflightOnly); if (-not $PreflightOnly) { throw "STORE_SUBMISSION_MUST_NOT_RUN" }; Write-Output "STORE_PREFLIGHT"'
 # The package repository check lives beside the checkout, so the fixture has one that answers without the network.
@@ -53,81 +57,84 @@ Git $scratch @('clone', '--bare', '--quiet', $seed, $remote)
 Git $scratch @('-c', 'protocol.file.allow=always', 'clone', '--recurse-submodules', '--quiet', $remote, $checkout)
 Git $checkout @('config', 'user.name', $authorName)
 Git $checkout @('config', 'user.email', $authorEmail)
-FixtureFile (Join-Path $checkout 'unpublished.txt') 'Unpublished fixture commit'
-Git $checkout @('add', 'unpublished.txt')
-Git $checkout @('commit', '--quiet', '-m', 'Unpublished fixture change')
 
-$hostExecutable = (Get-Process -Id $PID).Path
-foreach ($mode in @('-DryRun', '-SkipSign')) {
-    $command = "function global:dotnet { Write-Output 'BUILD_STARTED'; `$global:LASTEXITCODE = 17 }; & '$checkout\release.ps1' $mode"
-    $output = & $hostExecutable -NoProfile -ExecutionPolicy Bypass -Command $command 2>&1
-    $exit = $LASTEXITCODE
-    $text = $output -join "`n"
-    if ($exit -ne 1 -or $text -notlike '*Local main and origin/main differ*' -or $text -like '*BUILD_STARTED*') {
-        throw "Unpublished $mode did not stop before the build (exit $exit):`n$text`nFixture retained at $scratch"
-    }
-    Write-Output "PASS: $mode refuses unpublished commits before building."
-}
-$matched = Join-Path $scratch 'matched'
-Git $scratch @('-c', 'protocol.file.allow=always', 'clone', '--recurse-submodules', '--quiet', $remote, $matched)
-foreach ($mode in @('-DryRun', '-SkipSign', '')) {
-    foreach ($case in @(
-        @{ Heading = 'Unreleased'; Error = '*still marked Unreleased*' },
-        @{ Heading = '2026-10-19'; Error = '*ReleaseDate must match*' }
-    )) {
-        FixtureFile (Join-Path $matched 'CHANGELOG.md') ("## [0.6.0] - " + $case.Heading)
-        $command = "function global:dotnet { Write-Output 'BUILD_STARTED'; `$global:LASTEXITCODE = 17 }; & '$matched\release.ps1' $mode"
-        $output = & $hostExecutable -NoProfile -ExecutionPolicy Bypass -Command $command 2>&1
-        $text = $output -join "`n"
-        if ($LASTEXITCODE -ne 1 -or $text -notlike $case.Error -or $text -like '*BUILD_STARTED*') {
-            throw "Release date validation failed for '$mode' and '$($case.Heading)':`n$text`nFixture retained at $scratch"
-        }
-    }
-}
-FixtureFile (Join-Path $matched 'CHANGELOG.md') '## [0.6.0] - 2026-10-20'
-Write-Output 'PASS: dry runs and publishing reject unreleased or mismatched dates before building.'
-$command = "function global:dotnet { Write-Output 'BUILD_STARTED'; `$global:LASTEXITCODE = 17 }; & '$matched\release.ps1' -DryRun"
-$output = & $hostExecutable -NoProfile -ExecutionPolicy Bypass -Command $command 2>&1
-$text = $output -join "`n"
-if ($LASTEXITCODE -ne 1 -or $text -notlike '*BUILD_STARTED*' -or $text -like '*Local main and origin/main differ*') {
-    throw "A matching checkout did not reach the build boundary:`n$text`nFixture retained at $scratch"
-}
-if ($text -notlike '*STORE_PREFLIGHT*' -or $text -like '*STORE_SUBMISSION_MUST_NOT_RUN*') {
-    throw "The release did not restrict Store access to preflight before building:`n$text`nFixture retained at $scratch"
-}
-if ($text -notlike '*APT_PREFLIGHT*') { throw "The release did not check the package repository before building:`n$text`nFixture retained at $scratch" }
-Write-Output 'PASS: a matching checkout reaches the build boundary.'
-
-# Runs a release with stand-in commands. Its error output is part of the result, not a failure of this test.
-function Invoke-Release([string]$Command) {
+# Runs a release with SimplySign open and a dotnet that fails. Before can replace either one. Its error output is part of
+# the result, not a failure of this test.
+function Invoke-Release([string]$Mode, [string]$Before = '', [string]$In = $checkout) {
     $ErrorActionPreference = 'Continue'
-    $output = & $hostExecutable -NoProfile -ExecutionPolicy Bypass -Command $Command 2>&1
+    $output = & pwsh -NoProfile -ExecutionPolicy Bypass -Command @"
+function global:dotnet { Write-Output 'BUILD_STARTED'; `$global:LASTEXITCODE = 17 }
+function global:Get-Process { 'SimplySignDesktop' }
+$Before
+& '$In\release.ps1' $Mode -ArtifactRoot '$scratch\output'
+"@ 2>&1
     [pscustomobject]@{ Exit = $LASTEXITCODE; Text = ($output | ForEach-Object { "$_" }) -join "`n" }
 }
 
+$script:failed = 0
+function Check([string]$Name, $Result, [string[]]$Says = @(), [string[]]$Never = @()) {
+    $wrong = @(
+        if ($Result.Exit -ne 1) { "it ended with exit code $($Result.Exit), expected 1" }
+        foreach ($text in $Says) { if (-not $Result.Text.Contains($text)) { "it never said: $text" } }
+        foreach ($text in @($Never) + 'STORE_SUBMISSION_MUST_NOT_RUN') { if ($Result.Text.Contains($text)) { "it should not have said: $text" } }
+    )
+    if (-not $wrong.Count) { Write-Output "PASS: $Name"; return }
+    $script:failed++
+    Write-Output "FAIL: $Name`n  $($wrong -join "`n  ")`n$($Result.Text -replace '(?m)^', '    | ')"
+}
+
+# Commits a changelog, sends it to the fixture's own remote and saves the test result for that commit.
+$record = Join-Path $checkout '.git\killer-test-pass'
+function Save-Changelog([string]$Heading) {
+    FixtureFile (Join-Path $checkout 'CHANGELOG.md') "## [0.6.0] - $Heading`n`n- A fixture change."
+    Git $checkout @('commit', '--quiet', '--allow-empty', '-am', "Fixture changelog $Heading")
+    Git $checkout @('push', '--quiet', 'origin', 'main')
+    [IO.File]::WriteAllText($record, (& git.exe -C $checkout rev-parse HEAD))
+}
+
+$early = 'BUILD_STARTED', 'STORE_PREFLIGHT', 'APT_PREFLIGHT'
+Save-Changelog '2026-10-20'
+Check 'an unsigned build is refused outside a rehearsal' (Invoke-Release '-SkipSign') -Says '-SkipSign needs -DryRun' -Never $early
+Check 'SimplySign has to be open' (Invoke-Release '-DryRun' -Before 'function global:Get-Process { }') -Says 'SimplySign Desktop is not running' -Never $early
+Remove-Item -LiteralPath $record
+Check 'a missing test result stops it' (Invoke-Release '-DryRun -SkipSign') -Says 'There is no saved test result' -Never $early
+Save-Changelog '2026-10-20'
+
+$result = Invoke-Release '-DryRun'
+Check 'a ready checkout gets through every check before the first dotnet command' $result -Says 'STORE_PREFLIGHT', 'APT_PREFLIGHT', 'BUILD_STARTED'
+Check '-SkipStore leaves the Store alone' (Invoke-Release '-DryRun -SkipStore') -Says 'APT_PREFLIGHT', 'BUILD_STARTED' -Never 'STORE_PREFLIGHT'
+Check 'an unsigned rehearsal leaves the Store alone' (Invoke-Release '-DryRun -SkipSign') -Says 'APT_PREFLIGHT', 'BUILD_STARTED' -Never 'STORE_PREFLIGHT'
+
 # The dash check stops the release when git grep cannot run, instead of passing because it found nothing.
-$result = Invoke-Release "function global:dotnet { Write-Output 'BUILD_STARTED'; `$global:LASTEXITCODE = 17 }; & '$matched\release.ps1' -DryRun -SkipStore"
-if ($result.Exit -ne 1 -or $result.Text -notlike '*BUILD_STARTED*' -or $result.Text -like '*STORE_PREFLIGHT*' -or $result.Text -like '*STORE_SUBMISSION_MUST_NOT_RUN*') {
-    throw "Skipping Store did not bypass Store preflight while retaining the build:`n$($result.Text)"
-}
-Write-Output 'PASS: SkipStore bypasses Store access and still reaches the build.'
+$grep = "function global:git { if (`$args[0] -eq 'grep') { [Console]::Error.WriteLine('fatal: fixture grep failure'); `$global:LASTEXITCODE = 128; return }; & git.exe @args }"
+Check 'a dash check that cannot run stops it' (Invoke-Release '-DryRun -SkipSign' -Before $grep) -Says 'could not search the files for en and em dashes' -Never 'BUILD_STARTED'
 
-$result = Invoke-Release "function global:git { if (`$args[0] -eq 'grep') { [Console]::Error.WriteLine('fatal: fixture grep failure'); `$global:LASTEXITCODE = 128; return }; & git.exe @args }; function global:dotnet { Write-Output 'BUILD_STARTED'; `$global:LASTEXITCODE = 17 }; & '$matched\release.ps1' -DryRun"
-$text = $result.Text
-if ($result.Exit -ne 1 -or $text -like '*BUILD_STARTED*' -or $text -notlike '*dash check could not run*') {
-    throw "A failed dash check did not stop the release:`n$text`nFixture retained at $scratch"
-}
-Write-Output 'PASS: a dash check that cannot run stops the release.'
+$report = Join-Path $scratch 'report.json'
+$list = "function global:dotnet { if (`$args -contains 'list') { Get-Content -LiteralPath '$report' }; `$global:LASTEXITCODE = 0 }"
+FixtureFile $report '{"version":1,"projects":[{"path":"KillerMCP.csproj","frameworks":[{"framework":"net10.0","topLevelPackages":[{"id":"Fixture.Package","resolvedVersion":"1.0.0","vulnerabilities":[{"severity":"High","advisoryurl":"https://example.invalid/advisory"}]}]}]}]}'
+Check 'a vulnerable package stops it' (Invoke-Release '-DryRun -SkipSign' -Before $list) -Says 'Fixture.Package' -Never 'INSTALLER_STARTED'
+FixtureFile $report '{"version":1,"projects":[{"path":"KillerMCP.csproj"}]}'
+Check 'safe packages let the build start, and a failed build stops it' (Invoke-Release '-DryRun -SkipSign' -Before $list) -Says 'INSTALLER_STARTED', 'installer build failed'
 
-# Vulnerable dependencies stop the release before the tests and the installer.
-$vulnerable = Join-Path $scratch 'vulnerable.json'
-FixtureFile $vulnerable '{"version":1,"projects":[{"path":"KillerMCP.csproj","frameworks":[{"framework":"net10.0","topLevelPackages":[{"id":"Fixture.Package","resolvedVersion":"1.0.0","vulnerabilities":[{"severity":"High","advisoryurl":"https://example.invalid/advisory"}]}]}]}]}'
-$result = Invoke-Release "function global:dotnet { if (`$args -contains 'list') { Get-Content -LiteralPath '$vulnerable'; `$global:LASTEXITCODE = 0; return }; if (`$args[0] -eq 'run') { Write-Output 'TESTS_STARTED'; `$global:LASTEXITCODE = 17; return }; `$global:LASTEXITCODE = 0 }; & '$matched\release.ps1' -DryRun"
-$text = $result.Text
-if ($result.Exit -ne 1 -or $text -like '*TESTS_STARTED*' -or $text -notlike '*Fixture.Package*') {
-    throw "A vulnerable dependency did not stop the release:`n$text`nFixture retained at $scratch"
+$bare = Join-Path $scratch 'no-engine'
+Git $scratch @('clone', '--quiet', $remote, $bare)
+Check 'a missing engine stops it' (Invoke-Release '-DryRun -SkipSign' -In $bare) -Says 'git submodule update --init' -Never $early
+$inner = Join-Path $checkout 'dependencies\KillerTools'
+Git $inner @('-c', "user.name=$authorName", '-c', "user.email=$authorEmail", 'commit', '--quiet', '--allow-empty', '-m', 'Fixture engine change')
+Check 'an engine off its pinned commit stops it' (Invoke-Release '-DryRun -SkipSign') -Says 'differs from the pinned commit' -Never $early
+Git $checkout @('-c', 'protocol.file.allow=always', 'submodule', 'update', '--quiet')
+
+foreach ($mode in '-DryRun -SkipSign', '') {
+    Save-Changelog 'Unreleased'
+    Check "an unreleased changelog stops it, options '$mode'" (Invoke-Release $mode) -Says 'is Unreleased' -Never 'BUILD_STARTED'
+    Save-Changelog '2026-10-19'
+    Check "a date that differs from the project stops it, options '$mode'" (Invoke-Release $mode) -Says 'They have to match' -Never 'BUILD_STARTED'
 }
-Write-Output 'PASS: a vulnerable dependency stops the release.'
+Save-Changelog '2026-10-20'
+Git $checkout @('commit', '--quiet', '--allow-empty', '-m', 'Unpublished fixture change')
+foreach ($mode in '-DryRun', '-DryRun -SkipSign') {
+    Check "an unpublished commit stops it, options '$mode'" (Invoke-Release $mode) -Says "aren't on GitHub yet" -Never $early
+}
 
 # Lengthy Windows suites belong to Test-All, not the release path.
 $testAll = Get-Content -LiteralPath (Join-Path $repository 'scripts\Test-All.ps1') -Raw
@@ -138,37 +145,6 @@ foreach ($suite in $windowsSuites) {
 }
 Write-Output 'PASS: Windows regression suites remain separate from release.'
 
-# A GitHub release that cannot be created removes the tag it pushed, so the release can run again.
-# The fixture checkout's origin is the fixture's own bare repository.
-# Publish-Release runs gh as a program, so the fixtures are programs too, not session functions.
-$failingGh = Join-Path $scratch 'gh-fails.cmd'
-FixtureFile $failingGh "@echo fixture release failure 1>&2`r`n@exit /b 1`r`n"
-$missingGh = Join-Path $scratch 'gh-missing.exe'
-try {
-    $notes = Join-Path $scratch 'notes.md'
-    FixtureFile $notes 'Fixture notes'
-    $published = $null
-    try { & (Join-Path $PSScriptRoot 'Publish-Release.ps1') -Repository $matched -Tag 'v0.6.0' -Assets @($notes) -NotesFile $notes -GhPath $failingGh } catch { $published = $_.Exception.Message }
-    if (-not $published -or $published -notlike '*removed from origin*') { throw "A failed GitHub release did not report its tag cleanup: $published`nFixture retained at $scratch" }
-    if (& git.exe -C $remote tag --list 'v0.6.0') { throw "A failed GitHub release left its tag on origin.`nFixture retained at $scratch" }
-    if (& git.exe -C $matched tag --list 'v0.6.0') { throw "A failed GitHub release left its local tag.`nFixture retained at $scratch" }
-}
-finally {
-    Remove-Item -Path Function:\gh -ErrorAction SilentlyContinue
-}
-Write-Output 'PASS: a failed GitHub release removes the tag it pushed.'
-
-# A gh that cannot run at all removes the tag too.
-try {
-    $published = $null
-    try { & (Join-Path $PSScriptRoot 'Publish-Release.ps1') -Repository $matched -Tag 'v0.6.0' -Assets @($notes) -NotesFile $notes -GhPath $missingGh } catch { $published = $_.Exception.Message }
-    if (-not $published -or $published -notlike '*removed from origin*') { throw "A GitHub CLI that could not run did not report its tag cleanup: $published`nFixture retained at $scratch" }
-    if (& git.exe -C $remote tag --list 'v0.6.0') { throw "A GitHub CLI that could not run left its tag on origin.`nFixture retained at $scratch" }
-    if (& git.exe -C $matched tag --list 'v0.6.0') { throw "A GitHub CLI that could not run left its local tag.`nFixture retained at $scratch" }
-}
-finally {
-    Remove-Item -Path Function:\gh -ErrorAction SilentlyContinue
-}
-Write-Output 'PASS: a GitHub CLI that cannot run removes the tag it pushed.'
 # A failure keeps the fixture for inspection; a pass removes it.
+if ($script:failed) { throw "$script:failed release check(s) failed. The fixture is in $scratch" }
 Remove-Item -LiteralPath $scratch -Recurse -Force

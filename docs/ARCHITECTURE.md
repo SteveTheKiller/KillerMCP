@@ -72,4 +72,4 @@ The full suite runs in that lab with `powershell -NoProfile -File scripts\Test-A
 
 For development builds or custom app locations, set `KILLERPDF_CLI`, `KILLERSCAN_CLI`, `KILLERNOTES_CLI`, `KILLENDAR_CLI`, `KILLERSHELL_CLI`, `KILLERBENCH_CLI`, or `KILLERSHOT_CLI` to an absolute executable path. An invalid override leaves that app unavailable instead of silently selecting another copy.
 
-`release.ps1` builds, signs, verifies, publishes to GitHub and submits to the Microsoft Store. `-DryRun` builds and signs without publishing, and `-SkipSign` produces an unsigned local build that never publishes.
+`release.ps1` builds, signs, verifies, publishes to GitHub and submits to the Microsoft Store. `-DryRun` builds and signs without publishing, `-DryRun -SkipSign` does the same unsigned, and `-SkipStore` leaves the Store submission for later.
