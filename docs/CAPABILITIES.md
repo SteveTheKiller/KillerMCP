@@ -60,7 +60,7 @@ The KillerTools utilities work on Linux. A Killer app is found at `/opt/<App>/<A
 
 The file rules are the same, with the Linux locations added: keyrings, password stores, browser profiles, and Snap and Flatpak app data are never read. Paths under `/proc`, `/sys`, `/dev` and `/run` are refused, except for drives mounted in `/run/media`. A folder mounted from a server follows the same server rules as a Windows share, so a home folder mounted by server name needs that server in `network-servers.json`. A folder search is refused when a refused location is mounted inside it.
 
-Tools that create a PDF from HTML need Microsoft Edge and are not listed on Linux. PDF signing needs the Windows approval window, so it is not listed either. KillerShell and KillerBench are Windows apps, so KillerMCP never looks for them on Linux and lists none of their tools.
+Tools that create a PDF from HTML use Microsoft Edge on Windows and are not listed on Linux. PDF signing needs the Windows approval window, so it is not listed either. KillerShell and KillerBench are Windows apps, so KillerMCP never looks for them on Linux and lists none of their tools.
 
 ## KillerTools utilities
 
@@ -185,7 +185,11 @@ App tools appear only when KillerMCP finds a supported installed version that ad
 - Render selected KillerPDF pages and save each page image as a new rich note.
 - Save a finished KillerBench scan or check as a KillerNotes note.
 
-PDF creation uses the installed Microsoft Edge print engine in a private session that cannot resolve host names. Agent-generated HTML cannot run scripts or load remote images, fonts, or pages; embed images as data URLs instead. Output paths must be absolute, their parent folder must already exist, and existing files are never overwritten. Image-note batches accept up to 100 selected pages and check every rendered PNG against a 32 MiB limit before importing the first note.
+PDF creation uses the installed Microsoft Edge print engine in a private session that cannot resolve host names. Agent-generated HTML cannot run scripts or load remote images, fonts, or pages; embed images as data URLs instead.
+
+Without Edge, `killer_create_pdf` uses KillerPDF 1.9 or later, and its answer says so. That PDF keeps headings, lists, tables, links, text styles and embedded PNG, JPEG, GIF and BMP pictures, but not the page's own style sheets, and each link's address is printed after its text. Text in right-to-left or joined scripts, such as Arabic, Hebrew, Hindi and Thai, is refused, because KillerPDF can't lay it out yet. The other PDF tools in this section still need Edge.
+
+Output paths must be absolute, their parent folder must already exist, and existing files are never overwritten. Image-note batches accept up to 100 selected pages and check every rendered PNG against a 32 MiB limit before importing the first note.
 
 ### KillerPDF
 

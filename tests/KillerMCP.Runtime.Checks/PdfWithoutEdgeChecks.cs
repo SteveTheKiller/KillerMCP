@@ -1,0 +1,190 @@
+using System.IO.Compression;
+using System.Text;
+using System.Text.Json;
+using System.Xml.Linq;
+using KillerMCP;
+
+/// <summary>Checks that killer_create_pdf uses KillerPDF when Microsoft Edge is not installed.</summary>
+internal static class PdfWithoutEdgeChecks
+{
+    private const string ModeVariable = "KILLERMCP_PDF_WITHOUT_EDGE";
+    private const string KeptVariable = "KILLERMCP_PDF_WITHOUT_EDGE_KEPT";
+    private static readonly XNamespace W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+
+    // A one pixel PNG.
+    private const string Picture = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+    /// <summary>Stands in for KillerPDF. Its PDF holds the document's text, so its text export can read it back.</summary>
+    public static bool Serve(string[] args)
+    {
+        if (Environment.GetEnvironmentVariable(ModeVariable) is not { Length: > 0 } mode || args.Length == 0 || args[0].StartsWith("--review", StringComparison.Ordinal)) return false;
+        if (args[0] == "--help")
+        {
+            Console.Write(mode == "old" ? "  killerpdf merge <out.pdf> <in.pdf>\n" : "  killerpdf export <in.pdf> <out.txt>\n  killerpdf convert-office <in.docx> <out.pdf>\n");
+            return true;
+        }
+        if (args[0] == "--convert-office")
+        {
+            if (mode == "fails") { Console.Write("Could not convert the file: fixture reason"); Environment.ExitCode = 1; return true; }
+            File.Copy(args[1], Environment.GetEnvironmentVariable(KeptVariable)!, true);
+            var text = string.Concat(Document(args[1]).Descendants(W + "t").Select(item => item.Value));
+            File.WriteAllText(args[2], "%PDF-1.7\n" + Convert.ToBase64String(Encoding.UTF8.GetBytes(text)) + "\n%%EOF\n");
+            return true;
+        }
+        if (args[0] == "--export")
+        {
+            var text = Encoding.UTF8.GetString(Convert.FromBase64String(File.ReadAllLines(args[1])[1]));
+            if (mode.StartsWith("drops ", StringComparison.Ordinal)) text = text.Replace(mode[6..], "", StringComparison.Ordinal);
+            File.WriteAllText(args[2], text);
+            return true;
+        }
+        Environment.ExitCode = 9;
+        return true;
+    }
+
+    private static XDocument Document(string package)
+    {
+        using var archive = ZipFile.OpenRead(package);
+        using var part = archive.GetEntry("word/document.xml")!.Open();
+        return XDocument.Load(part);
+    }
+
+    public static async Task RunAsync()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "killermcp-without-edge-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var kept = Path.Combine(root, "kept.docx");
+        Environment.SetEnvironmentVariable(KeptVariable, kept);
+        var serial = 0;
+        void Require(bool condition, string message) { if (!condition) throw new InvalidOperationException(message); }
+
+        async Task<(AppCallResult Result, string Output)> Call(string content, string format = "html", string mode = "works", bool killerPdf = true)
+        {
+            Environment.SetEnvironmentVariable(ModeVariable, mode);
+            File.Delete(kept);
+            var output = Path.Combine(root, ++serial + ".pdf");
+            var tool = IntegrationAdapter.Create(null, null, null, null, killerPdf ? Environment.ProcessPath : null, new IntegrationPdfOptions { WithoutEdge = true, TemporaryRoot = root })
+                .Single(item => item.Tool.Name == "killer_create_pdf");
+            var result = await tool.CallAsync(JsonSerializer.SerializeToElement(new { content, format, title = "Fixture title", output }), CancellationToken.None);
+            Require(!Directory.EnumerateDirectories(root, "killermcp-integration-*").Any(), "A temporary folder was left behind.");
+            Require(File.Exists(output) == !result.IsError, "The PDF and the answer disagree: " + result.Text);
+            return (result, output);
+        }
+
+        async Task<(XElement Body, string Note)> Page(string content, string format = "html")
+        {
+            var (result, output) = await Call(content, format);
+            Require(!result.IsError, "The page was refused: " + result.Text);
+            using var answer = JsonDocument.Parse(result.Text);
+            Require(answer.RootElement.GetProperty("output").GetString() == output && answer.RootElement.GetProperty("createdWith").GetString() == "KillerPDF", "The answer does not say who made the PDF: " + result.Text);
+            return (Document(kept).Root!.Element(W + "body")!, answer.RootElement.GetProperty("note").GetString()!);
+        }
+
+        static string Text(XElement element) => string.Concat(element.Descendants().Select(item => item.Name == W + "t" ? item.Value : item.Name == W + "br" ? "\n" : item.Name == W + "tab" && item.Parent!.Name == W + "r" ? "\t" : ""));
+        static string[] Lines(XElement body) => body.Elements(W + "p").Select(Text).ToArray();
+
+        try
+        {
+            var (body, note) = await Page("<h2>Part</h2><p>One &amp; <b>two</b>\n  three<br>four</p><ul><li>First<li>Second<ol start=3><li>Inner</ol></ul>tail");
+            Require(Lines(body).SequenceEqual(["Fixture title", "Part", "One & two three\nfour", "\u2022\tFirst", "\u2022\tSecond", "3.\tInner", "tail"]), "The page's text changed: " + string.Join(" | ", Lines(body)));
+            Require(body.Descendants(W + "r").Any(run => Text(run) == "two" && run.Descendants(W + "b").Any()), "Bold text lost its weight, or the space before it is bold too.");
+            Require(note.Contains("Microsoft Edge", StringComparison.Ordinal) && note.Contains("styles", StringComparison.Ordinal), "The note does not explain the result: " + note);
+            Console.WriteLine("PASS KillerPDF makes the PDF without Edge");
+
+            (body, note) = await Page("a <b> \t& c\n  indented\n\nlast", "text");
+            Require(Lines(body).SequenceEqual(["Fixture title", "a <b>   & c", "  indented", "", "last"]), "Plain text changed: " + string.Join(" | ", Lines(body)));
+            Require(!note.Contains("styles", StringComparison.Ordinal), "Plain text has no styles to mention.");
+            Console.WriteLine("PASS plain text keeps its lines and spaces");
+
+            (body, _) = await Page("<table><caption>Devices</caption><thead><tr><th>Name<th colspan=2>Address</thead><tr><td rowspan=2>Tall<td>1<td>2<tr><td>3</td><td>4</td></tr></table><p>after</p>");
+            var table = body.Elements(W + "tbl").Single();
+            var rows = table.Elements(W + "tr").Select(row => string.Join(",", row.Elements(W + "tc").Select(cell => Text(cell) + "/" + (cell.Descendants(W + "gridSpan").FirstOrDefault()?.Attribute(W + "val")?.Value ?? "1") + (cell.Descendants(W + "vMerge").Any() ? "m" : "")))).ToArray();
+            Require(rows.SequenceEqual(["Name/1,Address/2", "Tall/1m,1/1,2/1", "/1m,3/1,4/1"]), "The table changed: " + string.Join(" | ", rows));
+            Require(table.Element(W + "tblGrid")!.Elements(W + "gridCol").Count() == 3 && table.Elements(W + "tr").First().Descendants(W + "tblHeader").Any() && table.Descendants(W + "insideH").Any(), "The table lost its columns, heading row or lines.");
+            Require(Lines(body).SequenceEqual(["Fixture title", "Devices", "after"]), "Text around the table changed: " + string.Join(" | ", Lines(body)));
+            (body, _) = await Page("<table><tr><td>outer<table><tr><td>inner</td></tr></table></td><td>next</td></tr></table>");
+            Require(body.Elements(W + "tbl").Single().Elements(W + "tr").Single().Elements(W + "tc").Count() == 2 && body.Descendants(W + "tbl").Count() == 2, "A table inside a table was not kept.");
+            Console.WriteLine("PASS tables keep cells, spans and headings");
+
+            (body, _) = await Page("<head><title>No</title><style>p{color:red}</style></head><script>no('<p>no</p>')</script><!-- no --><p hidden>no<p>yes<div style='color:red; display : none'>no<b>no</b></div><template><p>no</p></template>");
+            Require(Lines(body).SequenceEqual(["Fixture title", "yes"]), "Hidden content was printed: " + string.Join(" | ", Lines(body)));
+            (body, _) = await Page("<p><a href='https://example.com/a?b=1&amp;c=2'>site</a> <a href='https://example.com/'>example.com</a> <a href='javascript:x()'>run</a> <a href='#top'>top</a> <a href='mailto:a@example.com'>mail</a></p>");
+            Require(Lines(body)[1] == "site (https://example.com/a?b=1&c=2) example.com run top mail (a@example.com)", "The link addresses changed: " + Lines(body)[1]);
+            Console.WriteLine("PASS hidden parts stay out and links show their address");
+
+            (body, note) = await Page($"<p><img src='{Picture}' width=40 height=20 alt=dot> <img src='https://example.com/a.png' alt='Chart'> <img src='file:///C:/Windows/a.png'> <svg><text>no</text></svg><input type=checkbox checked> done</p>");
+            using (var archive = ZipFile.OpenRead(kept))
+            {
+                Require(archive.Entries.Count(entry => entry.FullName.StartsWith("word/media/", StringComparison.Ordinal)) == 1, "The embedded picture was not packed once.");
+                foreach (var entry in archive.Entries.Where(entry => entry.FullName.EndsWith(".rels", StringComparison.Ordinal)))
+                    using (var reader = new StreamReader(entry.Open()))
+                        Require(!reader.ReadToEnd().Contains("External", StringComparison.Ordinal), "The document points outside itself.");
+            }
+            Require(body.Descendants().Single(item => item.Name.LocalName == "extent").Attribute("cx")!.Value == "381000", "The picture's size changed.");
+            Require(Lines(body)[1].Trim() == "[Chart] \u2611 done" && note.Contains("3 pictures", StringComparison.Ordinal), "Pictures left out were not reported: " + Lines(body)[1] + " / " + note);
+            Console.WriteLine("PASS only embedded pictures are used");
+
+            foreach (var word in new[] { "\u0645\u0631\u062D\u0628\u0627", "\u05E9\u05DC\u05D5\u05DD", "\u0928\u092E\u0938\u094D\u0924\u0947", "\u0E19\u0E49\u0E33", "\u1781\u17D2\u1798\u17C2\u179A" })
+            {
+                var (refused, _) = await Call("<p>ok " + word + "</p>");
+                Require(refused.IsError && refused.Text.Contains("Microsoft Edge", StringComparison.Ordinal) && !File.Exists(kept), "A script KillerPDF draws wrongly was not refused: " + word);
+            }
+            (body, _) = await Page("<p>\u65E5\u672C\u8A9E \uD55C\uAD6D\uC5B4 \u041F\u0440\u0438 e\u0301 \U0001F468\u200D\U0001F469 \u2714\uFE0F \U0001F44D\U0001F3FD so\u00ADft \u200Fx</p>");
+            Require(Lines(body)[1] == "\u65E5\u672C\u8A9E \uD55C\uAD6D\uC5B4 \u041F\u0440\u0438 \u00E9 \U0001F468\U0001F469 \u2714 \U0001F44D soft x", "Characters changed: " + Lines(body)[1]);
+            var (lost, _) = await Call("<p>\u65E5\u672C</p>", mode: "drops \u65E5");
+            Require(lost.IsError && lost.Text.Contains('\u65E5'), "A lost letter was not reported: " + lost.Text);
+            var (symbol, _) = await Call("<p>go \U0001F680</p>", mode: "drops \U0001F680");
+            Require(!symbol.IsError && JsonDocument.Parse(symbol.Text).RootElement.GetProperty("note").GetString()!.Contains("\U0001F680", StringComparison.Ordinal), "A lost symbol was not reported: " + symbol.Text);
+            Console.WriteLine("PASS scripts and characters KillerPDF can't draw are never lost silently");
+
+            var (failed, _) = await Call("<p>x</p>", mode: "fails");
+            Require(failed.IsError && failed.Text.Contains("fixture reason", StringComparison.Ordinal), "KillerPDF's reason was not passed on: " + failed.Text);
+            var (old, _) = await Call("<p>x</p>", mode: "old");
+            Require(old.IsError && old.Text.Contains("KillerPDF 1.9", StringComparison.Ordinal), "An old KillerPDF was used: " + old.Text);
+            var (neither, _) = await Call("<p>x</p>", killerPdf: false);
+            Require(neither.IsError && neither.Text.Contains("Microsoft Edge", StringComparison.Ordinal) && neither.Text.Contains("KillerPDF", StringComparison.Ordinal), "The error does not name both apps: " + neither.Text);
+            Console.WriteLine("PASS failures say what is missing");
+
+            foreach (var (name, content) in new (string, string)[]
+            {
+                ("unfinished markup", "<p <b x='1 y=\"2\" <<a href= >< /p></ >&#0;&bogus;&#xD800;\u0001\uD83D<"),
+                ("closers only", "</p></td></table></li></ul></div>text</b>"),
+                ("stray cells", "<td>a</td><tr><li>b</table><table>c<tr>d<td>e</table>"),
+                ("deep nesting", string.Concat(Enumerable.Repeat("<div><b><ul><li>", 20_000)) + "deep"),
+                ("deep tables", string.Concat(Enumerable.Repeat("<table><tr><td>", 20_000)) + "deep"),
+                ("unclosed comment", "a<!-- b"), ("unclosed script", "a<script>b"), ("one long word", new string('x', 500_000)), ("nothing", "<div></div>"),
+            })
+            {
+                (body, _) = await Page(content);
+                Require(Lines(body)[0] == "Fixture title" && (!name.StartsWith("deep", StringComparison.Ordinal) || Text(body).Contains("deep", StringComparison.Ordinal)), "Broken HTML lost its text: " + name);
+            }
+            (body, _) = await Page("<td>a</td><tr><li>b</table><table>c<tr>d<td>e</table>");
+            Require(new[] { "a", "b", "c", "d", "e" }.All(letter => Text(body).Contains(letter, StringComparison.Ordinal)), "Stray cells lost their text: " + Text(body));
+            var (huge, _) = await Call("<table>" + string.Concat(Enumerable.Repeat("<tr>" + string.Concat(Enumerable.Repeat("<td rowspan=999>", 90)), 600)) + "</table>");
+            Require(huge.IsError && huge.Text.Contains("cells", StringComparison.Ordinal), "A table with far too many cells was not refused: " + huge.Text);
+            Console.WriteLine("PASS broken HTML");
+
+            var edge = IntegrationAdapter.Create(null, null, null, null, Environment.ProcessPath, new IntegrationPdfOptions { EdgePath = Environment.ProcessPath!, TemporaryRoot = root }).Single(item => item.Tool.Name == "killer_create_pdf");
+            Environment.SetEnvironmentVariable(ModeVariable, null);
+            var viaEdge = await edge.CallAsync(JsonSerializer.SerializeToElement(new { content = "pdf-fixture-fast", output = Path.Combine(root, "edge.pdf") }), CancellationToken.None);
+            Require(!viaEdge.IsError && !viaEdge.Text.Contains("KillerPDF", StringComparison.Ordinal), "An installed Edge was not used: " + viaEdge.Text);
+            Console.WriteLine("PASS an installed Edge still makes the PDF");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(ModeVariable, null);
+            Environment.SetEnvironmentVariable(KeptVariable, null);
+            Directory.Delete(root, true);
+        }
+    }
+
+    /// <summary>Makes a PDF with the KillerPDF installed on this PC while Edge counts as not installed.</summary>
+    public static async Task RunRealAsync(string contentFile, string format, string output)
+    {
+        var pdf = AppDiscovery.Discover("KillerPDF") ?? throw new InvalidOperationException("KillerPDF is not installed.");
+        var tool = IntegrationAdapter.Create(null, null, null, null, pdf, new IntegrationPdfOptions { WithoutEdge = true }).Single(item => item.Tool.Name == "killer_create_pdf");
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var result = await tool.CallAsync(JsonSerializer.SerializeToElement(new { content = File.ReadAllText(contentFile), format, title = "Killer Tools Report", output }), CancellationToken.None);
+        Console.WriteLine($"{(result.IsError ? "REFUSED" : "CREATED")} in {clock.Elapsed.TotalSeconds:0.0} s with {pdf}: {result.Text}");
+    }
+}

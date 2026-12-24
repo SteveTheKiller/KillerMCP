@@ -11,6 +11,8 @@ namespace KillerMCP;
 public sealed class IntegrationPdfOptions
 {
     public string? EdgePath { get; init; }
+    /// <summary>Works as on a PC without Microsoft Edge, even when it is installed.</summary>
+    public bool WithoutEdge { get; init; }
     public string? TemporaryRoot { get; init; }
     public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(90);
     public Func<Stream, Stream, CancellationToken, Task>? CopyPdf { get; init; }
@@ -55,7 +57,7 @@ public static partial class IntegrationAdapter
     {
         var tools = new List<AppAdapter>
         {
-            Tool(ToolSafety.Additive, "killer_create_pdf", "Create a new PDF from HTML or plain text. Use this to turn agent output or data from a Killer app into a PDF.", ContentPdfSchema(), (input, token) => CreatePdf(input, token, pdfOptions)),
+            Tool(ToolSafety.Additive, "killer_create_pdf", "Create a new PDF from HTML or plain text. Use this to turn agent output or data from a Killer app into a PDF.", ContentPdfSchema(), (input, token) => CreatePdf(pdf, input, token, pdfOptions)),
         };
         if (IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killernotes_export_pdf", "Export one KillerNotes note directly to a new PDF.", IdOutputSchema(), (input, token) => NotePdf(notes!, input, token)));
         if (IsFile(notes) && IsFile(pdf)) tools.Add(Tool(ToolSafety.Additive, "killernotes_export_notes_pdf", "Export up to 50 KillerNotes notes, in the order given, into one new PDF combined by KillerPDF.", NotesPdfSchema(), (input, token) => NotesPdf(notes!, pdf!, input, token)));
@@ -70,20 +72,21 @@ public static partial class IntegrationAdapter
         if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killerpdf_save_text_as_note", "Export the text of a local PDF as Markdown with KillerPDF and save it as one new KillerNotes note. Scanned pages need killerpdf_ocr or killerpdf_scan_to_text first.", PdfTextNoteSchema(), (input, token) => PdfTextToNote(pdf!, notes!, input, token)));
         if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killerpdf_save_report_as_note", "Run a KillerPDF report on a local PDF, such as its signatures, comments, measurements or preflight findings, and save the report as a new KillerNotes note. Never changes the PDF.", PdfReportNoteSchema(), (input, token) => PdfReportToNote(pdf!, notes!, input, token)));
         if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killerpdf_save_pages_as_notes", "Render up to 100 selected KillerPDF pages and save each PNG of up to 32 MiB as a new KillerNotes note.", PdfNotesSchema(), (input, token) => PdfPagesToNotes(pdf!, notes!, input, token)));
-        // Every tool that creates a PDF prints it with Microsoft Edge, which is only looked for on Windows.
+        // The tools that create a PDF are Windows tools for now, because Microsoft Edge is only looked for there.
         if (!OperatingSystem.IsWindows() && pdfOptions?.EdgePath is null) tools.RemoveAll(tool => tool.Tool.Name.EndsWith("_pdf", StringComparison.Ordinal));
         return tools;
     }
 
     private static AppAdapter Tool(ToolSafety safety, string name, string description, JsonObject schema, Func<JsonElement, CancellationToken, Task<AppCallResult>> call) => new(new RuntimeTool(safety, name, description, schema), call);
 
-    private static async Task<AppCallResult> CreatePdf(JsonElement input, CancellationToken token, IntegrationPdfOptions? options)
+    private static async Task<AppCallResult> CreatePdf(string? pdf, JsonElement input, CancellationToken token, IntegrationPdfOptions? options)
     {
         if (!ObjectWith(input, "content", "format", "title", "output") || !RequiredString(input, "content", 1_000_000, out var content) || !RequiredString(input, "output", 1024, out var output) || !NewPdf(output!)) return Error("Provide content and a new absolute PDF output path");
         var format = input.TryGetProperty("format", out var f) && f.ValueKind == JsonValueKind.String ? f.GetString() : "html";
         if (format is not ("html" or "text")) return Error("Format must be html or text");
         var title = input.TryGetProperty("title", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "Killer Tools Report" : "Killer Tools Report";
         var body = format == "html" ? content! : $"<pre>{WebUtility.HtmlEncode(content)}</pre>";
+        if (Edge(options) is null) return await CreatePdfWithoutEdge(pdf, title, body, format == "html", output!, token, options).ConfigureAwait(false);
         return await RenderPdf(Document(title, body), output!, token, options).ConfigureAwait(false);
     }
 
@@ -406,19 +409,11 @@ public static partial class IntegrationAdapter
 
     private static async Task<AppCallResult> RenderPdf(string html, string output, CancellationToken token, IntegrationPdfOptions? options = null)
     {
-        if (!NewPdf(output)) return Error("Output must be a new absolute PDF path in an existing folder");
-        var edge = options?.EdgePath ?? FindEdge();
-        if (edge is null) return Error("Microsoft Edge is required to create PDFs");
-        var temp = Path.Combine(options?.TemporaryRoot ?? Path.GetTempPath(), "killermcp-integration-" + Guid.NewGuid().ToString("N"));
-        var timeout = options?.Timeout ?? TimeSpan.FromSeconds(90);
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(timeout);
-        try
+        if (Edge(options) is not { } edge) return Error("Microsoft Edge is required to create PDFs");
+        return await StagePdf(output, token, options, async (temp, rendered, timeout, deadline) =>
         {
-            CreateTemporaryFolder(temp);
             var source = Path.Combine(temp, "report.html");
-            var rendered = Path.Combine(temp, "report.pdf");
-            await File.WriteAllTextAsync(source, Harden(html), new UTF8Encoding(false), deadline.Token).ConfigureAwait(false);
+            await File.WriteAllTextAsync(source, Harden(html), new UTF8Encoding(false), deadline).ConfigureAwait(false);
             // A private profile keeps browser data separate. The resolver rule fails every host name
             // lookup, and the dead proxy, with loopback taken out of its bypass list, fails every
             // request to an address, so nothing in the page can reach a server.
@@ -428,11 +423,70 @@ public static partial class IntegrationAdapter
                 "--host-resolver-rules=MAP * ~NOTFOUND", "--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=<-loopback>",
                 "--disable-background-networking", "--disable-component-update", "--disable-extensions", "--disable-sync", "--no-first-run",
                 "--print-to-pdf=" + rendered, new Uri(source).AbsoluteUri,
-            ], timeout, 32768, deadline.Token, environment: new Dictionary<string, string?> { ["__COMPAT_LAYER"] = null }).ConfigureAwait(false);
+            ], timeout, 32768, deadline, environment: new Dictionary<string, string?> { ["__COMPAT_LAYER"] = null }).ConfigureAwait(false);
             if (result.ExitCode != 0) return ProcessError("PDF creation", result);
-            await WaitForPdf(rendered, deadline.Token).ConfigureAwait(false);
-            await PublishPdf(rendered, output, deadline.Token, options?.CopyPdf).ConfigureAwait(false);
+            await WaitForPdf(rendered, deadline).ConfigureAwait(false);
             return Ok(JsonSerializer.Serialize(new { output }));
+        }).ConfigureAwait(false);
+    }
+
+    /// <summary>Makes the PDF with KillerPDF, which has no HTML input, from a Word document of the same content.</summary>
+    private static async Task<AppCallResult> CreatePdfWithoutEdge(string? pdf, string title, string body, bool html, string output, CancellationToken token, IntegrationPdfOptions? options)
+    {
+        if (!IsFile(pdf)) return Error("Creating a PDF needs Microsoft Edge or KillerPDF 1.9 or later, and neither is installed");
+        return await StagePdf(output, token, options, async (temp, rendered, _, deadline) =>
+        {
+            // A KillerPDF without --convert-office would open its window with the file instead, so ask first.
+            var help = await RunApp(pdf!, ["--help"], 15, deadline).ConfigureAwait(false);
+            if (help.ExitCode != 0 || !KillerPdfCapabilities.Supports(help.StandardOutput, "--convert-office <in.docx") || !KillerPdfCapabilities.Supports(help.StandardOutput, "--export <in.pdf>"))
+                return Error("Creating a PDF needs Microsoft Edge or KillerPDF 1.9 or later, and this KillerPDF is older");
+            var document = HtmlWordDocument.Read("<h1>" + WebUtility.HtmlEncode(title) + "</h1>" + body);
+            var source = Path.Combine(temp, "report.docx");
+            using (var file = new FileStream(source, FileMode.CreateNew, FileAccess.Write, FileShare.None)) document.Save(file);
+            var result = await RunApp(pdf!, ["--convert-office", source, rendered], 90, deadline).ConfigureAwait(false);
+            if (result.ExitCode != 0 || !File.Exists(rendered)) return Error(KillerPdfReason(result, "KillerPDF could not create the PDF"));
+
+            var note = "Microsoft Edge is not installed, so KillerPDF made this PDF." + (html ? " It keeps headings, lists, tables and links, but not the page's own styles." : "");
+            if (document.LeftOut > 0) note += $" {document.LeftOut} {(document.LeftOut == 1 ? "picture or embedded part was" : "pictures or embedded parts were")} left out. Only PNG, JPEG, GIF and BMP pictures written as data URLs can be used.";
+            // KillerPDF leaves out a character that no installed font has and says nothing, so its text is read back.
+            if (document.Unusual.Count > 0)
+            {
+                var text = Path.Combine(temp, "report.txt");
+                var exported = await RunApp(pdf!, ["--export", rendered, text], 90, deadline).ConfigureAwait(false);
+                if (exported.ExitCode != 0 || !File.Exists(text)) return Error(KillerPdfReason(exported, "KillerPDF could not check the finished PDF"));
+                var present = (await File.ReadAllTextAsync(text, deadline).ConfigureAwait(false)).EnumerateRunes().ToHashSet();
+                var missing = document.Unusual.Where(rune => !present.Contains(rune)).ToArray();
+                var shown = string.Join(" ", missing.Take(20));
+                if (missing.Any(Rune.IsLetterOrDigit)) return Error("No installed font that KillerPDF can use has these characters: " + shown + ". Install Microsoft Edge to create this PDF");
+                if (missing.Length > 0) note += " These characters are missing, because no installed font has them: " + shown;
+            }
+            return Ok(JsonSerializer.Serialize(new { output, createdWith = "KillerPDF", note }, PlainText));
+        }).ConfigureAwait(false);
+    }
+
+    private static readonly JsonSerializerOptions PlainText = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    // KillerPDF writes the reason for a failure to its standard output.
+    private static string KillerPdfReason(ProcessResult result, string otherwise) => Limit(string.IsNullOrWhiteSpace(result.StandardOutput) ? otherwise : result.StandardOutput.Trim());
+
+    /// <summary>
+    /// Runs one way of making a PDF in a private temporary folder under one deadline, and publishes the
+    /// finished file only when that succeeded.
+    /// </summary>
+    private static async Task<AppCallResult> StagePdf(string output, CancellationToken token, IntegrationPdfOptions? options, Func<string, string, TimeSpan, CancellationToken, Task<AppCallResult>> render)
+    {
+        if (!NewPdf(output)) return Error("Output must be a new absolute PDF path in an existing folder");
+        var temp = Path.Combine(options?.TemporaryRoot ?? Path.GetTempPath(), "killermcp-integration-" + Guid.NewGuid().ToString("N"));
+        var timeout = options?.Timeout ?? TimeSpan.FromSeconds(90);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(timeout);
+        try
+        {
+            CreateTemporaryFolder(temp);
+            var rendered = Path.Combine(temp, "report.pdf");
+            var result = await render(temp, rendered, timeout, deadline.Token).ConfigureAwait(false);
+            if (!result.IsError) await PublishPdf(rendered, output, deadline.Token, options?.CopyPdf).ConfigureAwait(false);
+            return result;
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested) { return Error("PDF creation timed out"); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TimeoutException or InvalidOperationException) { return Error(Limit(ex.Message)); }
@@ -651,6 +705,7 @@ public static partial class IntegrationAdapter
     private static bool ExistingFile(JsonElement input, string name, string extension, out string? path) { path = null; if (!RequiredString(input, name, 1024, out path) || !Path.IsPathFullyQualified(path!) || !path!.EndsWith(extension, StringComparison.OrdinalIgnoreCase)) return false; try { var info = new FileInfo(path); return info.Exists && info.Length <= MaximumInputBytes; } catch { return false; } }
     private static bool NewPdf(string path) { try { return Path.IsPathFullyQualified(path) && path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) && Directory.Exists(Path.GetDirectoryName(path)) && !File.Exists(path) && !Directory.Exists(path); } catch { return false; } }
     private static string TempFolder() => Path.Combine(Path.GetTempPath(), "killermcp-integration-" + Guid.NewGuid().ToString("N"));
+    private static string? Edge(IntegrationPdfOptions? options) => options?.WithoutEdge == true ? null : options?.EdgePath ?? FindEdge();
     private static string? FindEdge() => new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) }.Select(root => Path.Combine(root, "Microsoft", "Edge", "Application", "msedge.exe")).FirstOrDefault(File.Exists);
     private static async Task DeleteAsync(string path)
     {
