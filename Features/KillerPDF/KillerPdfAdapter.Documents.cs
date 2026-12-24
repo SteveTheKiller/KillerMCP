@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using static KillerMCP.AdapterHelpers;
 
 namespace KillerMCP;
 
@@ -403,7 +404,7 @@ public static partial class KillerPdfAdapter
 
     private static JsonObject Text(int maxLength, string? pattern = null, string? description = null)
     {
-        var value = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = maxLength };
+        var value = AdapterHelpers.Text(maxLength);
         if (pattern is not null) value["pattern"] = pattern;
         if (description is not null) value["description"] = description;
         return value;
@@ -445,8 +446,8 @@ public static partial class KillerPdfAdapter
             case "string":
                 if (value.ValueKind != JsonValueKind.String) return false;
                 var text = value.GetString()!;
-                if (Limit(schema, "minLength") is double minLength && text.Length < minLength) return false;
-                if (Limit(schema, "maxLength") is double maxLength && text.Length > maxLength) return false;
+                if (Bound(schema, "minLength") is double minLength && text.Length < minLength) return false;
+                if (Bound(schema, "maxLength") is double maxLength && text.Length > maxLength) return false;
                 return schema["pattern"] is not JsonValue pattern || MatchesPattern(text, pattern.GetValue<string>());
             case "integer":
                 return value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var whole) && InRange(whole, schema);
@@ -457,8 +458,8 @@ public static partial class KillerPdfAdapter
             case "array":
                 if (value.ValueKind != JsonValueKind.Array) return false;
                 var count = value.GetArrayLength();
-                if (Limit(schema, "minItems") is double minItems && count < minItems) return false;
-                if (Limit(schema, "maxItems") is double maxItems && count > maxItems) return false;
+                if (Bound(schema, "minItems") is double minItems && count < minItems) return false;
+                if (Bound(schema, "maxItems") is double maxItems && count > maxItems) return false;
                 return schema["items"] is not JsonObject items || value.EnumerateArray().All(item => Matches(item, items));
             default:
                 return true;
@@ -466,11 +467,11 @@ public static partial class KillerPdfAdapter
     }
 
     private static bool InRange(double number, JsonObject schema) =>
-        (Limit(schema, "minimum") is not double minimum || number >= minimum)
-        && (Limit(schema, "maximum") is not double maximum || number <= maximum)
-        && (Limit(schema, "exclusiveMinimum") is not double exclusive || number > exclusive);
+        (Bound(schema, "minimum") is not double minimum || number >= minimum)
+        && (Bound(schema, "maximum") is not double maximum || number <= maximum)
+        && (Bound(schema, "exclusiveMinimum") is not double exclusive || number > exclusive);
 
-    private static double? Limit(JsonObject schema, string name) =>
+    private static double? Bound(JsonObject schema, string name) =>
         schema[name] is JsonNode node ? double.Parse(node.ToJsonString(), CultureInfo.InvariantCulture) : null;
 
     // Each named property holds one absolute path, or a list of them, to an existing local file.

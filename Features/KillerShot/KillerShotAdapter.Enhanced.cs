@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using static KillerMCP.AdapterHelpers;
 
 namespace KillerMCP;
 
@@ -69,7 +70,7 @@ public static partial class KillerShotAdapter
 
     private static Task<AppCallResult> SearchRecentAsync(string path, JsonElement input, CancellationToken token)
     {
-        if (!Allowed(input, "limit", "search") || !OptionalInteger(input, "limit", 1, 20, 20, out int limit)) return Task.FromResult(Error("Expected an optional limit from 1 to 20 and search text"));
+        if (!ObjectWith(input, "limit", "search") || !OptionalInteger(input, "limit", 1, 20, 20, out int limit)) return Task.FromResult(Error("Expected an optional limit from 1 to 20 and search text"));
         var arguments = new List<string> { "recent", "--limit", Text(limit) };
         if (input.TryGetProperty("search", out _))
         {
@@ -82,7 +83,7 @@ public static partial class KillerShotAdapter
 
     private static Task<AppCallResult> RecordingControlAsync(string path, JsonElement input, CancellationToken token)
     {
-        if (!Allowed(input, "action", "confirmDiscard") || !RequiredString(input, "action", 6, out var action)
+        if (!ObjectWith(input, "action", "confirmDiscard") || !RequiredString(input, "action", 6, out var action)
             || action is not ("pause" or "resume" or "stop" or "cancel") || !OptionalBoolean(input, "confirmDiscard", out bool confirm))
             return Task.FromResult(Error("Expected pause, resume, stop or cancel and optional confirmDiscard"));
         if (action == "cancel" && !confirm) return Task.FromResult(Error("Cancel discards the unfinished recording; confirmDiscard must be true"));
@@ -114,7 +115,7 @@ public static partial class KillerShotAdapter
 
     private static Task<AppCallResult> ReadImageAsync(string path, JsonElement input, string command, string property, CancellationToken token)
     {
-        if (!Allowed(input, "path") || !ImagePath(input, out var image)) return Task.FromResult(Error("Expected the absolute path of an existing image no larger than 64 MiB"));
+        if (!ObjectWith(input, "path") || !ImagePath(input, out var image)) return Task.FromResult(Error("Expected the absolute path of an existing image no larger than 64 MiB"));
         return RunJsonAsync(path, [command, image!, "--json"], property, 120, token);
     }
 

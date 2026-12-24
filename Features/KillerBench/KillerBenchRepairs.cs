@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using static KillerMCP.AdapterHelpers;
 
 namespace KillerMCP;
 
@@ -141,7 +142,7 @@ internal static partial class KillerBenchRepairs
             ["queues"], input => Queues(input, out var queues) ? (["printer-repair", .. queues.SelectMany(queue => new[] { "--queue", queue })], null, string.Join(", ", queues), null) : Fail("queues must list 1 to 8 local printer queue names")),
         Simple("print_job_cancel", "Cancel one stuck print job", KillerBenchTier.A,
             "Cancels only the selected job when Windows reports it as Error or Blocked.",
-            ["queue", "jobId"], input => Queue(input, "queue", out var queue) && Integer(input, "jobId", 1, int.MaxValue, out var job) ? (["print-job-cancel", queue!, job.ToString()], ["print-job-cancel-recover"], $"{queue} job {job}", null) : Fail("queue and jobId are required")),
+            ["queue", "jobId"], input => Queue(input, "queue", out var queue) && RequiredInteger(input, "jobId", 1, int.MaxValue, out var job) ? (["print-job-cancel", queue!, job.ToString()], ["print-job-cancel-recover"], $"{queue} job {job}", null) : Fail("queue and jobId are required")),
         Simple("default_printer", "Repair a missing or conflicting default printer", KillerBenchTier.A,
             "Sets the selected local queue as the default only when the current default is missing or conflicting.",
             ["queue"], input => Queue(input, "queue", out var queue) ? (["default-printer-set", queue!], ["default-printer-set-recover"], queue!, null) : Fail("queue must be one local printer queue name")),
@@ -244,8 +245,8 @@ internal static partial class KillerBenchRepairs
                     if (target.ValueKind != JsonValueKind.String || !CleanupTargets.TryGetValue(target.GetString()!, out var flag)) return Fail("Unknown cleanup target: " + target);
                     if (!args.Contains(flag)) args.Add(flag);
                 }
-                if (!Integer(input, "days", 0, 3650, out var days, 7)) return Fail("days must be 0 to 3650");
-                if (!Integer(input, "maxFiles", 1, 10000, out var maxFiles, 500)) return Fail("maxFiles must be 1 to 10000");
+                if (!OptionalInteger(input, "days", 0, 3650, 7, out var days)) return Fail("days must be 0 to 3650");
+                if (!OptionalInteger(input, "maxFiles", 1, 10000, 500, out var maxFiles)) return Fail("maxFiles must be 1 to 10000");
                 args.AddRange(["--days", days.ToString(), "--max-files", maxFiles.ToString(), "--json"]);
                 return (args.ToArray(), null, string.Join(", ", targets.EnumerateArray().Select(target => target.GetString())), 1800);
             }),
@@ -260,7 +261,7 @@ internal static partial class KillerBenchRepairs
     private static RepairDefinition Simple(string name, string title, KillerBenchTier tier, string effects, string[] options, Func<JsonElement, (string[]? Preview, string[]? Recover, string? Target, int? Seconds)> build) =>
         new(name, title, tier, effects, options, (input, _) =>
         {
-            if (!Allowed(input, options)) return Task.FromResult<(KillerBenchRepairPlan?, string?)>((null, "Unknown option. Allowed options: " + (options.Length == 0 ? "none" : string.Join(", ", options))));
+            if (!ObjectWith(input, options)) return Task.FromResult<(KillerBenchRepairPlan?, string?)>((null, "Unknown option. Allowed options: " + (options.Length == 0 ? "none" : string.Join(", ", options))));
             var (preview, recover, target, seconds) = build(input);
             if (preview is null) return Task.FromResult<(KillerBenchRepairPlan?, string?)>((null, target));
             return Task.FromResult<(KillerBenchRepairPlan?, string?)>((new KillerBenchRepairPlan(name, title, tier, effects, target!, preview, [.. preview, "--execute"], recover, Math.Min(seconds ?? 300, 900), seconds ?? 600, !name.StartsWith("privacy_", StringComparison.Ordinal), input.GetRawText()), null));
@@ -268,16 +269,8 @@ internal static partial class KillerBenchRepairs
 
     private static (string[]? Preview, string[]? Recover, string? Target, int? Seconds) Fail(string message) => (null, null, message, null);
 
-    internal static bool Allowed(JsonElement input, params string[] names) => input.ValueKind == JsonValueKind.Object && input.EnumerateObject().All(property => names.Contains(property.Name, StringComparer.Ordinal));
     internal static string? Optional(JsonElement input, string name) => input.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
     private static bool Flag(JsonElement input, string name) => input.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
-
-    internal static bool Integer(JsonElement input, string name, int minimum, int maximum, out int value, int? fallback = null)
-    {
-        value = fallback ?? 0;
-        if (!input.TryGetProperty(name, out var element)) return fallback.HasValue;
-        return element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out value) && value >= minimum && value <= maximum;
-    }
 
     internal static bool Host(JsonElement input, string name, out string? host)
     {

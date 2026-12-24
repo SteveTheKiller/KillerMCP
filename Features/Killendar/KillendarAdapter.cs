@@ -5,6 +5,7 @@ using System.Security.Principal;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static KillerMCP.AdapterHelpers;
 
 namespace KillerMCP;
 
@@ -111,7 +112,7 @@ public static class KillendarAdapter
                     if (reply.ValueKind == JsonValueKind.Object && reply.TryGetProperty("id", out _))
                         return new AppCallResult(reply.GetRawText());
                     if (reply.ValueKind == JsonValueKind.Object && reply.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.String)
-                        return new AppCallResult(Truncate(error.GetString()!), true);
+                        return new AppCallResult(Limit(error.GetString()!), true);
                     break;
                 }
                 length += count;
@@ -125,7 +126,7 @@ public static class KillendarAdapter
         }
         catch (Exception exception) when (exception is IOException or JsonException or TimeoutException or InvalidOperationException or UnauthorizedAccessException or OperationCanceledException)
         {
-            return new AppCallResult(dispatched ? uncertain : Truncate(exception.Message), true);
+            return new AppCallResult(dispatched ? uncertain : Limit(exception.Message), true);
         }
     }
 
@@ -169,7 +170,7 @@ public static class KillendarAdapter
             var response = await RunAsync(path, ["agenda", date!, days.ToString(CultureInfo.InvariantCulture), "--limit", limit.ToString(CultureInfo.InvariantCulture)], TimeSpan.FromSeconds(20), 262144, cancellationToken).ConfigureAwait(false);
             if (response.ExitCode != 0)
             {
-                return new AppCallResult(ErrorText(response), true);
+                return ProcessError("Killendar", response);
             }
             if (response.OutputExceeded)
             {
@@ -186,7 +187,7 @@ public static class KillendarAdapter
         }
         catch (Exception exception) when (exception is JsonException or TimeoutException or InvalidOperationException)
         {
-            return exception is JsonException ? InvalidResponse() : new AppCallResult(Truncate(exception.Message), true);
+            return exception is JsonException ? InvalidResponse() : new AppCallResult(Limit(exception.Message), true);
         }
     }
 
@@ -195,7 +196,7 @@ public static class KillendarAdapter
         date = null;
         days = 7;
         limit = 50;
-        if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(property => property.Name is not ("date" or "days" or "limit")))
+        if (!ObjectWith(input, "date", "days", "limit"))
         {
             return false;
         }
@@ -209,21 +210,8 @@ public static class KillendarAdapter
         {
             return false;
         }
-        if (!ReadBoundedInteger(input, "days", 1, 31, ref days) || !ReadBoundedInteger(input, "limit", 1, 100, ref limit))
-        {
-            return false;
-        }
 
-        return true;
-    }
-
-    private static bool ReadBoundedInteger(JsonElement input, string name, int minimum, int maximum, ref int value)
-    {
-        if (!input.TryGetProperty(name, out var element))
-        {
-            return true;
-        }
-        return element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out value) && value >= minimum && value <= maximum;
+        return OptionalInteger(input, "days", 1, 31, 7, out days) && OptionalInteger(input, "limit", 1, 100, 50, out limit);
     }
 
     private static Task<ProcessResult> RunAsync(string path, IEnumerable<string> arguments, TimeSpan timeout, int maximumCharacters, CancellationToken cancellationToken)
@@ -249,19 +237,5 @@ public static class KillendarAdapter
 
     private static bool CalendarPipeMissing() => NotesContent.PipeMissing(CalendarPipeName);
 
-    private static bool IsFile(string? path)
-    {
-        try
-        {
-            return !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path) && File.Exists(path);
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
     private static AppCallResult InvalidResponse() => new("Killendar returned an invalid agenda response", true);
-    private static string ErrorText(ProcessResult response) => Truncate(string.IsNullOrWhiteSpace(response.StandardError) ? "Killendar command failed" : response.StandardError.Trim());
-    private static string Truncate(string value) => value.Length <= 1024 ? value : value[..1024];
 }

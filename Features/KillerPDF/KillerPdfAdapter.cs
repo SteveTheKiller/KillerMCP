@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using static KillerMCP.AdapterHelpers;
 
 namespace KillerMCP;
 
@@ -263,7 +264,7 @@ public static partial class KillerPdfAdapter
         var passed = response.ExitCode == 0 && lines.Length > 0 && lines[0].StartsWith("PASS:", StringComparison.Ordinal);
         var failed = response.ExitCode == 1 && lines.Length > 0 && lines[0].StartsWith("FAIL:", StringComparison.Ordinal);
         if (!passed && !failed) return ProcessError(response);
-        return Ok(JsonSerializer.Serialize(new { passed, summary = Limit(lines[0]), problems = lines.Skip(1).Take(50).Select(Limit).ToArray() }));
+        return Ok(JsonSerializer.Serialize(new { passed, summary = Limit(lines[0]), problems = lines.Skip(1).Take(50).Select(line => Limit(line)).ToArray() }));
     }
 
     private static async Task<AppCallResult> Merge(string path, JsonElement input, CancellationToken token)
@@ -547,7 +548,7 @@ public static partial class KillerPdfAdapter
     private static RuntimeTool VerifyTool() => new(ToolSafety.ReadOnly, "killerpdf_verify_install", "Check every installed KillerPDF program file against the SHA-256 hashes in its payload manifest and report missing, changed, or extra files. Changes nothing.", Schema(new JsonObject()));
     private static JsonObject PreflightSchema(bool password)
     {
-        var properties = new JsonObject { ["path"] = PdfPath(), ["profile"] = Enum("general", "attachments", "print", "general") };
+        var properties = new JsonObject { ["path"] = PdfPath(), ["profile"] = EnumWithDefault(["general", "attachments", "print"], "general") };
         if (password) properties["password"] = Password();
         return Schema(properties, "path");
     }
@@ -560,27 +561,15 @@ public static partial class KillerPdfAdapter
     private static JsonObject Missing() => new() { ["type"] = "boolean", ["default"] = false, ["description"] = "Save even when some content on a changed page could not be read and would be lost" };
     // For a setting that stays as the PDF has it when left out, so there is no default to state.
     private static JsonObject Switch() => new() { ["type"] = "boolean" };
-    private static JsonObject Integer(int min, int max, int? defaultValue = null) { var value = new JsonObject { ["type"] = "integer", ["minimum"] = min, ["maximum"] = max }; if (defaultValue.HasValue) value["default"] = defaultValue; return value; }
     private static JsonObject NumberSchema(double exclusiveMin, double max, double defaultValue) => new() { ["type"] = "number", ["exclusiveMinimum"] = exclusiveMin, ["maximum"] = max, ["default"] = defaultValue };
-    private static JsonObject Boolean(bool defaultValue) => new() { ["type"] = "boolean", ["default"] = defaultValue };
-    private static JsonObject Enum(params string[] values) => new() { ["type"] = "string", ["enum"] = new JsonArray(values.Select(value => JsonValue.Create(value)).ToArray()) };
-    private static JsonObject Enum(string first, string second, string third, string defaultValue) => new() { ["type"] = "string", ["enum"] = new JsonArray(first, second, third), ["default"] = defaultValue };
-    private static JsonObject EnumWithDefault(string[] values, string defaultValue) => new() { ["type"] = "string", ["enum"] = new JsonArray(values.Select(value => JsonValue.Create(value)).ToArray()), ["default"] = defaultValue };
-    private static JsonObject Enum(params int[] values) => new() { ["type"] = "integer", ["enum"] = new JsonArray(values.Select(value => JsonValue.Create(value)).ToArray()) };
-    private static JsonObject Schema(JsonObject properties, params string[] required) { var schema = new JsonObject { ["type"] = "object", ["properties"] = properties, ["additionalProperties"] = false }; if (required.Length > 0) schema["required"] = new JsonArray(required.Select(value => JsonValue.Create(value)).ToArray()); return schema; }
 
-    private static bool ObjectWith(JsonElement input, params string[] allowed) => input.ValueKind == JsonValueKind.Object && input.EnumerateObject().All(property => allowed.Contains(property.Name, StringComparer.Ordinal));
     private static bool HasRequired(JsonElement input, JsonObject schema) => schema["required"] is not JsonArray required || required.All(item => item is not null && input.TryGetProperty(item.GetValue<string>(), out _));
     private static bool ValidAbsolutePdf(string? path) => !string.IsNullOrEmpty(path) && path.Length <= 1024 && Path.IsPathFullyQualified(path) && path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
     private static bool OptionalPageRange(JsonElement input, string name) => !input.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.String && value.GetString()!.Length <= 256 && PageRangePattern().IsMatch(value.GetString()!);
-    private static bool OptionalInteger(JsonElement input, string name, int min, int max) => !input.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var number) && number >= min && number <= max;
+    private static bool OptionalInteger(JsonElement input, string name, int min, int max) => AdapterHelpers.OptionalInteger(input, name, min, max, min, out _);
     private static bool OptionalNumber(JsonElement input, string name, double min, double max) => !input.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var number) && number > min && number <= max;
-    private static bool IsFile(string? path) { try { return !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path) && File.Exists(path); } catch { return false; } }
     private static bool DestinationExists(JsonElement input, Operation definition) { var name = definition.Kind == OutputKind.File ? "output" : "outputFolder"; return input.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String && value.GetString() is { } path && (System.IO.File.Exists(path) || System.IO.Directory.Exists(path)); }
-    private static string String(JsonElement input, string name) => input.GetProperty(name).GetString()!;
     private static string OptionalString(JsonElement input, string name, string fallback) => input.TryGetProperty(name, out var value) ? value.GetString()! : fallback;
-    private static string Number(JsonElement input, string name, int fallback = 0) => input.TryGetProperty(name, out var value) ? value.GetRawText() : fallback.ToString(System.Globalization.CultureInfo.InvariantCulture);
-    private static string Number(JsonElement input, string name, double fallback) => input.TryGetProperty(name, out var value) ? value.GetRawText() : fallback.ToString(System.Globalization.CultureInfo.InvariantCulture);
     private static Task<ProcessResult> Run(string path, IEnumerable<string> args, int seconds, int maximum, CancellationToken token)
     {
         var arguments = args.ToList();
@@ -588,10 +577,8 @@ public static partial class KillerPdfAdapter
         var secrets = MoveSecretsToInput(arguments);
         return ProcessRunner.RunAsync(path, arguments, TimeSpan.FromSeconds(seconds), maximum, token, secrets);
     }
-    private static AppCallResult Ok(string text) => new(text);
-    private static AppCallResult Error(string text) => new(text, true);
+    // KillerPDF writes some refusals to standard output, so those are passed on too.
     private static AppCallResult ProcessError(ProcessResult response) { var text = string.IsNullOrWhiteSpace(response.StandardError) ? string.IsNullOrWhiteSpace(response.StandardOutput) ? "KillerPDF command failed" : response.StandardOutput : response.StandardError; return Error(Limit(text.Trim())); }
-    private static string Limit(string text) => text.Length <= 1024 ? text : text[..1024];
     private static void TryDelete(string path) { try { if (System.IO.Directory.Exists(path)) System.IO.Directory.Delete(path, true); } catch { } }
 
     private sealed record Operation(string Marker, OutputKind Kind, RuntimeTool Tool, Func<JsonElement, string, List<string>> Arguments, int TimeoutSeconds)

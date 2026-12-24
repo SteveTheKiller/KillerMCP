@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static KillerMCP.AdapterHelpers;
 
 namespace KillerMCP;
 
@@ -169,7 +170,7 @@ public static partial class KillerBenchAdapter
             if (operation is null) return Error("Unknown read-only operation.");
             if (!commands.Contains(operation.Command)) return Error("The installed KillerBench CLI does not advertise this operation. Update KillerBench.");
             var allowed = operation.Fields.Select(field => field.Name).Append("operation").ToArray();
-            if (!KillerBenchRepairs.Allowed(input, allowed) || input.EnumerateObject().Select(property => property.Name).Distinct(StringComparer.Ordinal).Count() != input.EnumerateObject().Count())
+            if (!ObjectWith(input, allowed) || input.EnumerateObject().Select(property => property.Name).Distinct(StringComparer.Ordinal).Count() != input.EnumerateObject().Count())
                 return Error("Unknown, duplicate or unused option for this operation.");
             var args = new List<string> { operation.Command };
             if (operation.Prefix is not null) args.AddRange(operation.Prefix);

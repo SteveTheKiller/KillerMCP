@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using static KillerMCP.AdapterHelpers;
 
 namespace KillerMCP;
 
@@ -233,7 +234,7 @@ public static partial class KillerShellAdapter
         if (input.ValueKind != JsonValueKind.Object
             || input.EnumerateObject().Any(item => item.Name is not ("limit" or "detail" or "filter")
                 || (item.Name == "detail" && !detailAllowed) || (item.Name == "filter" && !filterAllowed))
-            || !ReadOptionalLimit(input, 100, 100, out var limit))
+            || !OptionalInteger(input, "limit", 1, 100, 100, out var limit))
             return new AppCallResult(Expected, true);
         var arguments = new List<string> { command, "--limit", limit.ToString(CultureInfo.InvariantCulture) };
         string? protectedFilter = null;
@@ -246,7 +247,7 @@ public static partial class KillerShellAdapter
         }
         if (input.TryGetProperty("filter", out _))
         {
-            if (!ReadString(input, "filter", 256, out var text)) return new AppCallResult(Expected, true);
+            if (!RequiredString(input, "filter", 256, out var text)) return new AppCallResult(Expected, true);
             if (command == "processes" && detail)
             {
                 // The app's raw filter must never become an oracle for values masked below.
@@ -290,7 +291,7 @@ public static partial class KillerShellAdapter
             var response = await RunAsync(path, arguments, TimeSpan.FromSeconds(timeLimit ? 35 : 30), 262144, cancellationToken).ConfigureAwait(false);
             if (response.ExitCode != 0)
             {
-                return new AppCallResult(ErrorText(response), true);
+                return ProcessError("KillerShell", response);
             }
             if (response.OutputExceeded)
             {
@@ -311,7 +312,7 @@ public static partial class KillerShellAdapter
         }
         catch (Exception exception) when (exception is JsonException or TimeoutException or InvalidOperationException)
         {
-            return exception is JsonException ? InvalidResponse() : new AppCallResult(Truncate(exception.Message), true);
+            return exception is JsonException ? InvalidResponse() : new AppCallResult(Limit(exception.Message), true);
         }
     }
 
@@ -349,19 +350,19 @@ public static partial class KillerShellAdapter
     private static async Task<AppCallResult> EventsAsync(string path, JsonElement input, bool filterAllowed, CancellationToken cancellationToken)
     {
         if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(item => item.Name is not ("log" or "limit") && !(filterAllowed && item.Name is "filter" or "level"))
-            || !ReadString(input, "log", 16, out var log) || log is not ("Application" or "System" or "Security")
-            || !ReadOptionalLimit(input, 100, 50, out var limit))
+            || !RequiredString(input, "log", 16, out var log) || log is not ("Application" or "System" or "Security")
+            || !OptionalInteger(input, "limit", 1, 100, 50, out var limit))
             return new AppCallResult("Expected log Application, System, or Security and an optional limit from 1 to 100", true);
         var arguments = new List<string> { "events", log!, "--limit", limit.ToString(CultureInfo.InvariantCulture) };
         if (input.TryGetProperty("level", out _))
         {
-            if (!ReadString(input, "level", 16, out var level) || !EventLevels.Contains(level, StringComparer.Ordinal)) return new AppCallResult("level must be one of " + string.Join(", ", EventLevels), true);
+            if (!RequiredString(input, "level", 16, out var level) || !EventLevels.Contains(level, StringComparer.Ordinal)) return new AppCallResult("level must be one of " + string.Join(", ", EventLevels), true);
             arguments.AddRange(["--level", level!]);
         }
         string? filter = null;
         if (input.TryGetProperty("filter", out _))
         {
-            if (!ReadString(input, "filter", 256, out filter) || filter!.StartsWith("--", StringComparison.Ordinal)) return new AppCallResult("filter must be 1 to 256 characters of text that does not start with --", true);
+            if (!RequiredString(input, "filter", 256, out filter) || filter!.StartsWith("--", StringComparison.Ordinal)) return new AppCallResult("filter must be 1 to 256 characters of text that does not start with --", true);
             // KillerShell's own filter sees the raw entries, and its counts and limit flags would tell an agent
             // whether a masked secret matched. The newest entries are read, masked, and only then filtered.
             arguments[3] = "100";
@@ -381,7 +382,7 @@ public static partial class KillerShellAdapter
     private static Task<AppCallResult> RegistryAsync(string path, JsonElement input, CancellationToken cancellationToken)
     {
         if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any(item => item.Name is not ("path" or "limit"))
-            || !ReadString(input, "path", 1024, out var key) || !ReadOptionalLimit(input, 100, 100, out var limit))
+            || !RequiredString(input, "path", 1024, out var key) || !OptionalInteger(input, "limit", 1, 100, 100, out var limit))
             return Task.FromResult(new AppCallResult("Expected a registry key path and an optional limit from 1 to 100", true));
         if (ProtectedRegistryKey(key!)) return Task.FromResult(new AppCallResult(RegistryRefusal, true));
         return ProtectReadResult(RunJsonAsync(path, ["registry", key!, "--limit", limit.ToString(CultureInfo.InvariantCulture)], "values", JsonValueKind.Array, 524288, cancellationToken));
@@ -473,7 +474,7 @@ public static partial class KillerShellAdapter
             var seconds = Math.Clamp(15d + Math.Ceiling(new FileInfo(target!).Length / (8d * 1024 * 1024)), 15d, 300d);
             return RunJsonAsync(path, ["hash", target!], "hash", JsonValueKind.String, 32768, cancellationToken, timeout: TimeSpan.FromSeconds(seconds));
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return Task.FromResult(new AppCallResult(Truncate(error.Message), true)); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return Task.FromResult(new AppCallResult(Limit(error.Message), true)); }
     }
 
     private static async Task<AppCallResult> RunJsonAsync(string path, IEnumerable<string> arguments, string property, JsonValueKind kind, int maximumOutput, CancellationToken cancellationToken, JsonValueKind? alternateKind = null, TimeSpan? timeout = null)
@@ -481,7 +482,7 @@ public static partial class KillerShellAdapter
         try
         {
             var response = await RunAsync(path, arguments, timeout ?? TimeSpan.FromSeconds(10), maximumOutput, cancellationToken).ConfigureAwait(false);
-            if (response.ExitCode != 0) return new AppCallResult(ErrorText(response), true);
+            if (response.ExitCode != 0) return ProcessError("KillerShell", response);
             if (response.OutputExceeded) return InvalidResponse();
             using var document = JsonDocument.Parse(response.StandardOutput);
             if (document.RootElement.ValueKind != JsonValueKind.Object
@@ -491,7 +492,7 @@ public static partial class KillerShellAdapter
         }
         catch (Exception exception) when (exception is JsonException or TimeoutException or InvalidOperationException)
         {
-            return exception is JsonException ? InvalidResponse() : new AppCallResult(Truncate(exception.Message), true);
+            return exception is JsonException ? InvalidResponse() : new AppCallResult(Limit(exception.Message), true);
         }
     }
 
@@ -503,7 +504,7 @@ public static partial class KillerShellAdapter
         if (input.EnumerateObject().Any(property => property.Name != "path"
             && (!allowLimit || property.Name != "limit")
             && (!allowMaximum || property.Name != "maxCharacters"))) return false;
-        if (!ReadString(input, "path", 1024, out path) || path is null || !Path.IsPathFullyQualified(path)) return false;
+        if (!RequiredString(input, "path", 1024, out path) || path is null || !Path.IsPathFullyQualified(path)) return false;
         string option = allowMaximum ? "maxCharacters" : "limit";
         int maximum = allowMaximum ? 32768 : 100;
         return (!allowLimit && !allowMaximum) || !input.TryGetProperty(option, out var value)
@@ -560,26 +561,10 @@ public static partial class KillerShellAdapter
         ["additionalProperties"] = false,
     };
 
-    private static JsonObject EmptySchema() => new() { ["type"] = "object", ["properties"] = new JsonObject(), ["additionalProperties"] = false };
-
     private static bool ValidateLimitOnly(JsonElement input, int maximum, out int limit)
     {
         limit = Math.Min(100, maximum);
-        return input.ValueKind == JsonValueKind.Object
-            && !input.EnumerateObject().Any(item => item.Name != "limit")
-            && ReadOptionalLimit(input, maximum, limit, out limit);
-    }
-
-    private static bool ReadOptionalLimit(JsonElement input, int maximum, int fallback, out int limit)
-    {
-        limit = fallback;
-        return !input.TryGetProperty("limit", out var value)
-            || value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out limit) && limit >= 1 && limit <= maximum;
-    }
-
-    private static void Add(ProcessResult help, string marker, List<AppAdapter> adapters, RuntimeTool tool, Func<JsonElement, CancellationToken, Task<AppCallResult>> call)
-    {
-        if (help.StandardOutput.Contains(marker, StringComparison.Ordinal)) adapters.Add(new AppAdapter(tool, call));
+        return ObjectWith(input, "limit") && OptionalInteger(input, "limit", 1, maximum, limit, out limit);
     }
 
     private static string? Validate(JsonElement input, out string? root, out string? name, out string? content, out int limit)
@@ -589,22 +574,13 @@ public static partial class KillerShellAdapter
         content = null;
         limit = 100;
         if (input.ValueKind != JsonValueKind.Object) return "Expected search arguments";
-        if (input.EnumerateObject().Any(property => property.Name is not ("root" or "name" or "content" or "limit"))) return "Unknown search argument";
-        if (!ReadString(input, "root", 1024, out root) || root is null || !Path.IsPathFullyQualified(root)) return "Root must be an absolute directory path";
-        if (input.TryGetProperty("name", out _) && !ReadString(input, "name", 256, out name)) return "Invalid name";
-        if (input.TryGetProperty("content", out _) && !ReadString(input, "content", 512, out content)) return "Invalid content";
+        if (!ObjectWith(input, "root", "name", "content", "limit")) return "Unknown search argument";
+        if (!RequiredString(input, "root", 1024, out root) || root is null || !Path.IsPathFullyQualified(root)) return "Root must be an absolute directory path";
+        if (input.TryGetProperty("name", out _) && !RequiredString(input, "name", 256, out name)) return "Invalid name";
+        if (input.TryGetProperty("content", out _) && !RequiredString(input, "content", 512, out content)) return "Invalid content";
         if (name is null && content is null) return "Provide a name or content search";
-        if (input.TryGetProperty("limit", out var limitValue)
-            && (limitValue.ValueKind != JsonValueKind.Number || !limitValue.TryGetInt32(out limit) || limit is < 1 or > 100)) return "Limit must be between 1 and 100";
+        if (!OptionalInteger(input, "limit", 1, 100, 100, out limit)) return "Limit must be between 1 and 100";
         return null;
-    }
-
-    private static bool ReadString(JsonElement input, string property, int maximum, out string? value)
-    {
-        value = null;
-        if (!input.TryGetProperty(property, out var element) || element.ValueKind != JsonValueKind.String) return false;
-        value = element.GetString();
-        return !string.IsNullOrWhiteSpace(value) && value.Length <= maximum;
     }
 
     private static Task<ProcessResult> RunAsync(string path, IEnumerable<string> arguments, TimeSpan timeout, int maximumCharacters, CancellationToken cancellationToken)
@@ -613,13 +589,5 @@ public static partial class KillerShellAdapter
         return ProcessRunner.RunAsync(path, prefix.Concat(arguments), timeout, maximumCharacters, cancellationToken);
     }
 
-    private static bool IsFile(string? path)
-    {
-        try { return !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path) && File.Exists(path); }
-        catch { return false; }
-    }
-
     private static AppCallResult InvalidResponse() => new("KillerShell returned an invalid response", true);
-    private static string ErrorText(ProcessResult response) => Truncate(string.IsNullOrWhiteSpace(response.StandardError) ? "KillerShell command failed" : response.StandardError.Trim());
-    private static string Truncate(string value) => value.Length <= 1024 ? value : value[..1024];
 }

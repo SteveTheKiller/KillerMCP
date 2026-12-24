@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using static KillerMCP.AdapterHelpers;
 
 namespace KillerMCP;
 
@@ -54,6 +55,8 @@ public sealed class KillerBenchOptions
 public static partial class KillerBenchAdapter
 {
     private const int MaximumOutput = 4 * 1024 * 1024;
+    // KillerBench's notes and errors run longer than the other apps'.
+    private const int MaximumMessage = 4096;
     internal static Func<ProcessStartInfo, Process?>? ElevatedProcessStartForChecks { get; set; }
 
     private static readonly string[] Checks =
@@ -131,35 +134,35 @@ public static partial class KillerBenchAdapter
 
         private async Task<AppCallResult> CodeLookup(JsonElement input, CancellationToken token)
         {
-            if (!KillerBenchRepairs.Allowed(input, "kind", "code")) return Error("Expected kind and code");
+            if (!ObjectWith(input, "kind", "code")) return Error("Expected kind and code");
             var kind = KillerBenchRepairs.Optional(input, "kind");
             var code = KillerBenchRepairs.Optional(input, "code")?.Trim();
             if (kind is not ("device" or "win32" or "update" or "setup" or "msi")) return Error("kind must be device, win32, update, setup or msi");
             if (kind == "msi" && !commands.Contains("msi-code")) return Error("The installed KillerBench CLI does not advertise MSI lookup. Update KillerBench.");
             if (code is null || !Code().IsMatch(code)) return Error("code must be decimal or 0x hexadecimal");
             var result = await Run([kind + "-code", code], 30, token).ConfigureAwait(false);
-            return Ok(result);
+            return Outcome(result);
         }
 
         private async Task<AppCallResult> Scopes(JsonElement input, CancellationToken token)
         {
-            if (!KillerBenchRepairs.Allowed(input, "all")) return Error("Only all is accepted");
+            if (!ObjectWith(input, "all")) return Error("Only all is accepted");
             var all = input.TryGetProperty("all", out var value) && value.ValueKind == JsonValueKind.True;
-            return Ok(await Run(all ? ["diagnostic-scopes", "--all"] : ["diagnostic-scopes"], 30, token).ConfigureAwait(false));
+            return Outcome(await Run(all ? ["diagnostic-scopes", "--all"] : ["diagnostic-scopes"], 30, token).ConfigureAwait(false));
         }
 
         private async Task<AppCallResult> Check(JsonElement input, CancellationToken token)
         {
-            if (!KillerBenchRepairs.Allowed(input, "check", "host", "port", "drive", "queues")) return Error("Unknown option. Allowed: check, host, port, drive, queues");
+            if (!ObjectWith(input, "check", "host", "port", "drive", "queues")) return Error("Unknown option. Allowed: check, host, port, drive, queues");
             var check = KillerBenchRepairs.Optional(input, "check");
             if (check is not null && DiagnosticChecks.TryGetValue(check, out var diagnostic))
             {
-                if (!KillerBenchRepairs.Allowed(input, "check")) return Error("This check accepts only check.");
+                if (!ObjectWith(input, "check")) return Error("This check accepts only check.");
                 return await ReadJob(diagnostic, [diagnostic], token, "check").ConfigureAwait(false);
             }
             if (check is null || !Checks.Contains(check)) return Error("check must be one of: " + string.Join(", ", Checks));
             string[] used = check switch { "dns" => ["check", "host"], "tcp" => ["check", "host", "port"], "volume_capacity" or "storage" => ["check", "drive"], "printer_queue" => ["check", "queues"], _ => ["check"] };
-            if (!KillerBenchRepairs.Allowed(input, used)) return Error("Unused option for this check.");
+            if (!ObjectWith(input, used)) return Error("Unused option for this check.");
             string[]? args = check switch
             {
                 "vitals" => ["vitals-check"],
@@ -189,7 +192,7 @@ public static partial class KillerBenchAdapter
                         args = ["dns-check", host!];
                         break;
                     case "tcp":
-                        if (!KillerBenchRepairs.Host(input, "host", out var target) || !KillerBenchRepairs.Integer(input, "port", 1, 65535, out var port)) return Error("tcp needs host and port");
+                        if (!KillerBenchRepairs.Host(input, "host", out var target) || !RequiredInteger(input, "port", 1, 65535, out var port)) return Error("tcp needs host and port");
                         args = ["tcp-check", target!, port.ToString()];
                         break;
                     case "volume_capacity":
@@ -217,7 +220,7 @@ public static partial class KillerBenchAdapter
 
         private Task<AppCallResult> Scan(JsonElement input, CancellationToken token)
         {
-            if (!KillerBenchRepairs.Allowed(input, "scopes")) return Task.FromResult(Error("Only scopes is accepted"));
+            if (!ObjectWith(input, "scopes")) return Task.FromResult(Error("Only scopes is accepted"));
             var args = new List<string> { "full-scan" };
             if (input.TryGetProperty("scopes", out var scopes))
             {
@@ -235,13 +238,13 @@ public static partial class KillerBenchAdapter
         private Task<AppCallResult> JobStatus(JsonElement input, CancellationToken token)
         {
             var id = KillerBenchRepairs.Optional(input, "jobId");
-            if (!KillerBenchRepairs.Allowed(input, "jobId") || id is null || !jobs.TryGetValue(id, out var job)) return Task.FromResult(Error("Unknown or expired jobId"));
+            if (!ObjectWith(input, "jobId") || id is null || !jobs.TryGetValue(id, out var job)) return Task.FromResult(Error("Unknown or expired jobId"));
             return Task.FromResult(Ok(Describe(job)));
         }
 
         private async Task<AppCallResult> Actions(JsonElement input, CancellationToken token)
         {
-            if (!KillerBenchRepairs.Allowed(input)) return Error("This tool takes no arguments");
+            if (!ObjectWith(input)) return Error("This tool takes no arguments");
             var level = KillerBenchSettings.ReadLevel();
             var catalog = new JsonArray();
             foreach (var definition in KillerBenchRepairs.Catalog)
@@ -309,7 +312,7 @@ public static partial class KillerBenchAdapter
         private async Task<AppCallResult> Execute(JsonElement input, CancellationToken token)
         {
             var id = KillerBenchRepairs.Optional(input, "token");
-            if (!KillerBenchRepairs.Allowed(input, "token") || id is null || !tickets.TryRemove(id, out var ticket)) return Error("Unknown, used or expired token. Run killerbench_repair_preview again.");
+            if (!ObjectWith(input, "token") || id is null || !tickets.TryRemove(id, out var ticket)) return Error("Unknown, used or expired token. Run killerbench_repair_preview again.");
             if (Now - ticket.Issued > TimeSpan.FromMinutes(10)) return Error("This token expired. Run killerbench_repair_preview again.");
             var plan = ticket.Plan;
             var problem = Permission(plan, KillerBenchSettings.ReadLevel());
@@ -512,11 +515,11 @@ public static partial class KillerBenchAdapter
 
         private async Task<AppCallResult> SaveNote(JsonElement input, CancellationToken token)
         {
-            if (!KillerBenchRepairs.Allowed(input, "jobId", "title", "group")) return Error("Expected jobId, title and group");
+            if (!ObjectWith(input, "jobId", "title", "group")) return Error("Expected jobId, title and group");
             var id = KillerBenchRepairs.Optional(input, "jobId");
             if (id is null || !jobs.TryGetValue(id, out var job) || job.Kind is not ("scan" or "check")) return Error("jobId must name a scan or check job");
             if (!job.Work.IsCompletedSuccessfully) return Error("That job has not finished");
-            if (job.Status != "completed") return Error(Limit($"That job is {job.Status}, so there is no report to save. {job.Work.Result["error"]?.GetValue<string>()}"));
+            if (job.Status != "completed") return Error(Limit($"That job is {job.Status}, so there is no report to save. {job.Work.Result["error"]?.GetValue<string>()}", MaximumMessage));
             var title = KillerBenchRepairs.Optional(input, "title") ?? "KillerBench report " + job.Started.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
             var group = KillerBenchRepairs.Optional(input, "group");
             if (title.Length > 120 || group?.Length > 240) return Error("title or group is too long");
@@ -534,7 +537,7 @@ public static partial class KillerBenchAdapter
                 try
                 {
                     var response = await ProcessRunner.RunAsync(notes!, NotesContent.Prefix(notes!).Concat(args), TimeSpan.FromSeconds(40), 1_048_576, token).ConfigureAwait(false);
-                    return response.ExitCode == 0 && !response.OutputExceeded ? Ok(response.StandardOutput.Trim()) : Error(Limit(response.OutputExceeded ? "KillerNotes returned too much output. Check the note before retrying." : string.IsNullOrWhiteSpace(response.StandardError) ? "KillerNotes command failed" : response.StandardError.Trim()));
+                    return response.ExitCode == 0 && !response.OutputExceeded ? Ok(response.StandardOutput.Trim()) : Error(Limit(response.OutputExceeded ? "KillerNotes returned too much output. Check the note before retrying." : string.IsNullOrWhiteSpace(response.StandardError) ? "KillerNotes command failed" : response.StandardError.Trim(), MaximumMessage));
                 }
                 catch (Exception exception) when (exception is TimeoutException or OperationCanceledException)
                 {
@@ -546,7 +549,7 @@ public static partial class KillerBenchAdapter
 
         private async Task<(KillerBenchRepairPlan? Plan, string? Error)> Plan(JsonElement input, CancellationToken token)
         {
-            if (!KillerBenchRepairs.Allowed(input, "action", "options")) return (null, "Expected action and options");
+            if (!ObjectWith(input, "action", "options")) return (null, "Expected action and options");
             var definition = KillerBenchRepairs.Find(KillerBenchRepairs.Optional(input, "action"));
             if (definition is null) return (null, "Unknown action. killerbench_repair_actions lists every repair KillerMCP can request; anything else is not available through MCP.");
             using var empty = JsonDocument.Parse("{}");
@@ -681,7 +684,7 @@ public static partial class KillerBenchAdapter
             {
                 result["data"] = JsonNode.Parse(text[start..]);
                 var preamble = text[..start].Trim();
-                if (preamble.Length > 0) result["notes"] = Limit(preamble);
+                if (preamble.Length > 0) result["notes"] = Limit(preamble, MaximumMessage);
             }
             catch (JsonException)
             {
@@ -693,7 +696,7 @@ public static partial class KillerBenchAdapter
             result["text"] = Limit(text.Trim(), 65536);
         }
         if (run.Truncated) result["truncated"] = true;
-        if (run.Error.Trim().Length > 0) result["error"] = Limit(run.Error.Trim());
+        if (run.Error.Trim().Length > 0) result["error"] = Limit(run.Error.Trim(), MaximumMessage);
         return result;
     }
 
@@ -768,11 +771,8 @@ public static partial class KillerBenchAdapter
 
     private static string TierName(KillerBenchTier tier) => tier == KillerBenchTier.A ? "safe" : "disruptive";
     private static AppAdapter Tool(ToolSafety safety, string name, string description, JsonObject schema, Func<JsonElement, CancellationToken, Task<AppCallResult>> call) => new(new RuntimeTool(safety, name, description, schema), call);
-    private static AppCallResult Ok(JsonObject result) => new(result.ToJsonString(), result["exitCode"]?.GetValue<int>() is int code && code is not (0 or 3));
-    private static AppCallResult Ok(string text) => new(text);
-    private static AppCallResult Error(string text) => new(text, true);
-    private static string Limit(string text, int maximum = 4096) => text.Length <= maximum ? text : text[..maximum];
-    private static bool IsFile(string? path) { try { return !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path) && File.Exists(path); } catch { return false; } }
+    // KillerBench exits with 3 when something was blocked, failed or unverified, and still says what it found.
+    private static AppCallResult Outcome(JsonObject result) => new(result.ToJsonString(), result["exitCode"]?.GetValue<int>() is int code && code is not (0 or 3));
 
     private static JsonObject CheckSchema(string[] checks) => Schema(new JsonObject
     {
@@ -782,17 +782,6 @@ public static partial class KillerBenchAdapter
         ["drive"] = Text(2),
         ["queues"] = new JsonObject { ["type"] = "array", ["items"] = Text(128), ["minItems"] = 1, ["maxItems"] = 8 },
     }, "check");
-
-    private static JsonObject Schema(JsonObject properties, params string[] required)
-    {
-        var schema = new JsonObject { ["type"] = "object", ["properties"] = properties, ["additionalProperties"] = false };
-        if (required.Length > 0) schema["required"] = new JsonArray(required.Select(value => (JsonNode)JsonValue.Create(value)!).ToArray());
-        return schema;
-    }
-
-    private static JsonObject Text(int maximum) => new() { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = maximum };
-    private static JsonObject Boolean(bool fallback) => new() { ["type"] = "boolean", ["default"] = fallback };
-    private static JsonObject Enum(params string[] values) => new() { ["type"] = "string", ["enum"] = new JsonArray(values.Select(value => (JsonNode)JsonValue.Create(value)!).ToArray()) };
 
     [GeneratedRegex("^(?:0[xX][0-9A-Fa-f]{1,8}|-?[0-9]{1,10})\\z", RegexOptions.CultureInvariant)] private static partial Regex Code();
     [GeneratedRegex("^[A-Za-z]{2,64}\\z", RegexOptions.CultureInvariant)] private static partial Regex ScopeName();

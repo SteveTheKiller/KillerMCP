@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static KillerMCP.AdapterHelpers;
 
 namespace KillerMCP;
 
@@ -74,19 +75,19 @@ public static partial class KillerShotAdapter
 
     private static Task<AppCallResult> WindowsAsync(string path, JsonElement input, CancellationToken token)
     {
-        if (!Allowed(input, "limit") || !OptionalInteger(input, "limit", 1, 500, 100, out int limit)) return Task.FromResult(Error("Expected an optional limit from 1 to 500"));
+        if (!ObjectWith(input, "limit") || !OptionalInteger(input, "limit", 1, 500, 100, out int limit)) return Task.FromResult(Error("Expected an optional limit from 1 to 500"));
         return RunJsonAsync(path, ["windows", "--limit", Text(limit), "--json"], "windows", 15, token);
     }
 
     private static Task<AppCallResult> RecentAsync(string path, JsonElement input, CancellationToken token)
     {
-        if (!Allowed(input, "limit") || !OptionalInteger(input, "limit", 1, 20, 20, out int limit)) return Task.FromResult(Error("Expected an optional limit from 1 to 20"));
+        if (!ObjectWith(input, "limit") || !OptionalInteger(input, "limit", 1, 20, 20, out int limit)) return Task.FromResult(Error("Expected an optional limit from 1 to 20"));
         return RunJsonAsync(path, ["recent", "--limit", Text(limit), "--json"], "items", 15, token);
     }
 
     private static Task<AppCallResult> OpenAsync(string path, JsonElement input, CancellationToken token)
     {
-        if (!Allowed(input, "path") || !RequiredString(input, "path", 1024, out var image) || !Path.IsPathFullyQualified(image!) || !File.Exists(image)
+        if (!ObjectWith(input, "path") || !RequiredString(input, "path", 1024, out var image) || !Path.IsPathFullyQualified(image!) || !File.Exists(image)
             || Path.GetExtension(image).ToLowerInvariant() is not (".png" or ".jpg" or ".jpeg" or ".bmp" or ".gif" or ".tif" or ".tiff"))
             return Task.FromResult(Error("Expected the absolute path of an existing PNG, JPEG, BMP, GIF or TIFF image"));
         return RunJsonAsync(path, ["open", image!, "--json"], "opened", 20, token);
@@ -98,7 +99,7 @@ public static partial class KillerShotAdapter
         if (mode == "monitor") allowed.Add("monitor");
         if (mode == "window") allowed.Add("window");
         if (mode == "region") allowed.AddRange(["x", "y", "width", "height"]);
-        if (!Allowed(input, [.. allowed])) return Task.FromResult(Error("Unknown capture argument"));
+        if (!ObjectWith(input, [.. allowed])) return Task.FromResult(Error("Unknown capture argument"));
 
         var arguments = new List<string> { "capture", "--mode", mode };
         switch (mode)
@@ -132,7 +133,7 @@ public static partial class KillerShotAdapter
 
     private static Task<AppCallResult> RecordAsync(string path, JsonElement input, bool refuseClipboard, CancellationToken token)
     {
-        if (!Allowed(input, "mode", "monitor", "window", "x", "y", "width", "height", "seconds", "format", "sound", "fps", "output", "clipboard", "cursor"))
+        if (!ObjectWith(input, "mode", "monitor", "window", "x", "y", "width", "height", "seconds", "format", "sound", "fps", "output", "clipboard", "cursor"))
             return Task.FromResult(Error("Unknown recording argument"));
         if (!RequiredString(input, "mode", 16, out var mode) || mode is not ("monitor" or "all" or "window" or "region"))
             return Task.FromResult(Error("Mode must be monitor, all, window or region"));
@@ -211,7 +212,7 @@ public static partial class KillerShotAdapter
         try
         {
             var response = await RunAsync(path, arguments, TimeSpan.FromSeconds(seconds), 262144, token).ConfigureAwait(false);
-            if (response.ExitCode != 0) return Error(ErrorText(response));
+            if (response.ExitCode != 0) return ProcessError("KillerShot", response);
             if (response.OutputExceeded) return InvalidResponse();
             using var document = JsonDocument.Parse(response.StandardOutput);
             if (document.RootElement.ValueKind != JsonValueKind.Object || !document.RootElement.TryGetProperty(property, out var value)) return InvalidResponse();
@@ -220,7 +221,7 @@ public static partial class KillerShotAdapter
         }
         catch (Exception exception) when (exception is JsonException or TimeoutException or InvalidOperationException)
         {
-            return exception is JsonException ? InvalidResponse() : Error(Truncate(exception.Message));
+            return exception is JsonException ? InvalidResponse() : Error(Limit(exception.Message));
         }
     }
 
@@ -234,39 +235,6 @@ public static partial class KillerShotAdapter
     // ------------------------------------------------------------------------------------------
     // Validation
     // ------------------------------------------------------------------------------------------
-
-    private static bool Allowed(JsonElement input, params string[] names) =>
-        input.ValueKind == JsonValueKind.Object && input.EnumerateObject().All(item => Array.IndexOf(names, item.Name) >= 0);
-
-    private static bool RequiredString(JsonElement input, string property, int maximum, out string? value)
-    {
-        value = null;
-        if (!input.TryGetProperty(property, out var element) || element.ValueKind != JsonValueKind.String) return false;
-        value = element.GetString();
-        return !string.IsNullOrWhiteSpace(value) && value.Length <= maximum;
-    }
-
-    private static bool RequiredInteger(JsonElement input, string property, int minimum, int maximum, out int value)
-    {
-        value = 0;
-        return input.TryGetProperty(property, out var element) && element.ValueKind == JsonValueKind.Number
-            && element.TryGetInt32(out value) && value >= minimum && value <= maximum;
-    }
-
-    private static bool OptionalInteger(JsonElement input, string property, int minimum, int maximum, int fallback, out int value)
-    {
-        value = fallback;
-        return !input.TryGetProperty(property, out _) || RequiredInteger(input, property, minimum, maximum, out value);
-    }
-
-    private static bool OptionalBoolean(JsonElement input, string property, out bool value)
-    {
-        value = false;
-        if (!input.TryGetProperty(property, out var element)) return true;
-        if (element.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return false;
-        value = element.GetBoolean();
-        return true;
-    }
 
     private static bool Monitor(JsonElement input, out string? monitor)
     {
@@ -290,14 +258,7 @@ public static partial class KillerShotAdapter
     // Schemas
     // ------------------------------------------------------------------------------------------
 
-    private static JsonObject EmptySchema() => new() { ["type"] = "object", ["properties"] = new JsonObject(), ["additionalProperties"] = false };
-
-    private static JsonObject LimitSchema(int maximum, int fallback) => new()
-    {
-        ["type"] = "object",
-        ["properties"] = new JsonObject { ["limit"] = new JsonObject { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = maximum, ["default"] = fallback } },
-        ["additionalProperties"] = false,
-    };
+    private static JsonObject LimitSchema(int maximum, int fallback) => Schema(new JsonObject { ["limit"] = Integer(1, maximum, fallback) });
 
     private static JsonObject PathSchema() => new()
     {
@@ -336,9 +297,7 @@ public static partial class KillerShotAdapter
         properties["cursor"] = new JsonObject { ["type"] = "boolean", ["description"] = "Include the mouse pointer. Omit to follow KillerShot's setting" };
         properties["delay"] = new JsonObject { ["type"] = "integer", ["minimum"] = 0, ["maximum"] = 30, ["default"] = 0, ["description"] = "Seconds to wait before capturing" };
         properties["keepInLibrary"] = new JsonObject { ["type"] = "boolean", ["default"] = false, ["description"] = "Also keep a copy in KillerShot's capture library. Off by default, so only the saved file is kept" };
-        var schema = new JsonObject { ["type"] = "object", ["properties"] = properties, ["additionalProperties"] = false };
-        if (required.Length > 0) schema["required"] = new JsonArray(required.Select(name => (JsonNode)JsonValue.Create(name)!).ToArray());
-        return schema;
+        return Schema(properties, required);
     }
 
     private static JsonObject RecordSchema()
@@ -364,20 +323,6 @@ public static partial class KillerShotAdapter
     // Helpers
     // ------------------------------------------------------------------------------------------
 
-    private static void Add(ProcessResult help, string marker, List<AppAdapter> adapters, RuntimeTool tool, Func<JsonElement, CancellationToken, Task<AppCallResult>> call)
-    {
-        if (help.StandardOutput.Contains(marker, StringComparison.Ordinal)) adapters.Add(new AppAdapter(tool, call));
-    }
-
-    private static bool IsFile(string? path)
-    {
-        try { return !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path) && File.Exists(path); }
-        catch { return false; }
-    }
-
     private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
-    private static AppCallResult Error(string message) => new(message, true);
     private static AppCallResult InvalidResponse() => new("KillerShot returned an invalid response", true);
-    private static string ErrorText(ProcessResult response) => Truncate(string.IsNullOrWhiteSpace(response.StandardError) ? "KillerShot command failed" : response.StandardError.Trim());
-    private static string Truncate(string value) => value.Length <= 1024 ? value : value[..1024];
 }

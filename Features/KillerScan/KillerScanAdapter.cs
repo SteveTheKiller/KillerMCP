@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using static KillerMCP.AdapterHelpers;
 
 namespace KillerMCP;
 
@@ -41,7 +42,7 @@ public static partial class KillerScanAdapter
     {
         if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any()) return Error("This tool takes no arguments");
         var response = await Run(path, ["/network"], 15, 8192, token).ConfigureAwait(false);
-        if (response.ExitCode != 0) return ProcessError(response);
+        if (response.ExitCode != 0) return ProcessError("KillerScan", response);
         var labels = new Dictionary<string, string> { ["INTERFACE"] = "interface", ["LOCAL IP"] = "localIp", ["SUBNET"] = "subnet", ["GATEWAY"] = "gateway", ["DNS"] = "dns" };
         var result = new JsonObject();
         foreach (var line in response.StandardOutput.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
@@ -57,7 +58,7 @@ public static partial class KillerScanAdapter
     {
         if (input.ValueKind != JsonValueKind.Object || input.EnumerateObject().Any()) return Error("This tool takes no arguments");
         var response = await Run(path, ["/network", "/json"], 15, 8192, token).ConfigureAwait(false);
-        if (response.ExitCode != 0) return ProcessError(response);
+        if (response.ExitCode != 0) return ProcessError("KillerScan", response);
         try
         {
             using var document = JsonDocument.Parse(response.StandardOutput);
@@ -80,7 +81,7 @@ public static partial class KillerScanAdapter
 
     private static Task<AppCallResult> HistoryRun(string path, JsonElement input, CancellationToken token)
     {
-        if (!ObjectWith(input, "run", "location", "compare") || !RequiredString(input, "run", out var run) || !HistoryKey(run!))
+        if (!ObjectWith(input, "run", "location", "compare") || !RequiredString(input, "run", 1024, out var run) || !HistoryKey(run!))
             return Task.FromResult(Error("Run must be a scannedAt from killerscan_list_history, such as 2026-11-21T10:13:54.8350707-08:00, or a run number from 1"));
         if (!OptionalBoolean(input, "compare", out var compare)) return Task.FromResult(Error("Compare must be true or false"));
         var args = new List<string> { "/history", run! };
@@ -288,7 +289,7 @@ public static partial class KillerScanAdapter
 
     private static async Task<AppCallResult> Probe(string path, ScanOptions options, JsonElement input, CancellationToken token)
     {
-        if (!ObjectWith(input, "target", "timeout", "location", "skip", "adapter") || !RequiredString(input, "target", out var target) || !IsIpv4(target!)) return Error("Target must be one IPv4 address");
+        if (!ObjectWith(input, "target", "timeout", "location", "skip", "adapter") || !RequiredString(input, "target", 1024, out var target) || !IsIpv4(target!)) return Error("Target must be one IPv4 address");
         if (!OptionalInteger(input, "timeout", 5, 300, 60, out var timeout)) return Error("Timeout must be between 5 and 300 seconds");
         var arguments = new List<string> { "/probe", target!, "/json", "/timeout", timeout.ToString(), "/limit", "1" };
         if (OptionArguments(input, options, arguments, out var location) is { } refused) return Error(refused);
@@ -298,14 +299,14 @@ public static partial class KillerScanAdapter
 
     private static async Task<AppCallResult> Vendor(string path, JsonElement input, bool json, CancellationToken token)
     {
-        if (!ObjectWith(input, "mac") || !RequiredString(input, "mac", out var mac) || !MacAddress().IsMatch(mac!)) return Error("MAC address must be six hexadecimal pairs, such as 00:11:22:33:44:55, 00-11-22-33-44-55, 001122334455 or 0011.2233.4455");
+        if (!ObjectWith(input, "mac") || !RequiredString(input, "mac", 1024, out var mac) || !MacAddress().IsMatch(mac!)) return Error("MAC address must be six hexadecimal pairs, such as 00:11:22:33:44:55, 00-11-22-33-44-55, 001122334455 or 0011.2233.4455");
         ProcessResult response;
         try { response = await Run(path, json ? ["/vendor", mac!, "/json"] : ["/vendor", mac!], 15, 8192, token).ConfigureAwait(false); }
         catch (Exception exception) when (exception is TimeoutException or InvalidOperationException) { return Error("KillerScan could not look up the vendor: " + exception.Message); }
         if (json)
         {
             // Exit 3 is an unknown maker, answered the same way as before: vendor "Unknown".
-            if (response.OutputExceeded || response.ExitCode is not (0 or 3)) return ProcessError(response);
+            if (response.OutputExceeded || response.ExitCode is not (0 or 3)) return ProcessError("KillerScan", response);
             try
             {
                 using var document = JsonDocument.Parse(response.StandardOutput);
@@ -318,7 +319,7 @@ public static partial class KillerScanAdapter
             catch (JsonException) { return Error("KillerScan returned an invalid vendor response"); }
         }
         var value = response.StandardOutput.Trim();
-        if (response.OutputExceeded || response.ExitCode != 0 && !(response.ExitCode == 3 && value.Equals("Unknown", StringComparison.OrdinalIgnoreCase))) return ProcessError(response);
+        if (response.OutputExceeded || response.ExitCode != 0 && !(response.ExitCode == 3 && value.Equals("Unknown", StringComparison.OrdinalIgnoreCase))) return ProcessError("KillerScan", response);
         return Ok(JsonSerializer.Serialize(new { mac, vendor = value.Length == 0 ? "Unknown" : value }));
     }
 
@@ -327,7 +328,7 @@ public static partial class KillerScanAdapter
 
     private static Task<AppCallResult> TargetCommand(string path, JsonElement input, string property, int minimum, int maximum, int defaultValue, string command, string flag, int timeout, string rangeError, CancellationToken token)
     {
-        if (!ObjectWith(input, "target", property) || !RequiredString(input, "target", out var target) || !ValidTarget(target!)) return Task.FromResult(Error("Target must be one IPv4 address or hostname"));
+        if (!ObjectWith(input, "target", property) || !RequiredString(input, "target", 1024, out var target) || !ValidTarget(target!)) return Task.FromResult(Error("Target must be one IPv4 address or hostname"));
         if (!OptionalInteger(input, property, minimum, maximum, defaultValue, out var value)) return Task.FromResult(Error(rangeError));
         return JsonCommand(path, input, ["target", property], [command, target!, flag, value.ToString(), "/json"], timeout, _ => null, token, CompletedNetworkResults);
     }
@@ -336,7 +337,7 @@ public static partial class KillerScanAdapter
 
     private static async Task<AppCallResult> Diagnose(string path, JsonElement input, CancellationToken token)
     {
-        if (!ObjectWith(input, "target", "ports") || !RequiredString(input, "target", out var target) || !ValidTarget(target!)) return Error("Target must be one IPv4 address or hostname");
+        if (!ObjectWith(input, "target", "ports") || !RequiredString(input, "target", 1024, out var target) || !ValidTarget(target!)) return Error("Target must be one IPv4 address or hostname");
         var args = new List<string> { "/diagnose", target! };
         if (input.TryGetProperty("ports", out var ports))
         {
@@ -374,7 +375,7 @@ public static partial class KillerScanAdapter
 
     private static AppCallResult DeviceArray(ProcessResult response, int maximum, string label)
     {
-        if (response.ExitCode != 0) return ProcessError(response);
+        if (response.ExitCode != 0) return ProcessError("KillerScan", response);
         try
         {
             using var document = JsonDocument.Parse(response.StandardOutput);
@@ -391,7 +392,7 @@ public static partial class KillerScanAdapter
         var problem = validate(input);
         if (problem is not null) return Error(problem);
         var response = await Run(path, args, timeout, 1048576, token).ConfigureAwait(false);
-        if (!(successCodes?.Contains(response.ExitCode) ?? response.ExitCode == 0)) return ProcessError(response);
+        if (!(successCodes?.Contains(response.ExitCode) ?? response.ExitCode == 0)) return ProcessError("KillerScan", response);
         try
         {
             using var document = JsonDocument.Parse(response.StandardOutput);
@@ -403,22 +404,13 @@ public static partial class KillerScanAdapter
     private static Task<ProcessResult> Run(string path, IEnumerable<string> args, int seconds, int maximum, CancellationToken token) => ProcessRunner.RunAsync(path, args, TimeSpan.FromSeconds(seconds), maximum, token);
     private static void Add(ProcessResult help, string[] markers, List<AppAdapter> adapters, RuntimeTool tool, Func<JsonElement, CancellationToken, Task<AppCallResult>> call) { if (markers.Any(marker => help.StandardOutput.Contains(marker, StringComparison.Ordinal))) adapters.Add(new AppAdapter(tool, call)); }
     private static RuntimeTool Tool(ToolSafety safety, string name, string description, JsonObject schema) => new(safety, name, description, schema);
-    private static bool ObjectWith(JsonElement input, params string[] allowed) => input.ValueKind == JsonValueKind.Object && input.EnumerateObject().All(property => allowed.Contains(property.Name, StringComparer.Ordinal));
-    private static bool RequiredString(JsonElement input, string name, out string? value) { value = null; return input.TryGetProperty(name, out var element) && element.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(value = element.GetString()); }
-    private static bool OptionalBoolean(JsonElement input, string name, out bool value) { value = false; return !input.TryGetProperty(name, out var element) || (element.ValueKind is JsonValueKind.True or JsonValueKind.False && (value = element.GetBoolean()) == value); }
-    private static bool OptionalInteger(JsonElement input, string name, int min, int max, int defaultValue, out int value) { value = defaultValue; return !input.TryGetProperty(name, out var element) || (element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out value) && value >= min && value <= max); }
     [System.Text.RegularExpressions.GeneratedRegex(@"^(?:[0-9A-Fa-f]{2}([:-]?)(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}|[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4}\.[0-9A-Fa-f]{4})\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
     private static partial System.Text.RegularExpressions.Regex MacAddress();
     // Four dotted decimal numbers only. IPAddress.TryParse also reads shorthand such as 192.168.1 as 192.168.0.1,
     // which would quietly target an address nobody typed; KillerScan refuses it for the same reason.
     private static bool IsIpv4(string value) => DottedQuad().IsMatch(value) && IPAddress.TryParse(value, out var address) && address.AddressFamily == AddressFamily.InterNetwork;
     private static bool ValidTarget(string value) => value.Length is > 0 and <= 253 && (IsIpv4(value) || Hostname().IsMatch(value));
-    private static bool IsFile(string? path) { try { return !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path) && File.Exists(path); } catch { return false; } }
-    private static AppCallResult Ok(string text) => new(text);
-    private static AppCallResult Error(string text) => new(text, true);
-    private static AppCallResult ProcessError(ProcessResult response) { var text = string.IsNullOrWhiteSpace(response.StandardError) ? "KillerScan command failed" : response.StandardError.Trim(); return Error(text.Length <= 1024 ? text : text[..1024]); }
 
-    private static JsonObject EmptySchema() => new() { ["type"] = "object", ["properties"] = new JsonObject(), ["additionalProperties"] = false };
     private static JsonObject ScanSchema(ScanOptions options) => Schema(WithOptions(new JsonObject { ["target"] = new JsonObject { ["type"] = "string" }, ["full"] = new JsonObject { ["type"] = "boolean", ["default"] = false }, ["limit"] = Integer(1, 100, 100), ["timeout"] = Integer(10, 300, 60) }, options));
     private static JsonObject HistoryListSchema() => Schema(new JsonObject { ["location"] = OptionName() });
     private static JsonObject HistoryRunSchema() => Schema(new JsonObject { ["run"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 40 }, ["location"] = OptionName(), ["compare"] = new JsonObject { ["type"] = "boolean", ["default"] = false } }, "run");
@@ -435,8 +427,6 @@ public static partial class KillerScanAdapter
     private static JsonObject TargetIntegerSchema(string property, int min, int max, int defaultValue) => Schema(new JsonObject { ["target"] = new JsonObject { ["type"] = "string" }, [property] = Integer(min, max, defaultValue) }, "target");
     private static JsonObject DiagnoseSchema() => Schema(new JsonObject { ["target"] = new JsonObject { ["type"] = "string" }, ["ports"] = new JsonObject { ["type"] = "array", ["items"] = Integer(1, 65535), ["maxItems"] = 32 } }, "target");
     private static JsonObject WatchSchema() => Schema(new JsonObject { ["targets"] = new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = "string" }, ["minItems"] = 1, ["maxItems"] = 16 }, ["count"] = Integer(1, 60, 4), ["interval"] = Integer(1, 60, 1) }, "targets");
-    private static JsonObject Schema(JsonObject properties, params string[] required) { var schema = new JsonObject { ["type"] = "object", ["properties"] = properties, ["additionalProperties"] = false }; if (required.Length > 0) schema["required"] = new JsonArray(required.Select(value => JsonValue.Create(value)).ToArray()); return schema; }
-    private static JsonObject Integer(int min, int max, int? defaultValue = null) { var value = new JsonObject { ["type"] = "integer", ["minimum"] = min, ["maximum"] = max }; if (defaultValue.HasValue) value["default"] = defaultValue.Value; return value; }
 
     [GeneratedRegex("^(INTERFACE|LOCAL IP|SUBNET|GATEWAY|DNS)\\s{2,}(.+)$", RegexOptions.CultureInvariant)] private static partial Regex NetworkLine();
     [GeneratedRegex("^\\s*/skip <check,\\.\\.\\.>[^:\\r\\n]*:[ \\t]*([a-z0-9, -]+?)[ \\t]*\\r?$", RegexOptions.CultureInvariant | RegexOptions.Multiline)] private static partial Regex SkipChecks();

@@ -28,12 +28,12 @@ public static class AppDiscovery
         environment ??= ReadEnvironment();
         if (environment.TryGetValue(definition.Variable, out var configured))
         {
-            return IsFile(configured) ? Path.GetFullPath(configured!) : null;
+            return AdapterHelpers.IsFile(configured) ? Path.GetFullPath(configured!) : null;
         }
 
         foreach (var candidate in Candidates(definition, environment, packages))
         {
-            if (IsFile(candidate))
+            if (AdapterHelpers.IsFile(candidate))
             {
                 return Path.GetFullPath(candidate);
             }
@@ -65,18 +65,6 @@ public static class AppDiscovery
         if (environment.TryGetValue("ProgramFiles", out var machine) && !string.IsNullOrWhiteSpace(machine))
         {
             yield return Path.Combine(machine, definition.Directory, definition.Executable);
-        }
-    }
-
-    private static bool IsFile(string? path)
-    {
-        try
-        {
-            return !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path) && File.Exists(path);
-        }
-        catch
-        {
-            return false;
         }
     }
 

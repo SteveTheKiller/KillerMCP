@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using static KillerMCP.AdapterHelpers;
 
 namespace KillerMCP;
 
@@ -59,7 +60,7 @@ public static partial class KillerShotAdapter
 
     private static Task<AppCallResult> ExportCaptureAsync(string path, JsonElement input, CancellationToken token)
     {
-        if (!Allowed(input, "id", "output") || !CaptureId(input, out var id) || !RequiredString(input, "output", 1024, out var output) || !Path.IsPathFullyQualified(output!))
+        if (!ObjectWith(input, "id", "output") || !CaptureId(input, out var id) || !RequiredString(input, "output", 1024, out var output) || !Path.IsPathFullyQualified(output!))
             return Task.FromResult(Error("Expected a capture id from killershot_recent and an absolute output file or folder"));
         // An agent never replaces a file, so --overwrite is never sent.
         return RunJsonAsync(path, ["recent", "--export", "id:" + id, "--out", output!, "--json"], "path", 60, token);
@@ -67,7 +68,7 @@ public static partial class KillerShotAdapter
 
     private static Task<AppCallResult> SetNoteAsync(string path, JsonElement input, CancellationToken token)
     {
-        if (!Allowed(input, "id", "note") || !CaptureId(input, out var id)
+        if (!ObjectWith(input, "id", "note") || !CaptureId(input, out var id)
             || !input.TryGetProperty("note", out var note) || note.ValueKind != JsonValueKind.String || note.GetString()!.Length > 2000)
             return Task.FromResult(Error("Expected a capture id from killershot_recent and note text of up to 2000 characters, where most emoji count as two"));
         // The inline form keeps a note that starts with -- from reading as an option.
@@ -76,7 +77,7 @@ public static partial class KillerShotAdapter
 
     private static Task<AppCallResult> MoveCaptureAsync(string path, JsonElement input, CancellationToken token)
     {
-        if (!Allowed(input, "id", "collection") || !CaptureId(input, out var id) || !input.TryGetProperty("collection", out var collection))
+        if (!ObjectWith(input, "id", "collection") || !CaptureId(input, out var id) || !input.TryGetProperty("collection", out var collection))
             return Task.FromResult(Error("Expected a capture id from killershot_recent and a collection name or null"));
         string target;
         if (collection.ValueKind == JsonValueKind.Null) target = "none";
@@ -92,7 +93,7 @@ public static partial class KillerShotAdapter
 
     private static Task<AppCallResult> DeleteCaptureAsync(string path, JsonElement input, CancellationToken token)
     {
-        if (!Allowed(input, "id", "confirmDelete") || !CaptureId(input, out var id) || !OptionalBoolean(input, "confirmDelete", out bool confirm))
+        if (!ObjectWith(input, "id", "confirmDelete") || !CaptureId(input, out var id) || !OptionalBoolean(input, "confirmDelete", out bool confirm))
             return Task.FromResult(Error("Expected a capture id from killershot_recent and confirmDelete"));
         if (!confirm) return Task.FromResult(Error("Deleting a capture cannot be undone; confirmDelete must be true"));
         return CaptureActionAsync(path, input, "delete", ["--yes"], token, id);
@@ -101,7 +102,7 @@ public static partial class KillerShotAdapter
     private static Task<AppCallResult> CaptureActionAsync(string path, JsonElement input, string action, string[] extra, CancellationToken token, string? checkedId = null)
     {
         string? id = checkedId;
-        if (id == null && (!Allowed(input, "id") || !CaptureId(input, out id)))
+        if (id == null && (!ObjectWith(input, "id") || !CaptureId(input, out id)))
             return Task.FromResult(Error("Expected a capture id from killershot_recent"));
         return RunJsonAsync(path, ["recent", "--" + action, "id:" + id, .. extra, "--json"], "action", 30, token);
     }
@@ -109,7 +110,7 @@ public static partial class KillerShotAdapter
     private static Task<AppCallResult> CollectionAsync(string path, JsonElement input, string verb, string[] names, bool confirm, CancellationToken token)
     {
         string[] allowed = confirm ? [.. names, "confirmDelete"] : names;
-        if (!Allowed(input, allowed)) return Task.FromResult(Error("Unknown collection argument"));
+        if (!ObjectWith(input, allowed)) return Task.FromResult(Error("Unknown collection argument"));
         var arguments = new List<string> { "collections", verb };
         foreach (string property in names)
         {
