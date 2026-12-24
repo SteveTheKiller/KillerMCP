@@ -18,8 +18,8 @@ switch ($Kind) {
     }
     'SetupDialog' {
         $type = $assembly.GetType('KillerMCP.Setup.SetupDialog', $true)
-        $constructor = $type.GetConstructor([Reflection.BindingFlags]'Instance,NonPublic', $null, [type[]]@([string],[string],[bool],[string],[bool]), $null)
-        $window = $constructor.Invoke(@('Uninstall KillerMCP?', 'This removes KillerMCP and disconnects it from compatible agent clients on this computer.', $true, 'Uninstall', $false))
+        $constructor = $type.GetConstructor([Reflection.BindingFlags]'Instance,NonPublic', $null, [type[]]@([string],[string],[bool],[string],[bool],[bool]), $null)
+        $window = $constructor.Invoke(@('Uninstall KillerMCP?', 'This removes KillerMCP and disconnects it from compatible agent clients on this computer.', $true, 'Uninstall', $false, $false))
         $targetName = 'OkButton'
     }
     'UpdateWindow' {
