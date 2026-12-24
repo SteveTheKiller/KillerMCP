@@ -229,6 +229,7 @@ Output paths must be absolute, their parent folder must already exist, and exist
 - Watch up to 16 IPv4 addresses for bounded availability and latency samples. Public addresses are contacted directly from this PC.
 - Run KillerScan's native KillerSpeed test when explicitly requested.
 - Return no more than 100 discovered devices.
+- Take a `timeout` of 10 to 300 seconds. Without one, a direct scan gets 60 seconds, and a scan report gets 60 seconds up to a `/24`, 120 for a `/23` and 180 for a `/22`. A result marked `timedOut` lists only the devices KillerScan found before its time ran out.
 
 Network tools send probes from the local computer. Only test networks that the user is authorized to test. KillerMCP cannot create Locations, so a Location must already exist in KillerScan. Scan reports stay unsaved and use every check. KillerSpeed contacts speed.killerscan.net and can transfer up to 6 GiB of generated test data plus network overhead.
 

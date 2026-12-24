@@ -116,25 +116,26 @@ public static partial class KillerScanAdapter
         }
         if (!OptionalBoolean(input, "full", out var full)) return Error("Full must be true or false");
         if (!OptionalInteger(input, "limit", 1, 100, 100, out var limit)) return Error("Limit must be between 1 and 100");
-        if (!OptionalInteger(input, "timeout", 10, 300, 60, out var timeout)) return Error("Timeout must be between 10 and 300 seconds");
+        if (!OptionalInteger(input, "timeout", MinimumScanSeconds, MaximumScanSeconds, 60, out var timeout)) return Error("Timeout must be between 10 and 300 seconds");
         var selected = new List<string>();
         if (OptionArguments(input, options, selected, out var location) is { } refused) return Error(refused);
         var (scope, problem) = await ResolveScopeAsync(path, target, token, location).ConfigureAwait(false);
         if (scope is null) return Error(problem!);
         // One more device than asked for shows whether the limit cut the list.
-        var response = await Run(path, [.. ScanArguments(scope, full, limit + 1, timeout), .. selected], timeout + 10, 1048576, token).ConfigureAwait(false);
-        var devices = DeviceArray(response, limit + 1, "scan");
+        var response = await RunScanAsync(path, [.. ScanArguments(scope, full, limit + 1, timeout), .. selected], timeout, token).ConfigureAwait(false);
+        var devices = ScannedDevices(response, limit + 1);
         if (devices.IsError) return devices;
         var rows = JsonNode.Parse(devices.Text)!.AsArray();
         var limitReached = rows.Count > limit;
         if (limitReached) rows.RemoveAt(limit);
-        var result = new JsonObject { ["target"] = scope.Target, ["addresses"] = scope.Addresses, ["devices"] = rows, ["limitReached"] = limitReached };
+        var result = new JsonObject { ["target"] = scope.Target, ["addresses"] = scope.Addresses, ["devices"] = rows, ["limitReached"] = limitReached, ["timedOut"] = RanOutOfTime(response) };
         if (location is not null)
         {
             // KillerScan exits 0 when a finished scan cannot be saved, and says so only on stderr.
             var notes = response.StandardError.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Where(line => LocationNote().IsMatch(line)).ToArray();
             result["location"] = location;
-            result["saved"] = !notes.Any(note => note.StartsWith("Warning:", StringComparison.Ordinal));
+            // It says nothing about saving a scan that ran out of time, so that stays unknown.
+            result["saved"] = notes.Any(note => note.StartsWith("Warning:", StringComparison.Ordinal)) ? false : RanOutOfTime(response) ? null : true;
             result["notes"] = new JsonArray(notes.Select(note => JsonValue.Create(note)).ToArray<JsonNode?>());
         }
         return Ok(result.ToJsonString());
@@ -263,6 +264,34 @@ public static partial class KillerScanAdapter
         first &= mask; last = first | ~mask;
         return true;
     }
+
+    public const int MinimumScanSeconds = 10, MaximumScanSeconds = 300;
+
+    // KillerScan ends a scan itself when its time is up. The process gets this much longer, so what
+    // KillerScan hands over at the end still arrives.
+    private const int ScanGraceSeconds = 30;
+
+    /// <summary>How long a scan report may take when the call does not say. An empty /22 needs about 80 seconds.</summary>
+    public static int ReportSeconds(ScanScope scope) => scope.Addresses switch { <= 256 => 60, <= 512 => 120, _ => 180 };
+
+    /// <summary>Runs a scan that KillerScan was told to end after the given seconds.</summary>
+    internal static Task<ProcessResult> RunScanAsync(string path, IEnumerable<string> arguments, int seconds, CancellationToken token) => Run(path, arguments, seconds + ScanGraceSeconds, 1048576, token);
+
+    /// <summary>KillerScan says on its error output that the time was up, whatever else it still answers.</summary>
+    internal static bool RanOutOfTime(ProcessResult response) => response.StandardError.Contains("Operation timed out after", StringComparison.Ordinal);
+
+    /// <summary>
+    /// The devices of a scan. A scan that ran out of time but still lists what it found is used, and
+    /// <see cref="RanOutOfTime"/> tells the caller to say that devices may be missing.
+    /// </summary>
+    internal static AppCallResult ScannedDevices(ProcessResult response, int maximum)
+    {
+        if (!RanOutOfTime(response)) return DeviceArray(response, maximum, "scan");
+        var devices = DeviceArray(response with { ExitCode = 0 }, maximum, "scan");
+        return devices.IsError ? OutOfTime(response) : devices;
+    }
+
+    internal static AppCallResult OutOfTime(ProcessResult response) => Error(FailureText("KillerScan", response) + " Give a longer timeout, up to 300 seconds, or a smaller range.");
 
     public static List<string> ScanArguments(ScanScope scope, bool full, int limit, int timeout = 60)
     {
@@ -411,7 +440,7 @@ public static partial class KillerScanAdapter
     private static bool IsIpv4(string value) => DottedQuad().IsMatch(value) && IPAddress.TryParse(value, out var address) && address.AddressFamily == AddressFamily.InterNetwork;
     private static bool ValidTarget(string value) => value.Length is > 0 and <= 253 && (IsIpv4(value) || Hostname().IsMatch(value));
 
-    private static JsonObject ScanSchema(ScanOptions options) => Schema(WithOptions(new JsonObject { ["target"] = new JsonObject { ["type"] = "string" }, ["full"] = new JsonObject { ["type"] = "boolean", ["default"] = false }, ["limit"] = Integer(1, 100, 100), ["timeout"] = Integer(10, 300, 60) }, options));
+    private static JsonObject ScanSchema(ScanOptions options) => Schema(WithOptions(new JsonObject { ["target"] = new JsonObject { ["type"] = "string" }, ["full"] = new JsonObject { ["type"] = "boolean", ["default"] = false }, ["limit"] = Integer(1, 100, 100), ["timeout"] = Integer(MinimumScanSeconds, MaximumScanSeconds, 60) }, options));
     private static JsonObject HistoryListSchema() => Schema(new JsonObject { ["location"] = OptionName() });
     private static JsonObject HistoryRunSchema() => Schema(new JsonObject { ["run"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 40 }, ["location"] = OptionName(), ["compare"] = new JsonObject { ["type"] = "boolean", ["default"] = false } }, "run");
     private static JsonObject ProbeSchema(ScanOptions options) => Schema(WithOptions(new JsonObject { ["target"] = new JsonObject { ["type"] = "string" }, ["timeout"] = Integer(5, 300, 60) }, options), "target");

@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ## [2.0.2] - Unreleased
 
+### Fixed
+
+- KillerScan reports of a `/23` or `/22` network no longer stop after 60 seconds without a result. They get up to 180 seconds, and a new `timeout` setting allows 10 to 300.
+
 ### Changed
 
 - `killer_create_pdf` works on a PC without Microsoft Edge, where KillerPDF 1.9 or later makes the PDF.

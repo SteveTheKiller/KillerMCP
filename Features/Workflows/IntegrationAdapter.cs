@@ -63,7 +63,7 @@ public static partial class IntegrationAdapter
         if (IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killernotes_export_pdf", "Export one KillerNotes note directly to a new PDF.", IdOutputSchema(), (input, token) => NotePdf(notes!, input, token)));
         if (IsFile(notes) && IsFile(pdf)) tools.Add(Tool(ToolSafety.Additive, "killernotes_export_notes_pdf", "Export up to 50 KillerNotes notes, in the order given, into one new PDF combined by KillerPDF.", NotesPdfSchema(), (input, token) => NotesPdf(notes!, pdf!, input, token)));
         // These three run the same network scan as killerscan_scan_network.
-        if (IsFile(scan)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_export_report_pdf", "Scan a network and create a PDF report with a device table.", ScanOutputSchema(), (input, token) => ScanPdf(scan!, input, token)));
+        if (IsFile(scan)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_export_report_pdf", "Scan a network and create a PDF report with a device table.", ScanOutputSchema(), (input, token) => ScanPdf(scan!, input, token, pdfOptions)));
         if (IsFile(scan)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_export_report_html", "Scan a network and save KillerScan's own HTML report, the one its Export menu writes, with a sortable device table and a theme switcher. theme is the theme it opens in; an older KillerScan refuses a theme it does not have.", ScanHtmlSchema(), (input, token) => ScanHtml(scan!, input, token)));
         if (IsFile(scan) && IsFile(notes)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_save_report_note", "Scan a network and save the device report as a new KillerNotes note.", ScanNoteSchema(), (input, token) => ScanNote(scan!, notes!, input, token)));
         if (IsFile(calendar) && AppVersion.IsAtLeast(calendar!, new Version(1, 1, 4))) tools.Add(Tool(ToolSafety.Additive, "killendar_export_agenda_pdf", "Export a Killendar agenda to a new PDF.", AgendaOutputSchema(), (input, token) => AgendaPdf(calendar!, input, token)));
@@ -106,14 +106,15 @@ public static partial class IntegrationAdapter
         finally { await DeleteAsync(temp).ConfigureAwait(false); }
     }
 
-    private static async Task<AppCallResult> ScanPdf(string scan, JsonElement input, CancellationToken token)
+    private static async Task<AppCallResult> ScanPdf(string scan, JsonElement input, CancellationToken token, IntegrationPdfOptions? options)
     {
         if (!ScanInput(input, true, out var target, out var full, out var limit, out var output, out _)) return Error("Provide valid scan options and a new absolute PDF output path");
-        var json = await Scan(scan, target, full, limit, token).ConfigureAwait(false);
-        if (json.Error is not null) return json.Error;
-        var rendered = await RenderPdf(ScanReport(json.Rows, json.LimitReached, json.Target), output!, token).ConfigureAwait(false);
+        if (!ScanTimeout(input, out var timeout)) return Error(ScanTimeoutRefusal);
+        var (found, error) = await Scan(scan, target, full, limit, timeout, token).ConfigureAwait(false);
+        if (found is null) return error!;
+        var rendered = await RenderPdf(ScanReport(found), output!, token, options).ConfigureAwait(false);
         if (rendered.IsError) return rendered;
-        return Ok(JsonSerializer.Serialize(new { output, target = json.Target, devices = json.Rows.Length, limitReached = json.LimitReached }));
+        return Ok(JsonSerializer.Serialize(new { output, target = found.Target, devices = found.Rows.Length, limitReached = found.LimitReached, timedOut = found.TimedOutAfter is not null }));
     }
 
     // KillerScan writes the report itself into a private folder, and it is published from there the way a PDF is,
@@ -121,7 +122,7 @@ public static partial class IntegrationAdapter
     private static async Task<AppCallResult> ScanHtml(string scan, JsonElement input, CancellationToken token)
     {
         const string refusal = "Provide valid scan options, a theme KillerScan offers and a new absolute .html output path in an existing folder";
-        if (!ObjectWith(input, "target", "full", "limit", "theme", "output")) return Error(refusal);
+        if (!ObjectWith(input, "target", "full", "limit", "timeout", "theme", "output")) return Error(refusal);
         string? target = null;
         if (input.TryGetProperty("target", out var t) && (t.ValueKind != JsonValueKind.String || !ValidScanTarget(target = t.GetString()))) return Error(refusal);
         bool full = false;
@@ -130,6 +131,7 @@ public static partial class IntegrationAdapter
         string theme = "dark";
         if (input.TryGetProperty("theme", out var th) && (th.ValueKind != JsonValueKind.String || !ReportThemes.Contains(theme = th.GetString()!, StringComparer.Ordinal))) return Error(refusal);
         if (!RequiredString(input, "output", 1024, out var output) || !NewHtml(output!)) return Error(refusal);
+        if (!ScanTimeout(input, out var timeout)) return Error(ScanTimeoutRefusal);
 
         var (scope, problem) = await KillerScanAdapter.ResolveScopeAsync(scan, string.IsNullOrWhiteSpace(target) ? null : target, token).ConfigureAwait(false);
         if (scope is null) return Error(problem!);
@@ -139,14 +141,18 @@ public static partial class IntegrationAdapter
             CreateTemporaryFolder(temp);
             var staged = Path.Combine(temp, "report.html");
             // The .html extension picks the format, so the scan's /json is left out.
-            var args = KillerScanAdapter.ScanArguments(scope, full, limit).Where(arg => arg != "/json").ToList();
+            var seconds = timeout ?? KillerScanAdapter.ReportSeconds(scope);
+            var args = KillerScanAdapter.ScanArguments(scope, full, limit, seconds).Where(arg => arg != "/json").ToList();
             args.AddRange(["/export", staged, "/theme", theme, "/quiet"]);
-            var response = await RunApp(scan, args, 90, token).ConfigureAwait(false);
-            if (response.ExitCode != 0) return ProcessError("KillerScan", response);
+            var response = await KillerScanAdapter.RunScanAsync(scan, args, seconds, token).ConfigureAwait(false);
+            // A report KillerScan still wrote when its time was up is kept, and the answer says so.
+            var timedOut = KillerScanAdapter.RanOutOfTime(response);
+            if (timedOut && !File.Exists(staged)) return KillerScanAdapter.OutOfTime(response);
+            if (response.ExitCode != 0 && !timedOut) return ProcessError("KillerScan", response);
             if (!File.Exists(staged)) return Error("KillerScan did not write the report");
             await PublishPdf(staged, output!, token).ConfigureAwait(false);
             // KillerScan writes this report itself and does not say whether the limit cut it.
-            return Ok(JsonSerializer.Serialize(new { output, target = scope.Target, theme, maximumDevices = limit }));
+            return Ok(JsonSerializer.Serialize(new { output, target = scope.Target, theme, maximumDevices = limit, timedOut }));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Error(Limit(ex.Message)); }
         finally { await DeleteAsync(temp).ConfigureAwait(false); }
@@ -161,9 +167,10 @@ public static partial class IntegrationAdapter
     private static async Task<AppCallResult> ScanNote(string scan, string notes, JsonElement input, CancellationToken token)
     {
         if (!ScanInput(input, false, out var target, out var full, out var limit, out _, out var group)) return Error("Provide valid scan options");
-        var json = await Scan(scan, target, full, limit, token).ConfigureAwait(false);
-        if (json.Error is not null) return json.Error;
-        return await CreateNote(notes, "KillerScan network report", MarkdownScanReport(json.Rows, json.LimitReached, json.Target), group, token).ConfigureAwait(false);
+        if (!ScanTimeout(input, out var timeout)) return Error(ScanTimeoutRefusal);
+        var (found, error) = await Scan(scan, target, full, limit, timeout, token).ConfigureAwait(false);
+        if (found is null) return error!;
+        return await CreateNote(notes, "KillerScan network report", MarkdownScanReport(found), group, token).ConfigureAwait(false);
     }
 
     private static async Task<AppCallResult> AgendaPdf(string calendar, JsonElement input, CancellationToken token)
@@ -369,14 +376,28 @@ public static partial class IntegrationAdapter
 
     // A report scans exactly what a direct scan would: the same scope rule, settled before any probe.
     // One more device than asked for shows whether the limit cut the list, and the report then says so.
-    private static async Task<(JsonElement[] Rows, bool LimitReached, AppCallResult? Error, string Target)> Scan(string path, string? target, bool full, int limit, CancellationToken token)
+    private static async Task<(ScanResult? Found, AppCallResult? Error)> Scan(string path, string? target, bool full, int limit, int? timeout, CancellationToken token)
     {
         var (scope, problem) = await KillerScanAdapter.ResolveScopeAsync(path, string.IsNullOrWhiteSpace(target) ? null : target, token).ConfigureAwait(false);
-        if (scope is null) return ([], false, Error(problem!), string.Empty);
-        var (root, error) = await JsonCommand(path, KillerScanAdapter.ScanArguments(scope, full, limit + 1), "KillerScan", 90, token).ConfigureAwait(false);
-        if (error is not null) return ([], false, error, scope.Target);
-        var rows = Rows(root);
-        return (rows.Take(limit).ToArray(), rows.Length > limit, null, scope.Target);
+        if (scope is null) return (null, Error(problem!));
+        var seconds = timeout ?? KillerScanAdapter.ReportSeconds(scope);
+        var response = await KillerScanAdapter.RunScanAsync(path, KillerScanAdapter.ScanArguments(scope, full, limit + 1, seconds), seconds, token).ConfigureAwait(false);
+        var devices = KillerScanAdapter.ScannedDevices(response, limit + 1);
+        if (devices.IsError) return (null, devices);
+        using var document = JsonDocument.Parse(devices.Text);
+        var rows = document.RootElement.Clone().EnumerateArray().ToArray();
+        return (new ScanResult(rows.Take(limit).ToArray(), rows.Length > limit, scope.Target, KillerScanAdapter.RanOutOfTime(response) ? seconds : null), null);
+    }
+
+    /// <summary>What a report shows. TimedOutAfter is set when KillerScan ran out of time and listed only what it had found.</summary>
+    private sealed record ScanResult(JsonElement[] Rows, bool LimitReached, string Target, int? TimedOutAfter);
+
+    private const string ScanTimeoutRefusal = "Timeout must be a whole number of seconds from 10 to 300";
+    private static bool ScanTimeout(JsonElement input, out int? seconds)
+    {
+        var valid = OptionalInteger(input, "timeout", KillerScanAdapter.MinimumScanSeconds, KillerScanAdapter.MaximumScanSeconds, 0, out var value);
+        seconds = value == 0 ? null : value;
+        return valid;
     }
 
     private static Task<(JsonElement Root, AppCallResult? Error)> Agenda(string path, string date, int days, int limit, CancellationToken token) => JsonCommand(path, ["agenda", date, days.ToString(), "--limit", limit.ToString()], "Killendar", 30, token);
@@ -609,21 +630,24 @@ public static partial class IntegrationAdapter
         ? $"First {count} {(count == 1 ? "device" : "devices")} shown. The scan found more."
         : $"{count} {(count == 1 ? "device" : "devices")} found.";
 
-    private static string ScanReport(JsonElement[] rows, bool limitReached, string? target) =>
-        Document("KillerScan Network Report", $"<p>Scan target: {WebUtility.HtmlEncode(ScanScope(target))}</p><p>{DeviceCount(rows.Length, limitReached)}</p><h2>Devices</h2>{ScanTable(rows)}");
+    private static string ScanSummary(ScanResult found) => DeviceCount(found.Rows.Length, found.LimitReached)
+        + (found.TimedOutAfter is { } seconds ? $" The scan ran out of time after {seconds} seconds, so some devices may be missing." : "");
 
-    private static string MarkdownScanReport(JsonElement[] rows, bool limitReached, string? target)
+    private static string ScanReport(ScanResult found) =>
+        Document("KillerScan Network Report", $"<p>Scan target: {WebUtility.HtmlEncode(ScanScope(found.Target))}</p><p>{ScanSummary(found)}</p><h2>Devices</h2>{ScanTable(found.Rows)}");
+
+    private static string MarkdownScanReport(ScanResult found)
     {
         var text = new StringBuilder();
-        text.Append("Scan target: ").AppendLine(MarkdownCell(ScanScope(target))).AppendLine();
-        text.AppendLine(DeviceCount(rows.Length, limitReached)).AppendLine();
+        text.Append("Scan target: ").AppendLine(MarkdownCell(ScanScope(found.Target))).AppendLine();
+        text.AppendLine(ScanSummary(found)).AppendLine();
         text.Append('|');
         foreach (var column in ScanColumns) text.Append(' ').Append(column.Label).Append(" |");
         text.AppendLine();
         text.Append('|');
         foreach (var _ in ScanColumns) text.Append(" --- |");
         text.AppendLine();
-        foreach (var row in rows)
+        foreach (var row in found.Rows)
         {
             text.Append('|');
             foreach (var column in ScanColumns)
@@ -697,7 +721,7 @@ public static partial class IntegrationAdapter
     }
 
     private static bool IdOutput(JsonElement input, out int id, out string? output) { id = 0; output = null; return ObjectWith(input, "id", "output") && RequiredInteger(input, "id", 1, int.MaxValue, out id) && RequiredString(input, "output", 1024, out output) && NewPdf(output!); }
-    private static bool ScanInput(JsonElement input, bool needsOutput, out string? target, out bool full, out int limit, out string? output, out string? group) { target = output = group = null; full = false; limit = 100; if (!ObjectWith(input, needsOutput ? ["target", "full", "limit", "output"] : ["target", "full", "limit", "group"])) return false; if (input.TryGetProperty("target", out var t) && (t.ValueKind != JsonValueKind.String || !ValidScanTarget(target = t.GetString()))) return false; if (input.TryGetProperty("full", out var f)) { if (f.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return false; full = f.GetBoolean(); } if (!OptionalInteger(input, "limit", 1, 100, 100, out limit)) return false; if (needsOutput && (!RequiredString(input, "output", 1024, out output) || !NewPdf(output!))) return false; if (!needsOutput && input.TryGetProperty("group", out var g) && (g.ValueKind != JsonValueKind.String || (group = g.GetString())!.Length > 240)) return false; return true; }
+    private static bool ScanInput(JsonElement input, bool needsOutput, out string? target, out bool full, out int limit, out string? output, out string? group) { target = output = group = null; full = false; limit = 100; if (!ObjectWith(input, needsOutput ? ["target", "full", "limit", "timeout", "output"] : ["target", "full", "limit", "timeout", "group"])) return false; if (input.TryGetProperty("target", out var t) && (t.ValueKind != JsonValueKind.String || !ValidScanTarget(target = t.GetString()))) return false; if (input.TryGetProperty("full", out var f)) { if (f.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return false; full = f.GetBoolean(); } if (!OptionalInteger(input, "limit", 1, 100, 100, out limit)) return false; if (needsOutput && (!RequiredString(input, "output", 1024, out output) || !NewPdf(output!))) return false; if (!needsOutput && input.TryGetProperty("group", out var g) && (g.ValueKind != JsonValueKind.String || (group = g.GetString())!.Length > 240)) return false; return true; }
     private static bool AgendaInput(JsonElement input, bool needsOutput, out string? date, out int days, out int limit, out string? output, out string? group) { date = output = group = null; days = 7; limit = 50; if (!ObjectWith(input, needsOutput ? ["date", "days", "limit", "output"] : ["date", "days", "limit", "group"]) || !RequiredString(input, "date", 10, out date) || !DateOnly.TryParseExact(date, "yyyy-MM-dd", out _)) return false; if (!OptionalInteger(input, "days", 1, 31, 7, out days) || !OptionalInteger(input, "limit", 1, 100, 50, out limit)) return false; if (needsOutput && (!RequiredString(input, "output", 1024, out output) || !NewPdf(output!))) return false; if (!needsOutput && input.TryGetProperty("group", out var g) && (g.ValueKind != JsonValueKind.String || (group = g.GetString())!.Length > 240)) return false; return true; }
     private static bool DirectoryInput(JsonElement input, bool needsOutput, out string? path, out int limit, out string? output, out string? group) { path = output = group = null; limit = 100; if (!ObjectWith(input, needsOutput ? ["path", "limit", "output"] : ["path", "limit", "group"]) || !RequiredString(input, "path", 1024, out path) || !Path.IsPathFullyQualified(path!) || !Directory.Exists(path) || !OptionalInteger(input, "limit", 1, 100, 100, out limit)) return false; if (needsOutput && (!RequiredString(input, "output", 1024, out output) || !NewPdf(output!))) return false; if (!needsOutput && input.TryGetProperty("group", out var g) && (g.ValueKind != JsonValueKind.String || (group = g.GetString())!.Length > 240)) return false; return true; }
     private static bool ValidScanTarget(string? value) { if (string.IsNullOrWhiteSpace(value) || value.Length > 43) return false; var parts = value.Split('/'); if (parts.Length is < 1 or > 2 || !IPAddress.TryParse(parts[0], out var address) || address.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork) return false; return parts.Length == 1 || int.TryParse(parts[1], out var prefix) && prefix is >= 22 and <= 32; }
@@ -742,9 +766,15 @@ public static partial class IntegrationAdapter
 
     private static JsonObject ContentPdfSchema() => Schema(new() { ["content"] = Text(1_000_000), ["format"] = EnumWithDefault(["html", "text"], "html"), ["title"] = Text(240), ["output"] = PathValue("New absolute PDF path") }, "content", "output");
     private static JsonObject IdOutputSchema() => Schema(new() { ["id"] = Integer(1, int.MaxValue), ["output"] = PathValue("New absolute PDF path") }, "id", "output");
-    private static JsonObject ScanHtmlSchema() => Schema(new() { ["target"] = Text(64), ["full"] = Boolean(false), ["limit"] = Integer(1, 100, 100), ["theme"] = EnumWithDefault(ReportThemes, ReportThemes[0]), ["output"] = PathValue("New absolute .html path") }, "output");
-    private static JsonObject ScanOutputSchema() => Schema(new() { ["target"] = Text(64), ["full"] = Boolean(false), ["limit"] = Integer(1, 100, 100), ["output"] = PathValue("New absolute PDF path") }, "output");
-    private static JsonObject ScanNoteSchema() => Schema(new() { ["target"] = Text(64), ["full"] = Boolean(false), ["limit"] = Integer(1, 100, 100), ["group"] = Text(240) });
+    private static JsonObject ScanTimeoutValue()
+    {
+        var value = Integer(KillerScanAdapter.MinimumScanSeconds, KillerScanAdapter.MaximumScanSeconds);
+        value["description"] = "Seconds the scan may take. Leave it out for 60 seconds up to a /24, 120 for a /23 and 180 for a /22.";
+        return value;
+    }
+    private static JsonObject ScanHtmlSchema() => Schema(new() { ["target"] = Text(64), ["full"] = Boolean(false), ["limit"] = Integer(1, 100, 100), ["timeout"] = ScanTimeoutValue(), ["theme"] = EnumWithDefault(ReportThemes, ReportThemes[0]), ["output"] = PathValue("New absolute .html path") }, "output");
+    private static JsonObject ScanOutputSchema() => Schema(new() { ["target"] = Text(64), ["full"] = Boolean(false), ["limit"] = Integer(1, 100, 100), ["timeout"] = ScanTimeoutValue(), ["output"] = PathValue("New absolute PDF path") }, "output");
+    private static JsonObject ScanNoteSchema() => Schema(new() { ["target"] = Text(64), ["full"] = Boolean(false), ["limit"] = Integer(1, 100, 100), ["timeout"] = ScanTimeoutValue(), ["group"] = Text(240) });
     private static JsonObject AgendaOutputSchema() => Schema(new() { ["date"] = Text(10), ["days"] = Integer(1, 31, 7), ["limit"] = Integer(1, 100, 50), ["output"] = PathValue("New absolute PDF path") }, "date", "output");
     private static JsonObject AgendaNoteSchema() => Schema(new() { ["date"] = Text(10), ["days"] = Integer(1, 31, 7), ["limit"] = Integer(1, 100, 50), ["group"] = Text(240) }, "date");
     private static JsonObject DirectoryOutputSchema() => Schema(new() { ["path"] = PathValue("Existing absolute directory"), ["limit"] = Integer(1, 100, 100), ["output"] = PathValue("New absolute PDF path") }, "path", "output");
