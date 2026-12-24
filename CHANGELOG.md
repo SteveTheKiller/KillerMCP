@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ## [2.0.2] - Unreleased
 
+### Changed
+
+- The app icon has the same outline, blood lines and shadow as the other Killer apps' new icons.
+
 ## [2.0.1] - 2026-12-22
 
 2.0.1 gives agents a short list of discovery tools instead of every tool at once, adds Antigravity support, and fixes setup and Linux problems.
