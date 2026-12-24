@@ -75,8 +75,7 @@ internal static class SignConfirmReviewChecks
                 failures.Add("The approval does not name the timestamp server.");
             else failures.AddRange(ApprovalTextReviewChecks.UntranslatedSignature(asked[0]));
 
-            using var hints = JsonDocument.Parse(JsonSerializer.Serialize(ToolSafety.For("killerpdf_sign")));
-            if (!hints.RootElement.GetProperty("destructiveHint").GetBoolean()) failures.Add("killerpdf_sign is not annotated as destructive.");
+            if (!ToolSafetyChecks.Hints(sign).GetProperty("destructiveHint").GetBoolean()) failures.Add("killerpdf_sign is not annotated as destructive.");
         }
         finally
         {

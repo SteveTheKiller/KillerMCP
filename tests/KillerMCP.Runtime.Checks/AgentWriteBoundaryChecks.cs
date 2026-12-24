@@ -68,7 +68,7 @@ internal static class AgentWriteBoundaryChecks
         var reached = new List<string>();
         var open = new System.Text.Json.Nodes.JsonObject { ["type"] = "object" };
         KillerMCP.Services.Mcp.ToolRegistry.SetAdapters(Writers.Select(item => item.Tool).Distinct().Select(name =>
-            new AppAdapter(new RuntimeTool(name, "Write boundary fixture", open.DeepClone().AsObject()), (_, _) => { reached.Add(name); return Task.FromResult(new AppCallResult("{}", false)); })));
+            new AppAdapter(new RuntimeTool(ToolSafety.Additive, name, "Write boundary fixture", open.DeepClone().AsObject()), (_, _) => { reached.Add(name); return Task.FromResult(new AppCallResult("{}", false)); })));
         try
         {
             var destinations = new[] { Path.Combine(home, ".claude", "agents", "x.pdf"), Path.Combine(home, ".claude"), Path.Combine(home, "killermcp-unlisted", "x.pdf") };

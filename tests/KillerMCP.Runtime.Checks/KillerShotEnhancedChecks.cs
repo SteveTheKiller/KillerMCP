@@ -26,6 +26,9 @@ internal static class KillerShotEnhancedChecks
                 var search = await tools["killershot_recent"].CallAsync(searchRequest.RootElement, CancellationToken.None);
                 Require(search.IsError != supported, "Library search must be accepted only when supported: " + version);
                 if (!supported) continue;
+                foreach (string name in new[] { "killershot_read_text", "killershot_text_languages", "killershot_read_qr" })
+                    Require(ToolSafetyChecks.Hints(tools[name]).GetProperty("readOnlyHint").GetBoolean(), name + " must be read-only");
+                Require(ToolSafetyChecks.Hints(tools["killershot_recording_control"]).GetProperty("destructiveHint").GetBoolean(), "Cancel discards a recording, so recording control must be marked destructive");
                 Require(awaitedArguments(search).SequenceEqual(new[] { "recent", "--limit", "5", "--search", "camera club", "--json" }), "Search text must reach the CLI as one argument without a library action");
                 using var request = JsonDocument.Parse(JsonSerializer.Serialize(new { path = image }));
                 var result = await tools["killershot_read_text"].CallAsync(request.RootElement, CancellationToken.None);

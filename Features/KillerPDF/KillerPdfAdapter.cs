@@ -60,11 +60,11 @@ public static partial class KillerPdfAdapter
                 adapters.Add(new AppAdapter(definition.Tool, (input, token) => RunOperation(path!, definition, input, token, confirm)));
             }
         }
-        AddReport(help, path!, adapters, "--preflight", "killerpdf_preflight", "Check a local PDF with KillerPDF preflight and return findings without changing the file.", PreflightSchema(installedVersion >= new Version(1, 9, 5)));
-        AddReport(help, path!, adapters, "--accessibility", "killerpdf_accessibility", "Check a local PDF for accessibility findings using KillerPDF without changing the file.", Schema(new JsonObject { ["path"] = PdfPath() }, "path"));
+        AddReport(ToolSafety.ReadOnly, help, path!, adapters, "--preflight", "killerpdf_preflight", "Check a local PDF with KillerPDF preflight and return findings without changing the file.", PreflightSchema(installedVersion >= new Version(1, 9, 5)));
+        AddReport(ToolSafety.ReadOnly, help, path!, adapters, "--accessibility", "killerpdf_accessibility", "Check a local PDF for accessibility findings using KillerPDF without changing the file.", Schema(new JsonObject { ["path"] = PdfPath() }, "path"));
         // --pdfua is new in KillerPDF 1.9.5; an older or unreadable version never gets the tool, whatever its help says.
         if (installedVersion is not null && installedVersion >= new Version(1, 9, 5))
-            AddReport(help, path!, adapters, "--pdfua", "killerpdf_pdfua", "Check a local PDF against PDF/UA-1 (Matterhorn checkpoints), or PDF/UA-2 when the file declares part 2, using KillerPDF without changing the file.", Schema(new JsonObject { ["path"] = PdfPath() }, "path"));
+            AddReport(ToolSafety.ReadOnly, help, path!, adapters, "--pdfua", "killerpdf_pdfua", "Check a local PDF against PDF/UA-1 (Matterhorn checkpoints), or PDF/UA-2 when the file declares part 2, using KillerPDF without changing the file.", Schema(new JsonObject { ["path"] = PdfPath() }, "path"));
         if (KillerPdfCapabilities.Supports(help.StandardOutput, "--verify | /verify")) adapters.Add(new AppAdapter(VerifyTool(), (input, token) => Verify(path!, input, token)));
         return adapters;
     }
@@ -184,51 +184,52 @@ public static partial class KillerPdfAdapter
 
     private static IEnumerable<Operation> Operations()
     {
-        yield return FileOperation("killerpdf_extract_pages", "--extract-pages <in.pdf>", "Extract selected pages from a local PDF into a new PDF without changing the source.",
+        yield return FileOperation(ToolSafety.Additive, "killerpdf_extract_pages", "--extract-pages <in.pdf>", "Extract selected pages from a local PDF into a new PDF without changing the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["pages"] = PageRange(), ["output"] = NewPdf() }, "path", "pages", "output"),
             (input, output) => ["--extract-pages", String(input, "path"), String(input, "pages"), output]);
-        yield return DirectoryOperation("killerpdf_split", "--split <in.pdf>", "Split a local PDF into new PDFs in a new folder, one per page by default, or by page count, equal parts, bookmark level or file size. Never changes the source.",
+        yield return DirectoryOperation(ToolSafety.Additive, "killerpdf_split", "--split <in.pdf>", "Split a local PDF into new PDFs in a new folder, one per page by default, or by page count, equal parts, bookmark level or file size. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["outputFolder"] = NewFolder(), ["every"] = Integer(1, 100000), ["parts"] = Integer(2, 10000), ["bookmarkLevel"] = Integer(1, 6), ["maxSize"] = Text(16, "^[0-9]+(?:KB|MB)?$", "Largest part size such as 500KB or 5MB"), ["nameTemplate"] = Text(256, null, "File names from {name} {index} {first} {last} {title}") }, "path", "outputFolder"),
             (input, output) => Options(["--split", String(input, "path"), output], input, ("every", "--every"), ("parts", "--parts"), ("bookmarkLevel", "--bookmarks"), ("maxSize", "--max-size"), ("nameTemplate", "--name")));
-        yield return FileOperation("killerpdf_decrypt", "--decrypt <in.pdf>", "Remove PDF encryption into a new local PDF. Supply a password when the document requires one. Never changes the source.",
+        yield return FileOperation(ToolSafety.Additive, "killerpdf_decrypt", "--decrypt <in.pdf>", "Remove PDF encryption into a new local PDF. Supply a password when the document requires one. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["password"] = Password() }, "path", "output"),
             (input, output) => Append(["--decrypt", String(input, "path"), output], input, "password", PasswordOption));
-        yield return DirectoryOperation("killerpdf_render_pages", "--to-image <in.pdf>", "Render selected PDF pages into PNG or JPEG images in a new folder. Never changes the source.",
+        yield return DirectoryOperation(ToolSafety.Additive, "killerpdf_render_pages", "--to-image <in.pdf>", "Render selected PDF pages into PNG or JPEG images in a new folder. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["outputFolder"] = NewFolder(), ["pages"] = PageRange(), ["dpi"] = Integer(36, 1200, 150), ["format"] = EnumWithDefault(["png", "jpg"], "png"), ["transparent"] = Boolean(false), ["allowIncomplete"] = Incomplete(), ["password"] = Password() }, "path", "outputFolder"),
             (input, output) => RenderArguments(input, output));
-        yield return FileOperation("killerpdf_flatten", "--flatten <in.pdf>", "Rasterize a local PDF into a new uneditable PDF, in color, grayscale or black and white, optionally looking printed and scanned. Never changes the source.",
+        yield return FileOperation(ToolSafety.Additive, "killerpdf_flatten", "--flatten <in.pdf>", "Rasterize a local PDF into a new uneditable PDF, in color, grayscale or black and white, optionally looking printed and scanned. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["dpi"] = Integer(36, 1200, 150), ["password"] = Password(), ["allowIncomplete"] = Incomplete(), ["colorMode"] = Choice("color", "grayscale", "black-white"), ["threshold"] = Integer(0, 255), ["compression"] = Choice("lossless", "jpeg"), ["jpegQuality"] = Integer(1, 100), ["scannedLook"] = Text(64, "^(?:all|[a-z-]+(?:,[a-z-]+)*)$", "all, or any of tilt, paper, grain, soft-focus, shadow") }, "path", "output"),
             (input, output) => Options(Append(["--flatten", String(input, "path"), output, "--dpi", Number(input, "dpi", 150)], input, "password", PasswordOption), input, ("colorMode", "--color-mode"), ("threshold", "--threshold"), ("compression", "--compression"), ("jpegQuality", "--jpeg-quality"), ("scannedLook", "--scanned-look"), ("allowIncomplete", "--allow-incomplete")), 300);
-        yield return Action("killerpdf_print", "--print <in.pdf>", "Print selected pages from a local PDF. This sends a real print job to the selected or default printer.",
+        yield return Action(ToolSafety.DestructiveOpenWorld, "killerpdf_print", "--print <in.pdf>", "Print selected pages from a local PDF. This sends a real print job to the selected or default printer.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["printer"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 256 }, ["pages"] = PageRange(), ["copies"] = Integer(1, 99, 1), ["duplex"] = Choice("none", "long", "short"), ["reverse"] = Boolean(false), ["allowIncomplete"] = Incomplete(), ["password"] = Password() }, "path"), PrintArguments, 900);
-        yield return FileOperation("killerpdf_ocr", "--ocr <in.pdf>", "Create a new searchable PDF with OCR. A language model may be downloaded on first use. Never changes the source.",
+        // Text recognition may download a language model.
+        yield return FileOperation(ToolSafety.AdditiveOpenWorld, "killerpdf_ocr", "--ocr <in.pdf>", "Create a new searchable PDF with OCR. A language model may be downloaded on first use. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["language"] = new JsonObject { ["type"] = "string", ["minLength"] = 3, ["maxLength"] = 32, ["pattern"] = "^[A-Za-z0-9_]+$", ["default"] = "eng" }, ["password"] = Password() }, "path", "output"),
             (input, output) => Append(["--ocr", String(input, "path"), output, "--lang", OptionalString(input, "language", "eng")], input, "password", PasswordOption), 600);
-        yield return FileOperation("killerpdf_resave", "--batch-resave <in>", "Resave a local PDF through KillerPDF into a new PDF without changing the source.",
+        yield return FileOperation(ToolSafety.Additive, "killerpdf_resave", "--batch-resave <in>", "Resave a local PDF through KillerPDF into a new PDF without changing the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf() }, "path", "output"),
             (input, output) => ["--batch-resave", String(input, "path"), output, "--quiet"], 300);
-        yield return DirectoryOperation("killerpdf_benchmark_render", "--batch-render <in>", "Render the first pages of a local PDF into PNG files with timing data for comparison and diagnostics.",
+        yield return DirectoryOperation(ToolSafety.Additive, "killerpdf_benchmark_render", "--batch-render <in>", "Render the first pages of a local PDF into PNG files with timing data for comparison and diagnostics.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["outputFolder"] = NewFolder(), ["size"] = Integer(16, 8192, 1024), ["pageLimit"] = Integer(1, 100, 1), ["password"] = Password() }, "path", "outputFolder"),
             (input, output) => Append(["--batch-render", String(input, "path"), output, "--size", Number(input, "size", 1024), "--pages", Number(input, "pageLimit", 1), "--quiet"], input, "password", PasswordOption), 600);
-        yield return FileOperation("killerpdf_rotate_pages", "--rotate-pages <in.pdf>", "Rotate selected pages clockwise into a new PDF without changing the source.",
+        yield return FileOperation(ToolSafety.Additive, "killerpdf_rotate_pages", "--rotate-pages <in.pdf>", "Rotate selected pages clockwise into a new PDF without changing the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["pages"] = PageRange(), ["degrees"] = Enum(90, 180, 270), ["output"] = NewPdf() }, "path", "pages", "degrees", "output"),
             (input, output) => ["--rotate-pages", String(input, "path"), String(input, "pages"), Number(input, "degrees"), output]);
-        yield return FileOperation("killerpdf_delete_pages", "--delete-pages <in.pdf>", "Remove selected pages into a new PDF without changing the source.",
+        yield return FileOperation(ToolSafety.Additive, "killerpdf_delete_pages", "--delete-pages <in.pdf>", "Remove selected pages into a new PDF without changing the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["pages"] = PageRange(), ["output"] = NewPdf() }, "path", "pages", "output"),
             (input, output) => ["--delete-pages", String(input, "path"), String(input, "pages"), output]);
-        yield return FileOperation("killerpdf_move_pages", "--move-pages <in.pdf>", "Move selected pages before a one-based position in a new PDF without changing the source.",
+        yield return FileOperation(ToolSafety.Additive, "killerpdf_move_pages", "--move-pages <in.pdf>", "Move selected pages before a one-based position in a new PDF without changing the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["pages"] = PageRange(), ["position"] = Integer(1, 100000), ["output"] = NewPdf() }, "path", "pages", "position", "output"),
             (input, output) => ["--move-pages", String(input, "path"), String(input, "pages"), Number(input, "position"), output]);
-        yield return FileOperation("killerpdf_insert_blank_page", "--insert-blank <in.pdf>", "Insert a blank page before a one-based position in a new PDF without changing the source.",
+        yield return FileOperation(ToolSafety.Additive, "killerpdf_insert_blank_page", "--insert-blank <in.pdf>", "Insert a blank page before a one-based position in a new PDF without changing the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["position"] = Integer(1, 100000), ["width"] = NumberSchema(0, 14400, 612), ["height"] = NumberSchema(0, 14400, 792), ["output"] = NewPdf() }, "path", "position", "output"),
             (input, output) => ["--insert-blank", String(input, "path"), Number(input, "position"), output, "--width", Number(input, "width", 612), "--height", Number(input, "height", 792)]);
-        yield return FileOperation("killerpdf_duplicate_page", "--duplicate-page <in.pdf>", "Duplicate one page in a new PDF without changing the source.",
+        yield return FileOperation(ToolSafety.Additive, "killerpdf_duplicate_page", "--duplicate-page <in.pdf>", "Duplicate one page in a new PDF without changing the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["page"] = Integer(1, 100000), ["output"] = NewPdf() }, "path", "page", "output"),
             (input, output) => ["--duplicate-page", String(input, "path"), Number(input, "page"), output]);
-        yield return Action("killerpdf_document_info", "--document-info <in.pdf>", "Read page count, PDF version, metadata, language, and dates from a local PDF without changing it.",
+        yield return Action(ToolSafety.ReadOnly, "killerpdf_document_info", "--document-info <in.pdf>", "Read page count, PDF version, metadata, language, and dates from a local PDF without changing it.",
             Schema(new JsonObject { ["path"] = PdfPath() }, "path"), input => ["--document-info", String(input, "path")]);
         // Exit 3 is a search that left unreadable pages out: the hits are real and unreadablePages names the rest.
-        yield return Action("killerpdf_search_text", "--search-text <in.pdf>", "Search text in a local PDF and return the matching page numbers without changing it. Pages it could not read are listed in unreadablePages.",
+        yield return Action(ToolSafety.ReadOnly, "killerpdf_search_text", "--search-text <in.pdf>", "Search text in a local PDF and return the matching page numbers without changing it. Pages it could not read are listed in unreadablePages.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["query"] = Positional(512) }, "path", "query"),
             input => ["--search-text", String(input, "path"), String(input, "query")]) with { SuccessCodes = [0, 3] };
         foreach (var operation in DocumentOperations()) yield return operation;
@@ -534,16 +535,16 @@ public static partial class KillerPdfAdapter
         return args;
     }
 
-    private static void AddReport(ProcessResult help, string path, List<AppAdapter> adapters, string command, string name, string description, JsonObject schema)
+    private static void AddReport(ToolSafety safety, ProcessResult help, string path, List<AppAdapter> adapters, string command, string name, string description, JsonObject schema)
     {
-        if (KillerPdfCapabilities.Supports(help.StandardOutput, $"{command} <in.pdf>")) adapters.Add(new AppAdapter(new RuntimeTool(name, description, schema), (input, token) => Report(path, command, schema, input, token)));
+        if (KillerPdfCapabilities.Supports(help.StandardOutput, $"{command} <in.pdf>")) adapters.Add(new AppAdapter(new RuntimeTool(safety, name, description, schema), (input, token) => Report(path, command, schema, input, token)));
     }
 
-    private static Operation FileOperation(string name, string marker, string description, JsonObject schema, Func<JsonElement, string, List<string>> args, int timeout = 180) => new(marker, OutputKind.File, new RuntimeTool(name, description, schema), args, timeout);
-    private static Operation DirectoryOperation(string name, string marker, string description, JsonObject schema, Func<JsonElement, string, List<string>> args, int timeout = 180) => new(marker, OutputKind.Directory, new RuntimeTool(name, description, schema), args, timeout);
-    private static Operation Action(string name, string marker, string description, JsonObject schema, Func<JsonElement, List<string>> args, int timeout = 180) => new(marker, OutputKind.Action, new RuntimeTool(name, description, schema), (input, _) => args(input), timeout);
-    private static RuntimeTool MergeTool() => new("killerpdf_merge", "Merge two to 1,000 local PDFs with KillerPDF into one new PDF, with at most 512 MiB of input. Use for requests such as \"killer merge these PDFs\". Never replaces an existing output file.", Schema(new JsonObject { ["inputs"] = new JsonObject { ["type"] = "array", ["items"] = PdfPath(), ["minItems"] = 2, ["maxItems"] = 1000 }, ["output"] = NewPdf() }, "inputs", "output"));
-    private static RuntimeTool VerifyTool() => new("killerpdf_verify_install", "Check every installed KillerPDF program file against the SHA-256 hashes in its payload manifest and report missing, changed, or extra files. Changes nothing.", Schema(new JsonObject()));
+    private static Operation FileOperation(ToolSafety safety, string name, string marker, string description, JsonObject schema, Func<JsonElement, string, List<string>> args, int timeout = 180) => new(marker, OutputKind.File, new RuntimeTool(safety, name,description, schema), args, timeout);
+    private static Operation DirectoryOperation(ToolSafety safety, string name, string marker, string description, JsonObject schema, Func<JsonElement, string, List<string>> args, int timeout = 180) => new(marker, OutputKind.Directory, new RuntimeTool(safety, name,description, schema), args, timeout);
+    private static Operation Action(ToolSafety safety, string name, string marker, string description, JsonObject schema, Func<JsonElement, List<string>> args, int timeout = 180) => new(marker, OutputKind.Action, new RuntimeTool(safety, name,description, schema), (input, _) => args(input), timeout);
+    private static RuntimeTool MergeTool() => new(ToolSafety.Additive, "killerpdf_merge", "Merge two to 1,000 local PDFs with KillerPDF into one new PDF, with at most 512 MiB of input. Use for requests such as \"killer merge these PDFs\". Never replaces an existing output file.", Schema(new JsonObject { ["inputs"] = new JsonObject { ["type"] = "array", ["items"] = PdfPath(), ["minItems"] = 2, ["maxItems"] = 1000 }, ["output"] = NewPdf() }, "inputs", "output"));
+    private static RuntimeTool VerifyTool() => new(ToolSafety.ReadOnly, "killerpdf_verify_install", "Check every installed KillerPDF program file against the SHA-256 hashes in its payload manifest and report missing, changed, or extra files. Changes nothing.", Schema(new JsonObject()));
     private static JsonObject PreflightSchema(bool password)
     {
         var properties = new JsonObject { ["path"] = PdfPath(), ["profile"] = Enum("general", "attachments", "print", "general") };

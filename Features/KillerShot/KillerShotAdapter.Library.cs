@@ -20,39 +20,40 @@ public static partial class KillerShotAdapter
             var export = IdSchema();
             export["properties"]!["output"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 1024, ["description"] = "Absolute new file path or an existing folder. A picture saves as .png, .jpg or .jpeg; a recording saves as its clip's own extension. Existing files are never replaced." };
             export["required"] = new JsonArray("id", "output");
-            adapters.Add(new AppAdapter(new RuntimeTool("killershot_export_capture", "Save a copy of one capture from KillerShot's library to a file or folder and return its path. Edited pictures are saved flattened; a recording saves as its clip. Use the id from killershot_recent.", export),
+            adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.Additive, "killershot_export_capture", "Save a copy of one capture from KillerShot's library to a file or folder and return its path. Edited pictures are saved flattened; a recording saves as its clip. Use the id from killershot_recent.", export),
                 (input, token) => ExportCaptureAsync(path, input, token)));
-            adapters.Add(new AppAdapter(new RuntimeTool("killershot_copy_capture", "Copy one picture from KillerShot's library to the clipboard, replacing what is there. Recordings cannot be copied; export them instead. Use the id from killershot_recent.", IdSchema()),
+            // Copying replaces the clipboard.
+            adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.Destructive, "killershot_copy_capture", "Copy one picture from KillerShot's library to the clipboard, replacing what is there. Recordings cannot be copied; export them instead. Use the id from killershot_recent.", IdSchema()),
                 (input, token) => CaptureActionAsync(path, input, "copy", [], token)));
-            adapters.Add(new AppAdapter(new RuntimeTool("killershot_open_capture", "Open one capture from KillerShot's library in the KillerShot editor on the user's screen. Use the id from killershot_recent.", IdSchema()),
+            adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.Additive, "killershot_open_capture", "Open one capture from KillerShot's library in the KillerShot editor on the user's screen. Use the id from killershot_recent.", IdSchema()),
                 (input, token) => CaptureActionAsync(path, input, "open", [], token)));
             var note = IdSchema();
             note["properties"]!["note"] = new JsonObject { ["type"] = "string", ["maxLength"] = 2000, ["description"] = "The new note. Empty text clears it." };
             note["required"] = new JsonArray("id", "note");
-            adapters.Add(new AppAdapter(new RuntimeTool("killershot_set_capture_note", "Set or clear the note on one capture in KillerShot's library, replacing its current note. Use the id from killershot_recent.", note),
+            adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.Destructive, "killershot_set_capture_note", "Set or clear the note on one capture in KillerShot's library, replacing its current note. Use the id from killershot_recent.", note),
                 (input, token) => SetNoteAsync(path, input, token)));
             var move = IdSchema();
             move["properties"]!["collection"] = new JsonObject { ["type"] = new JsonArray("string", "null"), ["maxLength"] = 200, ["description"] = "Name of an existing collection from killershot_list_collections, or null to take the capture out of its collection" };
             move["required"] = new JsonArray("id", "collection");
-            adapters.Add(new AppAdapter(new RuntimeTool("killershot_move_capture", "Move one capture in KillerShot's library into a collection, or out of its collection. Use the id from killershot_recent.", move),
+            adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.Destructive, "killershot_move_capture", "Move one capture in KillerShot's library into a collection, or out of its collection. Use the id from killershot_recent.", move),
                 (input, token) => MoveCaptureAsync(path, input, token)));
             var delete = IdSchema();
             delete["properties"]!["confirmDelete"] = new JsonObject { ["type"] = "boolean", ["default"] = false, ["description"] = "Required true. Deleting removes the capture from the album for good." };
             delete["required"] = new JsonArray("id", "confirmDelete");
-            adapters.Add(new AppAdapter(new RuntimeTool("killershot_delete_capture", "Delete one capture from KillerShot's library. This cannot be undone and requires confirmDelete=true. Use the id from killershot_recent.", delete),
+            adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.Destructive, "killershot_delete_capture", "Delete one capture from KillerShot's library. This cannot be undone and requires confirmDelete=true. Use the id from killershot_recent.", delete),
                 (input, token) => DeleteCaptureAsync(path, input, token)));
         }
         if (installed < CollectionsVersion) return;
-        adapters.Add(new AppAdapter(new RuntimeTool("killershot_list_collections", "List the collections in KillerShot's library with how many captures each holds. Does not change the library.", EmptySchema()),
+        adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.ReadOnly, "killershot_list_collections", "List the collections in KillerShot's library with how many captures each holds. Does not change the library.", EmptySchema()),
             (input, token) => SimpleAsync(path, input, ["collections", "--json"], "collections", token)));
-        adapters.Add(new AppAdapter(new RuntimeTool("killershot_create_collection", "Create an empty collection in KillerShot's library.", NameSchema(("name", "Name for the new collection"))),
+        adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.Additive, "killershot_create_collection", "Create an empty collection in KillerShot's library.", NameSchema(("name", "Name for the new collection"))),
             (input, token) => CollectionAsync(path, input, "create", ["name"], confirm: false, token)));
-        adapters.Add(new AppAdapter(new RuntimeTool("killershot_rename_collection", "Rename a collection in KillerShot's library.", NameSchema(("name", "Current name from killershot_list_collections"), ("newName", "The new name"))),
+        adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.Destructive, "killershot_rename_collection", "Rename a collection in KillerShot's library.", NameSchema(("name", "Current name from killershot_list_collections"), ("newName", "The new name"))),
             (input, token) => CollectionAsync(path, input, "rename", ["name", "newName"], confirm: false, token)));
         var removeCollection = NameSchema(("name", "Name from killershot_list_collections"));
         removeCollection["properties"]!["confirmDelete"] = new JsonObject { ["type"] = "boolean", ["default"] = false, ["description"] = "Required true. The collection is removed for good; its captures stay in the album." };
         removeCollection["required"] = new JsonArray("name", "confirmDelete");
-        adapters.Add(new AppAdapter(new RuntimeTool("killershot_delete_collection", "Delete a collection from KillerShot's library. Its captures stay in the album, in no collection. Requires confirmDelete=true.", removeCollection),
+        adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.Destructive, "killershot_delete_collection", "Delete a collection from KillerShot's library. Its captures stay in the album, in no collection. Requires confirmDelete=true.", removeCollection),
             (input, token) => CollectionAsync(path, input, "delete", ["name"], confirm: true, token)));
     }
 

@@ -38,6 +38,7 @@ public static class KillendarAdapter
             ["additionalProperties"] = false,
         };
         var tool = new RuntimeTool(
+            ToolSafety.ReadOnly,
             "killendar_agenda",
             help.StandardOutput.Contains("app-pipe-v1", StringComparison.Ordinal)
                 ? "Read appointments, including recurring events, from the currently open and unlocked Killendar. Supports encrypted calendars without exposing their keys."
@@ -70,7 +71,7 @@ public static class KillendarAdapter
             ["required"] = new JsonArray("requestId", "title", "start", "end"),
             ["additionalProperties"] = false,
         };
-        return new AppAdapter(new RuntimeTool("killendar_create_appointment",
+        return new AppAdapter(new RuntimeTool(ToolSafety.Additive, "killendar_create_appointment",
             "Create one appointment in the currently open and unlocked Killendar. This writes calendar data. For all-day appointments, end is the next date after the last included day.", schema),
             CreateAppointmentCallAsync);
     }

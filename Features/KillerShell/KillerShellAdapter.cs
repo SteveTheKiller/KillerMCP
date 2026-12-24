@@ -38,24 +38,24 @@ public static partial class KillerShellAdapter
         var adapters = new List<AppAdapter>
         {
             new(
-            new RuntimeTool("killershell_search_files", "Search local files with KillerShell by filename, file content, or both. Returns bounded JSON results. Builds advertising a search deadline return collected matches with stoppedEarly=true after 25 seconds.", schema),
+            new RuntimeTool(ToolSafety.ReadOnly, "killershell_search_files", "Search local files with KillerShell by filename, file content, or both. Returns bounded JSON results. Builds advertising a search deadline return collected matches with stoppedEarly=true after 25 seconds.", schema),
             (input, token) => SearchAsync(path!, input, help.StandardOutput.Split('\n').Any(line => line.Contains("search <folder>", StringComparison.Ordinal) && line.Contains("--max-seconds", StringComparison.Ordinal)), token))
         };
         Add(help, "list <folder>", adapters,
-            new RuntimeTool("killershell_list_directory", "List the files and folders directly inside one local directory with KillerShell.", PathSchema("Absolute directory path to list", includeLimit: true)),
+            new RuntimeTool(ToolSafety.ReadOnly, "killershell_list_directory", "List the files and folders directly inside one local directory with KillerShell.", PathSchema("Absolute directory path to list", includeLimit: true)),
             (input, token) => ListAsync(path!, input, token));
         Add(help, "info <path>", adapters,
-            new RuntimeTool("killershell_file_info", "Read local file or folder details with KillerShell without changing the item.", PathSchema("Absolute file or directory path")),
+            new RuntimeTool(ToolSafety.ReadOnly, "killershell_file_info", "Read local file or folder details with KillerShell without changing the item.", PathSchema("Absolute file or directory path")),
             (input, token) => InfoAsync(path!, input, token));
         Add(help, "read <file>", adapters,
-            new RuntimeTool("killershell_read_text_file", "Read a bounded amount of text from one local file with KillerShell.", ReadSchema()),
+            new RuntimeTool(ToolSafety.ReadOnly, "killershell_read_text_file", "Read a bounded amount of text from one local file with KillerShell.", ReadSchema()),
             (input, token) => ReadAsync(path!, input, token));
         // Older KillerShell builds do not know these options, so the inputs exist only when the help names them.
         bool detail = help.StandardOutput.Contains("--detail", StringComparison.Ordinal);
         bool filter = help.StandardOutput.Contains("--filter", StringComparison.Ordinal);
         string maskNote = " Masking is best effort: values after password, token, secret and key switches, URL passwords, Authorization headers and Password= style connection string keys are replaced with ***, but detail can still expose secrets in unusual forms, so leave detail off unless it is needed.";
         Add(help, "processes [", adapters,
-            new RuntimeTool("killershell_list_processes",
+            new RuntimeTool(ToolSafety.ReadOnly, "killershell_list_processes",
                 "List running processes with their process IDs and memory use."
                 + (detail ? " Detail is off by default; with detail=true each row also exposes the process path and full command line (cut to " + DetailTextLimit.ToString(CultureInfo.InvariantCulture) + " characters)." + maskNote : "")
                 + " This tool cannot start or stop processes.",
@@ -64,7 +64,7 @@ public static partial class KillerShellAdapter
                     filter ? "Only processes whose name contains this text (case-insensitive) or whose PID equals it exactly" + (detail ? "; with detail=true the path and command line are matched as well" : "") : null)),
             (input, token) => ProcessOrServiceAsync(path!, "processes", input, detail, filter, token));
         Add(help, "services [", adapters,
-            new RuntimeTool("killershell_list_services",
+            new RuntimeTool(ToolSafety.ReadOnly, "killershell_list_services",
                 "List Windows services and their current status."
                 + (detail ? " Detail is off by default; with detail=true each row also exposes the service path, which is its command line, and its logon account (the path is cut to " + DetailTextLimit.ToString(CultureInfo.InvariantCulture) + " characters)." + maskNote : "")
                 + " This tool cannot start, stop, or reconfigure services.",
@@ -74,23 +74,23 @@ public static partial class KillerShellAdapter
             (input, token) => ProcessOrServiceAsync(path!, "services", input, detail, filter, token));
         var eventFilter = help.StandardOutput.Contains("--level Critical", StringComparison.Ordinal);
         Add(help, "events <", adapters,
-            new RuntimeTool("killershell_read_event_log", "Read recent entries from the local Application, System, or Security event log" + (eventFilter ? ", optionally of one level or matching a text" : "") + ". This tool cannot clear or change logs.", EventSchema(eventFilter)),
+            new RuntimeTool(ToolSafety.ReadOnly, "killershell_read_event_log", "Read recent entries from the local Application, System, or Security event log" + (eventFilter ? ", optionally of one level or matching a text" : "") + ". This tool cannot clear or change logs.", EventSchema(eventFilter)),
             (input, token) => EventsAsync(path!, input, eventFilter, token));
         Add(help, "registry <", adapters,
-            new RuntimeTool("killershell_read_registry_key", "List bounded subkeys and values from one local registry key. This tool cannot create, edit, rename, or delete registry data.", RegistrySchema()),
+            new RuntimeTool(ToolSafety.ReadOnly, "killershell_read_registry_key", "List bounded subkeys and values from one local registry key. This tool cannot create, edit, rename, or delete registry data.", RegistrySchema()),
             (input, token) => RegistryAsync(path!, input, token));
         Add(help, "drives", adapters,
-            new RuntimeTool("killershell_list_drives", "List local drives with type, readiness, capacity, and free space. This tool does not scan file contents.", EmptySchema()),
+            new RuntimeTool(ToolSafety.ReadOnly, "killershell_list_drives", "List local drives with type, readiness, capacity, and free space. This tool does not scan file contents.", EmptySchema()),
             (input, token) => EmptyCommandAsync(path!, "drives", "drives", input, token));
         Add(help, "hash <file>", adapters,
-            new RuntimeTool("killershell_hash_file", "Calculate the SHA-256 hash of one local file without changing it.", PathSchema("Absolute path to a local file")),
+            new RuntimeTool(ToolSafety.ReadOnly, "killershell_hash_file", "Calculate the SHA-256 hash of one local file without changing it.", PathSchema("Absolute path to a local file")),
             (input, token) => HashAsync(path!, input, token));
         if (AppVersion.IsAtLeast(path!, StorageMinimumVersion))
         {
             // A KillerShell build that names --max-seconds stops its own scan, so the host can wait a little longer for it.
             bool timeLimit = help.StandardOutput.Contains("--max-seconds", StringComparison.Ordinal);
             Add(help, "storage <", adapters,
-                new RuntimeTool("killershell_storage_report", "Report the largest folders and files under one local directory with KillerShell. Read-only: it scans folder sizes and never changes, moves, or deletes anything." + (timeLimit ? " A scan that runs past " + StorageScanSeconds.ToString(CultureInfo.InvariantCulture) + " seconds stops early and the report says truncated." : ""), PathSchema("Absolute directory path to scan", includeLimit: true)),
+                new RuntimeTool(ToolSafety.ReadOnly, "killershell_storage_report", "Report the largest folders and files under one local directory with KillerShell. Read-only: it scans folder sizes and never changes, moves, or deletes anything." + (timeLimit ? " A scan that runs past " + StorageScanSeconds.ToString(CultureInfo.InvariantCulture) + " seconds stops early and the report says truncated." : ""), PathSchema("Absolute directory path to scan", includeLimit: true)),
                 (input, token) => StorageAsync(path!, input, timeLimit, token));
         }
         return adapters;

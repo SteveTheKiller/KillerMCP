@@ -41,6 +41,9 @@ internal static class BenchReadOnlyChecks
         if (!tools.ContainsKey("killerbench_catalog")) throw new InvalidOperationException("Missing read-only catalog tool.");
         int assertions = 0;
         void Require(bool condition) { assertions++; if (!condition) throw new InvalidOperationException("Read-only check failed: " + assertions); }
+        // Recover archives finished repair journal records: it writes, and removes nothing.
+        var recover = ToolSafetyChecks.Hints(tools["killerbench_repair_recover"]);
+        Require(!recover.GetProperty("readOnlyHint").GetBoolean() && !recover.GetProperty("destructiveHint").GetBoolean());
         async Task<JsonElement> Call(string tool, object input, bool rejected = false)
         {
             using var document = JsonDocument.Parse(JsonSerializer.Serialize(input));

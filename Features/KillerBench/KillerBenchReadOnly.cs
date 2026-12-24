@@ -155,7 +155,7 @@ public static partial class KillerBenchAdapter
                 var takes = string.Join("; ", available.Select(operation => operation.Name + "(" +
                     string.Join(", ", operation.Fields.Select(field => field.Name + (field.Optional ? "?" : ""))) + ")"));
                 var captured = domain;
-                yield return Tool("killerbench_" + domain,
+                yield return Tool(ToolSafety.ReadOnly, "killerbench_" + domain,
                     "Read-only KillerBench " + domain + ". Each operation accepts only its own fields, and ? marks an optional one: " + takes + ". No repair, export or activation. Historical records do not establish current health. Evidence may contain private paths, identities or raw contents; share only as intended. Long reads return a jobId for killerbench_job.",
                     schema, (input, token) => ReadOnly(captured, input, token));
             }

@@ -20,14 +20,14 @@ public static partial class KillerShotAdapter
         if (installed is null || installed < new Version(1, 1, 1)) return;
         if (Advertises(help, "text"))
         {
-            adapters.Add(new AppAdapter(new RuntimeTool("killershot_read_text", "Read text from an existing local image with KillerShot's on-device OCR. Returns text without opening links, capturing the screen or changing the clipboard. Requires KillerShot 1.1.1 or later.", PathSchema()),
+            adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.ReadOnly, "killershot_read_text", "Read text from an existing local image with KillerShot's on-device OCR. Returns text without opening links, capturing the screen or changing the clipboard. Requires KillerShot 1.1.1 or later.", PathSchema()),
                 (input, cancellation) => ReadImageAsync(path, input, "text", "text", cancellation)));
             if (help.Contains("text --languages", StringComparison.Ordinal))
-                adapters.Add(new AppAdapter(new RuntimeTool("killershot_text_languages", "List the installed on-device OCR languages without changing KillerShot's settings. Requires KillerShot 1.1.1 or later.", EmptySchema()),
+                adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.ReadOnly, "killershot_text_languages", "List the installed on-device OCR languages without changing KillerShot's settings. Requires KillerShot 1.1.1 or later.", EmptySchema()),
                     (input, cancellation) => SimpleAsync(path, input, ["text", "--languages", "--json"], "languages", cancellation)));
         }
         if (Advertises(help, "qr"))
-            adapters.Add(new AppAdapter(new RuntimeTool("killershot_read_qr", "Read QR codes from an existing local image. Returns their text and link checks without opening links or capturing the screen. Requires KillerShot 1.1.1 or later.", PathSchema()),
+            adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.ReadOnly, "killershot_read_qr", "Read QR codes from an existing local image. Returns their text and link checks without opening links or capturing the screen. Requires KillerShot 1.1.1 or later.", PathSchema()),
                 (input, cancellation) => ReadImageAsync(path, input, "qr", "codes", cancellation)));
         if (Advertises(help, "recording"))
         {
@@ -35,7 +35,7 @@ public static partial class KillerShotAdapter
             schema["properties"]!["action"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("pause", "resume", "stop", "cancel") };
             schema["properties"]!["confirmDiscard"] = new JsonObject { ["type"] = "boolean", ["default"] = false, ["description"] = "Required true for cancel, which discards the unfinished recording" };
             schema["required"] = new JsonArray("action");
-            adapters.Add(new AppAdapter(new RuntimeTool("killershot_recording_control", "Send pause, resume, stop or cancel to the running KillerShot recording. Stop finishes the file; cancel discards the unfinished recording and requires confirmDiscard=true. The response acknowledges the request. Requires KillerShot 1.1.1 or later.", schema),
+            adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.Destructive, "killershot_recording_control", "Send pause, resume, stop or cancel to the running KillerShot recording. Stop finishes the file; cancel discards the unfinished recording and requires confirmDiscard=true. The response acknowledges the request. Requires KillerShot 1.1.1 or later.", schema),
                 (input, cancellation) => RecordingControlAsync(path, input, cancellation)));
         }
         if (Advertises(help, "edit"))
@@ -51,7 +51,7 @@ public static partial class KillerShotAdapter
             properties["marginColor"] = new JsonObject { ["type"] = "string", ["pattern"] = "^#[0-9A-Fa-f]{6}$" };
             properties["quality"] = new JsonObject { ["type"] = "integer", ["minimum"] = 10, ["maximum"] = 100 };
             schema["required"] = new JsonArray("path", "output");
-            var tool = new RuntimeTool("killershot_edit_image", "Trim, rotate, flip, resize or add a border to an existing local image, saving a new PNG or JPEG. Operations run in that order and never replace existing files. Requires KillerShot 1.1.1 or later.", schema);
+            var tool = new RuntimeTool(ToolSafety.Additive, "killershot_edit_image", "Trim, rotate, flip, resize or add a border to an existing local image, saving a new PNG or JPEG. Operations run in that order and never replace existing files. Requires KillerShot 1.1.1 or later.", schema);
             var validation = JsonSerializer.SerializeToElement(schema);
             adapters.Add(new AppAdapter(tool, (input, cancellation) =>
                 Services.Mcp.ToolSchema.Validate(input, validation) is { } problem
@@ -62,7 +62,7 @@ public static partial class KillerShotAdapter
         {
             var schema = LimitSchema(20, 20);
             schema["properties"]!["search"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 512, ["description"] = "Words to match in capture titles, programs, notes, collections and recognized text" };
-            adapters[recent] = new AppAdapter(new RuntimeTool("killershot_recent", "List up to 20 recent captures, optionally searching their titles, programs, notes, collections and recognized text. Search requires KillerShot 1.1.1 or later. Does not change the library.", schema),
+            adapters[recent] = new AppAdapter(new RuntimeTool(ToolSafety.ReadOnly, "killershot_recent", "List up to 20 recent captures, optionally searching their titles, programs, notes, collections and recognized text. Search requires KillerShot 1.1.1 or later. Does not change the library.", schema),
                 (input, cancellation) => SearchRecentAsync(path, input, cancellation));
         }
     }

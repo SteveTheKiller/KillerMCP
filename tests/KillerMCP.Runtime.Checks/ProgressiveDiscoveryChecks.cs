@@ -10,6 +10,7 @@ internal static class ProgressiveDiscoveryChecks
 {
     public static async Task RunAsync()
     {
+        ToolSafetyChecks.Run();
         CatalogAndGroupingChecks();
         SearchRankingChecks();
         await DynamicDiscoveryChecksAsync();
@@ -388,10 +389,10 @@ internal static class ProgressiveDiscoveryChecks
 
     private static void AssertSafety(string name, bool readOnly, bool destructive, bool openWorld, List<string> failures)
     {
-        var safety = JsonSerializer.SerializeToElement(ToolSafety.For(name));
+        var safety = ToolSafetyChecks.Hints(name);
         if (safety.GetProperty("readOnlyHint").GetBoolean() != readOnly
             || safety.GetProperty("destructiveHint").GetBoolean() != destructive
             || safety.GetProperty("openWorldHint").GetBoolean() != openWorld)
-            failures.Add($"Unexpected ToolSafety for {name}: {safety.GetRawText()}");
+            failures.Add($"Unexpected annotations for {name}: {safety.GetRawText()}");
     }
 }

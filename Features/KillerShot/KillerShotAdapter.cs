@@ -28,34 +28,34 @@ public static partial class KillerShotAdapter
         // --no-clipboard to skip it. Older builds never copied unasked and refuse the option.
         bool recordFollowsClipboard = installed >= new Version(1, 2, 1);
         Add(help, "monitors", adapters,
-            new RuntimeTool("killershot_list_monitors", "List the monitors KillerShot can capture, numbered left to right, with their bounds in screen pixels.", EmptySchema()),
+            new RuntimeTool(ToolSafety.ReadOnly, "killershot_list_monitors", "List the monitors KillerShot can capture, numbered left to right, with their bounds in screen pixels.", EmptySchema()),
             (input, token) => SimpleAsync(path!, input, ["monitors", "--json"], "monitors", token));
         Add(help, "windows [--limit", adapters,
-            new RuntimeTool("killershot_list_windows", "List the visible windows KillerShot can capture, topmost first, with their handles, titles, process names and bounds.", LimitSchema(500, 100)),
+            new RuntimeTool(ToolSafety.ReadOnly, "killershot_list_windows", "List the visible windows KillerShot can capture, topmost first, with their handles, titles, process names and bounds.", LimitSchema(500, 100)),
             (input, token) => WindowsAsync(path!, input, token));
         Add(help, "capture [options]", adapters,
-            new RuntimeTool("killershot_capture_monitor", "Take a screenshot of one monitor with KillerShot and return the saved PNG or JPEG path. Omit monitor for the monitor under the pointer.", CaptureSchema([], ("monitor", MonitorProperty()))),
+            new RuntimeTool(ToolSafety.Additive, "killershot_capture_monitor", "Take a screenshot of one monitor with KillerShot and return the saved PNG or JPEG path. Omit monitor for the monitor under the pointer.", CaptureSchema([], ("monitor", MonitorProperty()))),
             (input, token) => CaptureAsync(path!, input, "monitor", token));
         Add(help, "capture [options]", adapters,
-            new RuntimeTool("killershot_capture_all", "Take a screenshot of every monitor as one image with KillerShot and return the saved PNG or JPEG path.", CaptureSchema([])),
+            new RuntimeTool(ToolSafety.Additive, "killershot_capture_all", "Take a screenshot of every monitor as one image with KillerShot and return the saved PNG or JPEG path.", CaptureSchema([])),
             (input, token) => CaptureAsync(path!, input, "all", token));
         Add(help, "capture [options]", adapters,
-            new RuntimeTool("killershot_capture_window", "Take a screenshot of one window with KillerShot, including a covered window, and return the saved PNG or JPEG path. Name the window by handle or by part of its title from killershot_list_windows.", CaptureSchema(["window"], ("window", WindowProperty()))),
+            new RuntimeTool(ToolSafety.Additive, "killershot_capture_window", "Take a screenshot of one window with KillerShot, including a covered window, and return the saved PNG or JPEG path. Name the window by handle or by part of its title from killershot_list_windows.", CaptureSchema(["window"], ("window", WindowProperty()))),
             (input, token) => CaptureAsync(path!, input, "window", token));
         Add(help, "capture [options]", adapters,
-            new RuntimeTool("killershot_capture_region", "Take a screenshot of one rectangle of the desktop with KillerShot and return the saved PNG or JPEG path. Coordinates are screen pixels, as reported by killershot_list_monitors.", CaptureSchema(["x", "y", "width", "height"], RectProperties())),
+            new RuntimeTool(ToolSafety.Additive, "killershot_capture_region", "Take a screenshot of one rectangle of the desktop with KillerShot and return the saved PNG or JPEG path. Coordinates are screen pixels, as reported by killershot_list_monitors.", CaptureSchema(["x", "y", "width", "height"], RectProperties())),
             (input, token) => CaptureAsync(path!, input, "region", token));
         Add(help, "record --seconds", adapters,
-            new RuntimeTool("killershot_record", "Record a monitor, every monitor, a window or a rectangle to MP4 or GIF with KillerShot for a set number of seconds and return the saved file path. Recordings have no sound unless sound is set. In MP4, mic and both record room audio through the microphone; system records computer playback.", RecordSchema()),
+            new RuntimeTool(ToolSafety.Additive, "killershot_record", "Record a monitor, every monitor, a window or a rectangle to MP4 or GIF with KillerShot for a set number of seconds and return the saved file path. Recordings have no sound unless sound is set. In MP4, mic and both record room audio through the microphone; system records computer playback.", RecordSchema()),
             (input, token) => RecordAsync(path!, input, recordFollowsClipboard, token));
         Add(help, "recent [options]", adapters,
-            new RuntimeTool("killershot_recent", "List the newest captures in KillerShot's capture library with their ids, capture times, sizes, window titles and program names.", LimitSchema(20, 20)),
+            new RuntimeTool(ToolSafety.ReadOnly, "killershot_recent", "List the newest captures in KillerShot's capture library with their ids, capture times, sizes, window titles and program names.", LimitSchema(20, 20)),
             (input, token) => RecentAsync(path!, input, token));
         Add(help, "open <image>", adapters,
-            new RuntimeTool("killershot_open_in_editor", "Open an image file in the KillerShot editor on the user's screen for annotation, redaction or cropping.", PathSchema()),
+            new RuntimeTool(ToolSafety.Additive, "killershot_open_in_editor", "Open an image file in the KillerShot editor on the user's screen for annotation, redaction or cropping.", PathSchema()),
             (input, token) => OpenAsync(path!, input, token));
         Add(help, "settings", adapters,
-            new RuntimeTool("killershot_settings", "Read KillerShot's capture, recording and shortcut settings without changing them.", EmptySchema()),
+            new RuntimeTool(ToolSafety.ReadOnly, "killershot_settings", "Read KillerShot's capture, recording and shortcut settings without changing them.", EmptySchema()),
             (input, token) => SimpleAsync(path!, input, ["settings", "--json"], "capture", token));
         AddEnhanced(path!, help.StandardOutput, installed, adapters);
         AddLibrary(path!, installed, adapters);

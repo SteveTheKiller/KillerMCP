@@ -11,7 +11,7 @@ internal static class McpAsyncReviewChecks
         await CheckNetworkCancellationAsync();
         var started = new CountdownEvent(32);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        ToolRegistry.SetAdapters([new AppAdapter(new("review_slow", "Slow external app fixture", new System.Text.Json.Nodes.JsonObject { ["type"] = "object", ["properties"] = new System.Text.Json.Nodes.JsonObject() }), async (_, token) =>
+        ToolRegistry.SetAdapters([new AppAdapter(new(ToolSafety.ReadOnly, "review_slow","Slow external app fixture", new System.Text.Json.Nodes.JsonObject { ["type"] = "object", ["properties"] = new System.Text.Json.Nodes.JsonObject() }), async (_, token) =>
         {
             started.Signal();
             await release.Task.WaitAsync(token);

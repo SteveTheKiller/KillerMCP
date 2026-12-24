@@ -170,23 +170,18 @@ internal static class AdapterSafetyReviewChecks
             if (capture.IsError || capture.Text.Contains("--no-shutter")) throw new InvalidOperationException("Agent capture forced the shutter off.");
             if (!shot.Single(item => item.Tool.Name == "killershot_record").Tool.Description.Contains("room", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Recording does not explain room audio.");
             Console.WriteLine("PASS capture shutter preference and recording audio description");
-            foreach (var name in new[] { "killershot_read_text", "killershot_text_languages", "killershot_read_qr" })
-                if (!JsonSerializer.SerializeToElement(ToolSafety.For(name)).GetProperty("readOnlyHint").GetBoolean()) throw new InvalidOperationException(name + " is not read-only.");
-            foreach (var name in new[] { "killerpdf_set_metadata", "killerpdf_set_bookmarks", "killerpdf_add_comment", "killerpdf_delete_comments", "killerpdf_crop" })
-                if (JsonSerializer.SerializeToElement(ToolSafety.For(name)).GetProperty("destructiveHint").GetBoolean()) throw new InvalidOperationException(name + " is incorrectly destructive.");
-            if (!JsonSerializer.SerializeToElement(ToolSafety.For("killershot_recording_control")).GetProperty("destructiveHint").GetBoolean()) throw new InvalidOperationException("Recording discard is not marked destructive.");
-            var recover = JsonSerializer.SerializeToElement(ToolSafety.For("killerbench_repair_recover"));
-            if (recover.GetProperty("readOnlyHint").GetBoolean() || recover.GetProperty("destructiveHint").GetBoolean()) throw new InvalidOperationException("Repair recover, which archives journal records, is not marked as a non-destructive write.");
             // The report workflows run the same LAN scan as killerscan_scan_network, so they say they reach the network too.
+            var workflows = IntegrationAdapter.Create(Environment.ProcessPath, null, null, Environment.ProcessPath, null, new IntegrationPdfOptions { EdgePath = Environment.ProcessPath }).ToDictionary(item => item.Tool.Name);
             foreach (var name in new[] { "killerscan_export_report_html", "killerscan_export_report_pdf", "killerscan_save_report_note" })
-                if (!JsonSerializer.SerializeToElement(ToolSafety.For(name)).GetProperty("openWorldHint").GetBoolean()) throw new InvalidOperationException(name + " scans the network but is not marked open-world.");
-            var rejected = false;
-            try { ToolSafety.For("unregistered_review_tool"); }
-            catch (InvalidOperationException) { rejected = true; }
-            if (!rejected) throw new InvalidOperationException("An unknown tool fell through the annotation policy.");
+                if (!ToolSafetyChecks.Hints(workflows[name]).GetProperty("openWorldHint").GetBoolean()) throw new InvalidOperationException(name + " scans the network but is not marked open-world.");
             KillerMCP.Services.Mcp.ToolRegistry.SetAdapters([.. tools, .. shell, .. shot]);
             if (KillerMCP.Services.Mcp.ToolRegistry.Tools.Length < 100) throw new InvalidOperationException("Annotation coverage selected no meaningful tool set.");
-            Console.WriteLine("PASS explicit annotation coverage and nine annotation corrections");
+            foreach (var adapter in (AppAdapter[])[.. tools, .. shell, .. shot])
+            {
+                var entry = JsonSerializer.SerializeToElement(KillerMCP.Services.Mcp.ToolRegistry.Tools.Single(tool => KillerMCP.Services.Mcp.ToolSession.NameOf(tool) == adapter.Tool.Name));
+                if (entry.GetProperty("annotations").GetRawText() != ToolSafetyChecks.Hints(adapter).GetRawText()) throw new InvalidOperationException(adapter.Tool.Name + " is listed with other annotations than it declares.");
+            }
+            Console.WriteLine("PASS app tools are listed with the annotations they declare");
             using var registryInput = JsonDocument.Parse(JsonSerializer.Serialize(new { name = "killershell_read_registry_key", arguments = new { path = @"HKEY_CURRENT_USER\Software\Fixture" } }));
             var registryCall = JsonSerializer.SerializeToElement(await KillerMCP.Services.Mcp.ToolRegistry.CallAsync(registryInput.RootElement, new JsonSerializerOptions()));
             if (registryCall.GetProperty("isError").GetBoolean()) throw new InvalidOperationException("The host treated a registry key as a filesystem path.");

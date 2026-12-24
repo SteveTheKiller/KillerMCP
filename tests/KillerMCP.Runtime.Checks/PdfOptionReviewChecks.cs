@@ -12,6 +12,7 @@ internal static class PdfOptionReviewChecks
     [
         "--optimize", "--to-image", "--flatten", "--print", "--batch-render", "--ocr-to-text", "--scan-to-text", "--separations", "--attachments", "--recognize-fields",
         "--set-layer", "--initial-view", "--redact", "--protect", "--export", "--comments", "--measurements", "--macro", "--sign", "--preflight", "--accessibility",
+        "--set-metadata", "--set-bookmarks", "--add-comment", "--delete-comments", "--crop",
     ];
 
     public static bool Serve(string[] args)
@@ -70,6 +71,8 @@ internal static class PdfOptionReviewChecks
             Require(!older.ContainsKey("killerpdf_preview_redaction"), "Redaction preview was offered to KillerPDF 1.9.4.");
 
             var current = await Tools("1.9.5");
+            foreach (var name in new[] { "killerpdf_set_metadata", "killerpdf_set_bookmarks", "killerpdf_add_comment", "killerpdf_delete_comments", "killerpdf_crop" })
+                Require(!ToolSafetyChecks.Hints(current[name]).GetProperty("destructiveHint").GetBoolean(), name + " writes a new PDF, so it is not destructive.");
             foreach (var name in locked)
             {
                 Require(current.ContainsKey(name), name + " is missing.");

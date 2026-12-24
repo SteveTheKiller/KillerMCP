@@ -50,6 +50,7 @@ if (args.SequenceEqual(["--review-repair-trust"])) { ApprovalTextReviewChecks.Ru
 if (args.SequenceEqual(["--review-elevated-request"])) { await ElevatedRequestReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-async"])) { await McpAsyncReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-progressive-discovery"])) { await ProgressiveDiscoveryChecks.RunAsync(); return; }
+if (args.SequenceEqual(["--review-tool-safety"])) { ToolSafetyChecks.Run(); return; }
 
 if (NetworkPathReviewChecks.Serve(args)) return;
 if (args.SequenceEqual(["--review-network-path"])) { await NetworkPathReviewChecks.RunAsync(); return; }
@@ -1237,7 +1238,7 @@ try
     Equal("Main Office", JsonDocument.Parse(listed.Text).RootElement[0].GetProperty("name").GetString());
     Equal(true, (await ScanTool(optionScan, "killerscan_list_locations", new { location = "Main Office" })).IsError);
     Equal(false, File.Exists(scanLog));
-    var listSafety = JsonDocument.Parse(JsonSerializer.Serialize(ToolSafety.For("killerscan_list_locations"))).RootElement;
+    var listSafety = ToolSafetyChecks.Hints(optionScan["killerscan_list_locations"]);
     Equal(true, listSafety.GetProperty("readOnlyHint").GetBoolean());
     Equal(false, listSafety.GetProperty("openWorldHint").GetBoolean());
     Environment.SetEnvironmentVariable("KILLERMCP_FAKE_SCAN_EXIT", "1");
@@ -1367,7 +1368,7 @@ try
     // History reads only, lists every Location or one, and takes a run by number or by its scannedAt.
     foreach (var name in new[] { "killerscan_list_history", "killerscan_history_run" })
     {
-        var historySafety = JsonDocument.Parse(JsonSerializer.Serialize(ToolSafety.For(name))).RootElement;
+        var historySafety = ToolSafetyChecks.Hints(historyScan[name]);
         Equal(true, historySafety.GetProperty("readOnlyHint").GetBoolean());
         Equal(false, historySafety.GetProperty("openWorldHint").GetBoolean());
     }
@@ -1675,7 +1676,7 @@ try
     Environment.SetEnvironmentVariable("KILLERMCP_FAKE_SCAN_NO_EXPORT", null);
     Equal(false, File.Exists(Path.Combine(root, "unwritten.html")));
     File.Delete(reportScanLog);
-    var htmlSafety = JsonDocument.Parse(JsonSerializer.Serialize(ToolSafety.For("killerscan_export_report_html"))).RootElement;
+    var htmlSafety = ToolSafetyChecks.Hints(integrationAdapters.Single(item => item.Tool.Name == "killerscan_export_report_html"));
     Equal(false, htmlSafety.GetProperty("readOnlyHint").GetBoolean());
     Equal(false, htmlSafety.GetProperty("destructiveHint").GetBoolean());
     Equal(true, (await Integration("killerscan_save_report_note", new { target = "192.168.1/24" })).IsError);

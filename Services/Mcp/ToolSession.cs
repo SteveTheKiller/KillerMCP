@@ -20,16 +20,16 @@ internal sealed class ToolSession(bool allTools)
 
     public static readonly object[] DiscoveryDefinitions =
     [
-        Tool("killermcp_list_groups", "List the KillerMCP tool groups on this computer with how many tools each has and how many are loaded. Load a group with killermcp_load_tools.",
+        Tool(ToolSafety.ReadOnly, "killermcp_list_groups", "List the KillerMCP tool groups on this computer with how many tools each has and how many are loaded. Load a group with killermcp_load_tools.",
             new { }, []),
-        Tool("killermcp_find_tools", "Search every installed KillerMCP tool by words in its name or description, optionally inside one group. Returns names, groups and descriptions.",
+        Tool(ToolSafety.ReadOnly, "killermcp_find_tools", "Search every installed KillerMCP tool by words in its name or description, optionally inside one group. Returns names, groups and descriptions.",
             new
             {
                 query = new { type = "string", minLength = 1, maxLength = 200, description = "Words to look for in tool names and descriptions" },
                 group = new { type = "string", maxLength = 64, description = "Only search this group, as killermcp_list_groups names it" },
                 limit = new { type = "integer", minimum = 1, maximum = 50, @default = 15, description = "Most results to return" },
             }, ["query"]),
-        Tool("killermcp_load_tools", "Add groups or single tools to this session's tool list, or take them off with unload. The client is told the list changed.",
+        Tool(ToolSafety.ReadOnly, "killermcp_load_tools", "Add groups or single tools to this session's tool list, or take them off with unload. The client is told the list changed.",
             new
             {
                 groups = new { type = "array", maxItems = 20, items = new { type = "string", maxLength = 64 }, description = "Group ids to load, as killermcp_list_groups names them" },
@@ -37,13 +37,14 @@ internal sealed class ToolSession(bool allTools)
                 replace = new { type = "boolean", @default = false, description = "Clear the loaded tools first, so only these stay loaded" },
                 unload = new { type = "boolean", @default = false, description = "Take these groups and tools off the list instead of adding them" },
             }, []),
-        Tool("killermcp_run_readonly", "Run any installed read-only KillerMCP tool by name without loading it first. Tools that change files, settings or apps are refused; use killermcp_run_tool for those.",
+        // The tools these two run may reach past this computer, so both say they can.
+        Tool(ToolSafety.ReadOnlyOpenWorld, "killermcp_run_readonly", "Run any installed read-only KillerMCP tool by name without loading it first. Tools that change files, settings or apps are refused; use killermcp_run_tool for those.",
             new
             {
                 name = new { type = "string", minLength = 1, maxLength = 128, description = "Tool to run" },
                 arguments = new { type = "object", description = "That tool's arguments" },
             }, ["name"]),
-        Tool("killermcp_run_tool", "Run any installed KillerMCP tool by name without loading it first, including tools that change files, settings or apps.",
+        Tool(ToolSafety.DestructiveOpenWorld, "killermcp_run_tool", "Run any installed KillerMCP tool by name without loading it first, including tools that change files, settings or apps.",
             new
             {
                 name = new { type = "string", minLength = 1, maxLength = 128, description = "Tool to run" },
@@ -51,15 +52,20 @@ internal sealed class ToolSession(bool allTools)
             }, ["name"]),
     ];
 
-    private static object Tool(string name, string description, object properties, string[] required) => new
+    private static object Tool(ToolSafety safety, string name, string description, object properties, string[] required) => new
     {
         name,
         description,
         inputSchema = new { type = "object", properties, required, additionalProperties = false },
-        annotations = ToolSafety.For(name),
+        annotations = safety.Annotations,
     };
 
     public static string NameOf(object tool) => (string)tool.GetType().GetProperty("name")!.GetValue(tool)!;
+
+    // What the tool's own list entry declares. An entry that declares nothing is not read-only.
+    private static bool IsReadOnly(object tool) =>
+        tool.GetType().GetProperty("annotations")?.GetValue(tool) is { } hints
+        && hints.GetType().GetProperty("readOnlyHint")?.GetValue(hints) is true;
 
     /// <summary>Above this many listed tools some clients slow down or refuse the list, so a load warns.</summary>
     public const int ActiveToolWarning = 90;
@@ -86,8 +92,8 @@ internal sealed class ToolSession(bool allTools)
         if (ToolSchema.Validate(arguments, DiscoverySchemas[runner]) is { } problem) return "Invalid arguments: " + problem;
         var name = arguments.GetProperty("name").GetString()!;
         if (IsDiscoveryTool(name)) return $"{runner} runs other KillerMCP tools; call {name} directly.";
-        if (!catalog.Any(tool => NameOf(tool) == name)) return $"Unknown tool: {name}. killermcp_find_tools shows what is installed.";
-        if (runner == "killermcp_run_readonly" && !ToolSafety.IsReadOnly(name))
+        if (catalog.FirstOrDefault(tool => NameOf(tool) == name) is not { } target) return $"Unknown tool: {name}. killermcp_find_tools shows what is installed.";
+        if (runner == "killermcp_run_readonly" && !IsReadOnly(target))
             return $"{name} can change files, settings or apps, so killermcp_run_readonly will not run it. Use killermcp_run_tool, which asks the client for approval as a destructive tool.";
         var inner = arguments.TryGetProperty("arguments", out var given) ? given : EmptyArguments;
         call = JsonSerializer.SerializeToElement(new { name, arguments = inner });

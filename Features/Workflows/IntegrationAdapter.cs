@@ -54,26 +54,27 @@ public static partial class IntegrationAdapter
     {
         var tools = new List<AppAdapter>
         {
-            Tool("killer_create_pdf", "Create a new PDF from HTML or plain text. Use this to turn agent output or data from a Killer app into a PDF.", ContentPdfSchema(), (input, token) => CreatePdf(input, token, pdfOptions)),
+            Tool(ToolSafety.Additive, "killer_create_pdf", "Create a new PDF from HTML or plain text. Use this to turn agent output or data from a Killer app into a PDF.", ContentPdfSchema(), (input, token) => CreatePdf(input, token, pdfOptions)),
         };
-        if (IsFile(notes)) tools.Add(Tool("killernotes_export_pdf", "Export one KillerNotes note directly to a new PDF.", IdOutputSchema(), (input, token) => NotePdf(notes!, input, token)));
-        if (IsFile(notes) && IsFile(pdf)) tools.Add(Tool("killernotes_export_notes_pdf", "Export up to 50 KillerNotes notes, in the order given, into one new PDF combined by KillerPDF.", NotesPdfSchema(), (input, token) => NotesPdf(notes!, pdf!, input, token)));
-        if (IsFile(scan)) tools.Add(Tool("killerscan_export_report_pdf", "Scan a network and create a PDF report with a device table.", ScanOutputSchema(), (input, token) => ScanPdf(scan!, input, token)));
-        if (IsFile(scan)) tools.Add(Tool("killerscan_export_report_html", "Scan a network and save KillerScan's own HTML report, the one its Export menu writes, with a sortable device table and a theme switcher. theme is the theme it opens in; an older KillerScan refuses a theme it does not have.", ScanHtmlSchema(), (input, token) => ScanHtml(scan!, input, token)));
-        if (IsFile(scan) && IsFile(notes)) tools.Add(Tool("killerscan_save_report_note", "Scan a network and save the device report as a new KillerNotes note.", ScanNoteSchema(), (input, token) => ScanNote(scan!, notes!, input, token)));
-        if (IsFile(calendar) && AppVersion.IsAtLeast(calendar!, new Version(1, 1, 4))) tools.Add(Tool("killendar_export_agenda_pdf", "Export a Killendar agenda to a new PDF.", AgendaOutputSchema(), (input, token) => AgendaPdf(calendar!, input, token)));
-        if (IsFile(calendar) && AppVersion.IsAtLeast(calendar!, new Version(1, 1, 4)) && IsFile(notes)) tools.Add(Tool("killendar_save_agenda_note", "Save a Killendar agenda as a new KillerNotes note.", AgendaNoteSchema(), (input, token) => AgendaNote(calendar!, notes!, input, token)));
-        if (IsFile(shell)) tools.Add(Tool("killershell_export_directory_pdf", "Export a KillerShell directory listing to a new PDF.", DirectoryOutputSchema(), (input, token) => DirectoryPdf(shell!, input, token)));
-        if (IsFile(shell) && IsFile(notes)) tools.Add(Tool("killershell_save_directory_note", "Save a KillerShell directory listing as a new KillerNotes note.", DirectoryNoteSchema(), (input, token) => DirectoryNote(shell!, notes!, input, token)));
-        if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool("killerpdf_save_text_as_note", "Export the text of a local PDF as Markdown with KillerPDF and save it as one new KillerNotes note. Scanned pages need killerpdf_ocr or killerpdf_scan_to_text first.", PdfTextNoteSchema(), (input, token) => PdfTextToNote(pdf!, notes!, input, token)));
-        if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool("killerpdf_save_report_as_note", "Run a KillerPDF report on a local PDF, such as its signatures, comments, measurements or preflight findings, and save the report as a new KillerNotes note. Never changes the PDF.", PdfReportNoteSchema(), (input, token) => PdfReportToNote(pdf!, notes!, input, token)));
-        if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool("killerpdf_save_pages_as_notes", "Render up to 100 selected KillerPDF pages and save each PNG of up to 32 MiB as a new KillerNotes note.", PdfNotesSchema(), (input, token) => PdfPagesToNotes(pdf!, notes!, input, token)));
+        if (IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killernotes_export_pdf", "Export one KillerNotes note directly to a new PDF.", IdOutputSchema(), (input, token) => NotePdf(notes!, input, token)));
+        if (IsFile(notes) && IsFile(pdf)) tools.Add(Tool(ToolSafety.Additive, "killernotes_export_notes_pdf", "Export up to 50 KillerNotes notes, in the order given, into one new PDF combined by KillerPDF.", NotesPdfSchema(), (input, token) => NotesPdf(notes!, pdf!, input, token)));
+        // These three run the same network scan as killerscan_scan_network.
+        if (IsFile(scan)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_export_report_pdf", "Scan a network and create a PDF report with a device table.", ScanOutputSchema(), (input, token) => ScanPdf(scan!, input, token)));
+        if (IsFile(scan)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_export_report_html", "Scan a network and save KillerScan's own HTML report, the one its Export menu writes, with a sortable device table and a theme switcher. theme is the theme it opens in; an older KillerScan refuses a theme it does not have.", ScanHtmlSchema(), (input, token) => ScanHtml(scan!, input, token)));
+        if (IsFile(scan) && IsFile(notes)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_save_report_note", "Scan a network and save the device report as a new KillerNotes note.", ScanNoteSchema(), (input, token) => ScanNote(scan!, notes!, input, token)));
+        if (IsFile(calendar) && AppVersion.IsAtLeast(calendar!, new Version(1, 1, 4))) tools.Add(Tool(ToolSafety.Additive, "killendar_export_agenda_pdf", "Export a Killendar agenda to a new PDF.", AgendaOutputSchema(), (input, token) => AgendaPdf(calendar!, input, token)));
+        if (IsFile(calendar) && AppVersion.IsAtLeast(calendar!, new Version(1, 1, 4)) && IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killendar_save_agenda_note", "Save a Killendar agenda as a new KillerNotes note.", AgendaNoteSchema(), (input, token) => AgendaNote(calendar!, notes!, input, token)));
+        if (IsFile(shell)) tools.Add(Tool(ToolSafety.Additive, "killershell_export_directory_pdf", "Export a KillerShell directory listing to a new PDF.", DirectoryOutputSchema(), (input, token) => DirectoryPdf(shell!, input, token)));
+        if (IsFile(shell) && IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killershell_save_directory_note", "Save a KillerShell directory listing as a new KillerNotes note.", DirectoryNoteSchema(), (input, token) => DirectoryNote(shell!, notes!, input, token)));
+        if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killerpdf_save_text_as_note", "Export the text of a local PDF as Markdown with KillerPDF and save it as one new KillerNotes note. Scanned pages need killerpdf_ocr or killerpdf_scan_to_text first.", PdfTextNoteSchema(), (input, token) => PdfTextToNote(pdf!, notes!, input, token)));
+        if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killerpdf_save_report_as_note", "Run a KillerPDF report on a local PDF, such as its signatures, comments, measurements or preflight findings, and save the report as a new KillerNotes note. Never changes the PDF.", PdfReportNoteSchema(), (input, token) => PdfReportToNote(pdf!, notes!, input, token)));
+        if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killerpdf_save_pages_as_notes", "Render up to 100 selected KillerPDF pages and save each PNG of up to 32 MiB as a new KillerNotes note.", PdfNotesSchema(), (input, token) => PdfPagesToNotes(pdf!, notes!, input, token)));
         // Every tool that creates a PDF prints it with Microsoft Edge, which is only looked for on Windows.
         if (!OperatingSystem.IsWindows() && pdfOptions?.EdgePath is null) tools.RemoveAll(tool => tool.Tool.Name.EndsWith("_pdf", StringComparison.Ordinal));
         return tools;
     }
 
-    private static AppAdapter Tool(string name, string description, JsonObject schema, Func<JsonElement, CancellationToken, Task<AppCallResult>> call) => new(new RuntimeTool(name, description, schema), call);
+    private static AppAdapter Tool(ToolSafety safety, string name, string description, JsonObject schema, Func<JsonElement, CancellationToken, Task<AppCallResult>> call) => new(new RuntimeTool(safety, name, description, schema), call);
 
     private static async Task<AppCallResult> CreatePdf(JsonElement input, CancellationToken token, IntegrationPdfOptions? options)
     {

@@ -36,11 +36,8 @@ internal static class KillerShotLibraryChecks
 
             Environment.SetEnvironmentVariable("KILLERMCP_FAKE_SHOT_VERSION", "1.2.1");
             var tools = (await KillerShotAdapter.CreateAsync(executable)).ToDictionary(item => item.Tool.Name);
-            foreach (string name in Tools)
-            {
-                Require(tools.ContainsKey(name), "Missing library tool " + name);
-                JsonSerializer.SerializeToElement(ToolSafety.For(name));
-            }
+            foreach (string name in Tools) Require(tools.ContainsKey(name), "Missing library tool " + name);
+            bool Hint(string name, string hint) => ToolSafetyChecks.Hints(tools[name]).GetProperty(hint).GetBoolean();
             Require(Hint("killershot_list_collections", "readOnlyHint"), "Listing collections must be read-only");
             foreach (string name in new[] { "killershot_copy_capture", "killershot_set_capture_note", "killershot_move_capture", "killershot_delete_capture", "killershot_rename_collection", "killershot_delete_collection" })
                 Require(Hint(name, "destructiveHint"), name + " must be marked destructive");
@@ -90,8 +87,6 @@ internal static class KillerShotLibraryChecks
             foreach (string variable in new[] { "KILLERMCP_FAKE_SHOT", "KILLERMCP_FAKE_SHOT_LIBRARY", "KILLERMCP_FAKE_SHOT_VERSION" }) Environment.SetEnvironmentVariable(variable, null);
         }
     }
-
-    private static bool Hint(string name, string hint) => JsonSerializer.SerializeToElement(ToolSafety.For(name)).GetProperty(hint).GetBoolean();
 
     private static void Require(bool condition, string message)
     {

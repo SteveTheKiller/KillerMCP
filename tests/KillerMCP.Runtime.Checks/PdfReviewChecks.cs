@@ -122,7 +122,7 @@ internal static class PdfReviewChecks
             Require(properties.Select(item => item.Key).OrderBy(item => item, StringComparer.Ordinal)
                 .SequenceEqual(["height", "margin", "output", "paper", "path", "width"]), "Book conversion inputs: " + properties.ToJsonString());
             Require(!properties["paper"]!.AsObject().ContainsKey("default"), "Paper must have no schema default, which a client would send for DjVu");
-            var safety = JsonDocument.Parse(JsonSerializer.Serialize(ToolSafety.For("killerpdf_convert_book"))).RootElement;
+            var safety = ToolSafetyChecks.Hints(tool);
             Require(!safety.GetProperty("readOnlyHint").GetBoolean() && !safety.GetProperty("destructiveHint").GetBoolean() && !safety.GetProperty("openWorldHint").GetBoolean(),
                 "Book conversion writes only a new file: " + safety.GetRawText());
 

@@ -3,6 +3,9 @@ using System.Text.Json.Nodes;
 
 namespace KillerMCP;
 
-public sealed record RuntimeTool(string Name, string Description, JsonObject InputSchema);
+public sealed record RuntimeTool(ToolSafety Safety, string Name, string Description, JsonObject InputSchema)
+{
+    public ToolSafety Safety { get; } = Safety ?? throw new ArgumentNullException(nameof(Safety));
+}
 public sealed record AppCallResult(string Text, bool IsError = false);
 public sealed record AppAdapter(RuntimeTool Tool, Func<JsonElement, CancellationToken, Task<AppCallResult>> CallAsync);

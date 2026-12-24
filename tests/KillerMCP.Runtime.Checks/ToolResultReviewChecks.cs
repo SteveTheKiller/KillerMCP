@@ -107,7 +107,7 @@ internal static class ToolResultReviewChecks
             });
             await Check("a timed out app call says what that means", async () =>
             {
-                ToolRegistry.SetAdapters([new AppAdapter(new("killerpdf_print", "Fixture", new() { ["type"] = "object" }), (_, _) => throw new TimeoutException(@"C:\private\path"))]);
+                ToolRegistry.SetAdapters([new AppAdapter(new(ToolSafety.DestructiveOpenWorld, "killerpdf_print","Fixture", new() { ["type"] = "object" }), (_, _) => throw new TimeoutException(@"C:\private\path"))]);
                 try
                 {
                     var result = JsonSerializer.SerializeToElement(await ToolRegistry.CallAsync(JsonSerializer.SerializeToElement(new { name = "killerpdf_print" }), new JsonSerializerOptions()));

@@ -83,7 +83,7 @@ internal static class ToolRegistry
             name = adapter.Tool.Name,
             description = adapter.Tool.Description,
             inputSchema = ToolParameters.Describe(adapter.Tool.Name, adapter.Tool.InputSchema),
-            annotations = ToolSafety.For(adapter.Tool.Name),
+            annotations = adapter.Tool.Safety.Annotations,
         })]);
     }
 
