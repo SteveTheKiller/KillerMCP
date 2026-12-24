@@ -43,7 +43,7 @@ internal sealed class HtmlWordDocument
     };
 
     private readonly record struct Style(int Size, bool Bold = false, bool Italic = false, bool Underline = false, bool Strike = false, bool Code = false,
-        bool Mark = false, bool Link = false, bool Lines = false, bool Hidden = false, bool Centered = false, string? Position = null, int Indent = 0);
+        bool Mark = false, bool Link = false, bool Lines = false, bool Hidden = false, bool Centered = false, string? Position = null, int Indent = 0, string? Font = null);
 
     private sealed record OpenElement(string Name, Style Before, string? Address = null, StringBuilder? LinkText = null);
 
@@ -82,7 +82,7 @@ internal sealed class HtmlWordDocument
     private Style style = new(TextSize);
     private XElement? paragraph;
     private Style? space;
-    private bool lineStart = true, dropLineEnd;
+    private bool lineStart = true, dropLineEnd, japanese;
     private int breaks, column, cells, ignoredTables;
 
     private Container Current => containers.Peek();
@@ -96,7 +96,8 @@ internal sealed class HtmlWordDocument
     /// <exception cref="InvalidOperationException">KillerPDF cannot draw this content. The message says why.</exception>
     public static HtmlWordDocument Read(string html)
     {
-        var document = new HtmlWordDocument();
+        // Japanese and Chinese share most characters, so the kana decide which font draws them.
+        var document = new HtmlWordDocument { japanese = WebUtility.HtmlDecode(html).AsSpan().ContainsAnyInRange('\u3040', '\u30FF') };
         document.containers.Push(new Container(document.body, document.style));
         document.Parse(html);
         while (document.tables.Count > 0) document.CloseTable();
@@ -638,7 +639,8 @@ internal sealed class HtmlWordDocument
     {
         var target = Paragraph();
         for (; breaks > 0; breaks--) target.Add(new XElement(W + "r", new XElement(W + "br")));
-        target.Add(new XElement(W + "r", RunProperties(look ?? style), new XElement(W + "t", new XAttribute(XNamespace.Xml + "space", "preserve"), text)));
+        foreach (var (piece, font) in Pieces(text))
+            target.Add(new XElement(W + "r", RunProperties((look ?? style) with { Font = font }), new XElement(W + "t", new XAttribute(XNamespace.Xml + "space", "preserve"), piece)));
         foreach (var element in Current.Open) element.LinkText?.Append(text);
         foreach (var letter in text)
         {
@@ -648,8 +650,34 @@ internal sealed class HtmlWordDocument
         }
     }
 
+    /// <summary>
+    /// Splits text where the font has to change. KillerPDF looks for a font one character at a time and finds
+    /// none for Chinese and Japanese punctuation, so such text names a font that Windows has for all of it.
+    /// </summary>
+    private IEnumerable<(string Text, string? Font)> Pieces(string text)
+    {
+        if (Ascii.IsValid(text)) return [(text, null)];
+        var pieces = new List<(string, string?)>();
+        var piece = new StringBuilder();
+        string? font = null;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            var next = rune.Value switch
+            {
+                >= 0x3130 and <= 0x318F or >= 0xAC00 and <= 0xD7A3 => "Malgun Gothic",
+                >= 0x2E80 and <= 0x9FFF or >= 0xF900 and <= 0xFAFF or >= 0xFE10 and <= 0xFE6F or >= 0xFF00 and <= 0xFFEF or >= 0x20000 and <= 0x3FFFF => japanese ? "Yu Gothic" : "Microsoft YaHei",
+                _ => null,
+            };
+            if (next != font && piece.Length > 0) { pieces.Add((piece.ToString(), font)); piece.Clear(); }
+            font = next;
+            piece.Append(rune);
+        }
+        pieces.Add((piece.ToString(), font));
+        return pieces;
+    }
+
     private static XElement RunProperties(Style style) => new(W + "rPr",
-        style.Code ? new XElement(W + "rFonts", new XAttribute(W + "ascii", "Consolas"), new XAttribute(W + "hAnsi", "Consolas")) : null,
+        (style.Font ?? (style.Code ? "Consolas" : null)) is { } font ? new XElement(W + "rFonts", new XAttribute(W + "ascii", font), new XAttribute(W + "hAnsi", font)) : null,
         style.Bold ? new XElement(W + "b") : null,
         style.Italic ? new XElement(W + "i") : null,
         style.Strike ? new XElement(W + "strike") : null,

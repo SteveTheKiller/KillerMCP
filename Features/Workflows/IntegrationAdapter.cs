@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -457,7 +458,8 @@ public static partial class IntegrationAdapter
                 var present = (await File.ReadAllTextAsync(text, deadline).ConfigureAwait(false)).EnumerateRunes().ToHashSet();
                 var missing = document.Unusual.Where(rune => !present.Contains(rune)).ToArray();
                 var shown = string.Join(" ", missing.Take(20));
-                if (missing.Any(Rune.IsLetterOrDigit)) return Error("No installed font that KillerPDF can use has these characters: " + shown + ". Install Microsoft Edge to create this PDF");
+                // A lost emoji or icon is worth a note. A lost letter, comma or math sign changes what the page says.
+                if (missing.Any(rune => Rune.GetUnicodeCategory(rune) is not (UnicodeCategory.OtherSymbol or UnicodeCategory.ModifierSymbol or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned))) return Error("No installed font that KillerPDF can use has these characters: " + shown + ". Install Microsoft Edge to create this PDF");
                 if (missing.Length > 0) note += " These characters are missing, because no installed font has them: " + shown;
             }
             return Ok(JsonSerializer.Serialize(new { output, createdWith = "KillerPDF", note }, PlainText));

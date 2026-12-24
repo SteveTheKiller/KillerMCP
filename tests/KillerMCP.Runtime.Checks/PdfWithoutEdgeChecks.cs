@@ -131,8 +131,17 @@ internal static class PdfWithoutEdgeChecks
             }
             (body, _) = await Page("<p>\u65E5\u672C\u8A9E \uD55C\uAD6D\uC5B4 \u041F\u0440\u0438 e\u0301 \U0001F468\u200D\U0001F469 \u2714\uFE0F \U0001F44D\U0001F3FD so\u00ADft \u200Fx</p>");
             Require(Lines(body)[1] == "\u65E5\u672C\u8A9E \uD55C\uAD6D\uC5B4 \u041F\u0440\u0438 \u00E9 \U0001F468\U0001F469 \u2714 \U0001F44D soft x", "Characters changed: " + Lines(body)[1]);
-            var (lost, _) = await Call("<p>\u65E5\u672C</p>", mode: "drops \u65E5");
-            Require(lost.IsError && lost.Text.Contains('\u65E5'), "A lost letter was not reported: " + lost.Text);
+            foreach (var (sentence, font) in new[] { ("\u4F60\u597D\uFF0C\u4E16\u754C\uFF01", "Microsoft YaHei"), ("\u65E5\u672C\u306E\u300C\u6587\u300D\u3002", "Yu Gothic"), ("\uD55C\uAD6D\uC5B4", "Malgun Gothic") })
+            {
+                (body, _) = await Page("<p>ok <b>" + sentence + " ok</b></p>");
+                var fonts = body.Descendants(W + "r").Select(run => (Text(run), run.Descendants(W + "rFonts").SingleOrDefault()?.Attribute(W + "ascii")?.Value)).ToArray();
+                Require(fonts.Contains((sentence, font)) && fonts.Contains((" ok", null)), "KillerPDF would lose punctuation, because a run does not name its font: " + string.Join(" | ", fonts));
+            }
+            foreach (var letter in new[] { "\u65E5", "\u3002", "\u2264" })
+            {
+                var (lost, _) = await Call("<p>\u65E5\u672C\u3002 1 \u2264 2</p>", mode: "drops " + letter);
+                Require(lost.IsError && lost.Text.Contains(letter, StringComparison.Ordinal), "A lost character that changes the text was not refused: " + lost.Text);
+            }
             var (symbol, _) = await Call("<p>go \U0001F680</p>", mode: "drops \U0001F680");
             Require(!symbol.IsError && JsonDocument.Parse(symbol.Text).RootElement.GetProperty("note").GetString()!.Contains("\U0001F680", StringComparison.Ordinal), "A lost symbol was not reported: " + symbol.Text);
             Console.WriteLine("PASS scripts and characters KillerPDF can't draw are never lost silently");
