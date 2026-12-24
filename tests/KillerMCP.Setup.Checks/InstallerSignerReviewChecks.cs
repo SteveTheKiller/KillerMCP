@@ -18,11 +18,9 @@ internal static class InstallerSignerReviewChecks
         if (KillerMCP.Signing.ReleaseSignature.IsPublisherCertificate(impostor))
             throw new InvalidOperationException("A different key with the same publisher and issuer was accepted.");
         string setup = signedSetupPath ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "KillerMCP-Setup.exe");
-#pragma warning disable SYSLIB0057
-        using var installed = Path.GetExtension(setup).Equals(".cer", StringComparison.OrdinalIgnoreCase)
-            ? new X509Certificate2(setup)
-            : new X509Certificate2(X509Certificate.CreateFromSignedFile(setup));
-#pragma warning restore SYSLIB0057
+        using var installed = (Path.GetExtension(setup).Equals(".cer", StringComparison.OrdinalIgnoreCase)
+            ? X509CertificateLoader.LoadCertificateFromFile(setup)
+            : KillerMCP.Signing.ReleaseSignature.SignerCertificate(setup)) ?? throw new InvalidOperationException("The setup has no readable signature: " + setup);
         if (!KillerMCP.Signing.ReleaseSignature.IsPublisherCertificate(installed))
             throw new InvalidOperationException("The installed release publisher was refused.");
         var renewalRequest = new CertificateRequest(new X500DistinguishedName(installed.Subject), installed.PublicKey, HashAlgorithmName.SHA256);

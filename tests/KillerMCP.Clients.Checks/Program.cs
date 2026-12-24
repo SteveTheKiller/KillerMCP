@@ -48,6 +48,7 @@ var root = Path.Combine(Path.GetTempPath(), "killermcp-clients-" + Guid.NewGuid(
 Directory.CreateDirectory(root);
 try
 {
+    if (OperatingSystem.IsWindows() && args.SequenceEqual(["--review-release-signature"])) { ReleaseSignatureChecks.Run(root); return 0; }
     var executable = Path.Combine(root, OperatingSystem.IsWindows() ? "KillerMCP.exe" : "KillerMCP");
     var configuration = Path.Combine(root, "client", "mcp.json");
     Directory.CreateDirectory(Path.GetDirectoryName(configuration)!);
@@ -462,33 +463,7 @@ try
     finally { Environment.SetEnvironmentVariable("KILLERMCP_FAKE_CODEX_LARGE_OUTPUT", null); }
     Console.WriteLine("PASS native KillerMCP client registration");
 
-    // Setup and the update window install an update only when it is signed by the KillerMCP publisher.
-    // Another publisher's trusted signature is not enough.
-    if (OperatingSystem.IsWindows())
-    {
-        var otherPublisher = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "dotnet", "dotnet.exe");
-        if (File.Exists(otherPublisher))
-        {
-            var otherSigner = KillerMCP.Signing.ReleaseSignature.SignedBy(otherPublisher);
-            Equal(true, otherSigner is not null && otherSigner != KillerMCP.Signing.ReleaseSignature.Publisher);
-            Equal(false, KillerMCP.Signing.ReleaseSignature.IsKillerMcpRelease(otherPublisher));
-        }
-        var unsigned = Path.Combine(root, "unsigned-setup.exe");
-        File.WriteAllText(unsigned, "not signed");
-        Equal<string?>(null, KillerMCP.Signing.ReleaseSignature.SignedBy(unsigned));
-        Equal(false, KillerMCP.Signing.ReleaseSignature.IsKillerMcpRelease(unsigned));
-        var released = Environment.GetEnvironmentVariable("KILLERMCP_SIGNED_SETUP");
-        if (!string.IsNullOrWhiteSpace(released)) Equal(true, KillerMCP.Signing.ReleaseSignature.IsKillerMcpRelease(released));
-        // The publisher's name alone is not enough: the certificate must also come from the publisher's
-        // certificate authority.
-        using (var key = System.Security.Cryptography.RSA.Create(2048))
-        {
-            var request = new System.Security.Cryptography.X509Certificates.CertificateRequest("CN=" + KillerMCP.Signing.ReleaseSignature.Publisher + ", O=Open Source Developer, C=US", key, System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.RSASignaturePadding.Pkcs1);
-            using var lookalike = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
-            Equal(false, KillerMCP.Signing.ReleaseSignature.IsPublisherCertificate(lookalike));
-        }
-        Console.WriteLine("PASS update publisher check");
-    }
+    if (OperatingSystem.IsWindows()) ReleaseSignatureChecks.Run(root);
 
     // Each update download lands alone in a new folder under %LOCALAPPDATA%\KillerMCP\updates, never the
     // shared temporary folder. Folders left by updates that already ran are removed before the next download;

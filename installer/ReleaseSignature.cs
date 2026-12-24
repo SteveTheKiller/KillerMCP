@@ -56,21 +56,66 @@ namespace KillerMCP.Signing
                 return certificate?.GetNameInfo(X509NameType.SimpleName, false);
         }
 
-        private static X509Certificate2? SignerCertificate(string path)
+        /// <summary>
+        /// The certificate the file was signed with, or null when the file has no readable signature. This only reads
+        /// the certificate; WinVerifyTrust is what decides whether the signature is trusted.
+        /// </summary>
+        internal static X509Certificate2? SignerCertificate(string path)
         {
+            IntPtr store = IntPtr.Zero, message = IntPtr.Zero, signer = IntPtr.Zero, certificate = IntPtr.Zero;
             try
             {
-                // .NET has no other way to read an Authenticode signer. This only reads the certificate;
-                // WinVerifyTrust is what decides whether the signature is trusted.
-#pragma warning disable SYSLIB0057
-                return new X509Certificate2(X509Certificate.CreateFromSignedFile(path));
-#pragma warning restore SYSLIB0057
+                if (!CryptQueryObject(QueryFile, path, QuerySignedMessage | QueryEmbeddedSignedMessage, QueryAnyFormat, 0, out uint encoding,
+                    IntPtr.Zero, IntPtr.Zero, out store, out message, IntPtr.Zero)) return null;
+                // A signature can carry any number of certificates, in any order and from anybody. The signer is the one
+                // the signature itself names by issuer and serial number.
+                uint size = 0;
+                if (!CryptMsgGetParam(message, SignerCertificateInfo, 0, IntPtr.Zero, ref size)) return null;
+                signer = Marshal.AllocHGlobal((int)size);
+                if (!CryptMsgGetParam(message, SignerCertificateInfo, 0, signer, ref size)) return null;
+                certificate = CertGetSubjectCertificateFromStore(store, encoding, signer);
+                return certificate == IntPtr.Zero ? null : new X509Certificate2(certificate);
             }
-            catch (CryptographicException)
+            finally
             {
-                return null;
+                if (certificate != IntPtr.Zero) CertFreeCertificateContext(certificate);
+                if (signer != IntPtr.Zero) Marshal.FreeHGlobal(signer);
+                if (message != IntPtr.Zero) CryptMsgClose(message);
+                if (store != IntPtr.Zero) CertCloseStore(store, 0);
             }
         }
+
+        // Names and values from wincrypt.h: CERT_QUERY_OBJECT_FILE, CERT_QUERY_CONTENT_FLAG_PKCS7_SIGNED,
+        // CERT_QUERY_CONTENT_FLAG_PKCS7_SIGNED_EMBED, CERT_QUERY_FORMAT_FLAG_ALL and CMSG_SIGNER_CERT_INFO_PARAM.
+        private const uint QueryFile = 1;
+        private const uint QuerySignedMessage = 1 << 8;
+        private const uint QueryEmbeddedSignedMessage = 1 << 10;
+        private const uint QueryAnyFormat = 1 << 1 | 1 << 2 | 1 << 3;
+        private const uint SignerCertificateInfo = 7;
+
+        [DllImport("crypt32.dll", ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CryptQueryObject(uint objectType, [MarshalAs(UnmanagedType.LPWStr)] string path, uint contentTypes, uint formatTypes,
+            uint flags, out uint encoding, IntPtr contentType, IntPtr formatType, out IntPtr store, out IntPtr message, IntPtr context);
+
+        [DllImport("crypt32.dll", ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CryptMsgGetParam(IntPtr message, uint parameter, uint index, IntPtr data, ref uint size);
+
+        [DllImport("crypt32.dll", ExactSpelling = true)]
+        private static extern IntPtr CertGetSubjectCertificateFromStore(IntPtr store, uint encoding, IntPtr certificateInfo);
+
+        [DllImport("crypt32.dll", ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CertFreeCertificateContext(IntPtr certificate);
+
+        [DllImport("crypt32.dll", ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CryptMsgClose(IntPtr message);
+
+        [DllImport("crypt32.dll", ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CertCloseStore(IntPtr store, uint flags);
 
         // Revocation is checked for the whole chain. When the check cannot finish, for example offline,
         // the signature is not trusted and the update waits for a later check.
