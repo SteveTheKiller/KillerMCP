@@ -60,7 +60,7 @@ The KillerTools utilities work on Linux. A Killer app is found at `/opt/<App>/<A
 
 The file rules are the same, with the Linux locations added: keyrings, password stores, browser profiles, and Snap and Flatpak app data are never read. Paths under `/proc`, `/sys`, `/dev` and `/run` are refused, except for drives mounted in `/run/media`. A folder mounted from a server follows the same server rules as a Windows share, so a home folder mounted by server name needs that server in `network-servers.json`. A folder search is refused when a refused location is mounted inside it.
 
-Tools that create a PDF from HTML use Microsoft Edge on Windows and are not listed on Linux. PDF signing needs the Windows approval window, so it is not listed either. KillerShell and KillerBench are Windows apps, so KillerMCP never looks for them on Linux and lists none of their tools.
+The tools that create a PDF with Microsoft Edge, or with KillerPDF on a PC without it, are Windows tools and are not listed on Linux. PDF signing needs the Windows approval window, so it is not listed either. KillerShell and KillerBench are Windows apps, so KillerMCP never looks for them on Linux and lists none of their tools.
 
 ## KillerTools utilities
 
