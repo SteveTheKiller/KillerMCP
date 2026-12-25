@@ -37,6 +37,15 @@ internal static class ScanTimeLimitChecks
                     Console.Error.WriteLine("Operation timed out after " + Value("/timeout") + " seconds.");
                     Environment.ExitCode = 1;
                 }
+                if (mode is "stopped" or "stopped empty")
+                {
+                    // The words and the exit code of KillerScan 2.0.2 (its commits 1e272ca8 and 12aba5fb).
+                    Console.Error.WriteLine("Operation timed out after " + Value("/timeout") + " seconds, 43% through, while it was "
+                        + (mode == "stopped" ? "checking the devices it found. It had found 2 devices by then. 1 of them wasn't checked yet, so its details are missing: 192.168.8.11." : "still looking for devices. It had found no devices by then.")
+                        + " A longer /timeout scans the whole range." + (args.Contains("/location") ? " The run isn't in the history of Office, because it isn't a whole scan." : ""));
+                    Environment.ExitCode = 4;
+                    if (mode == "stopped empty" && !args.Contains("/export")) { Console.Write("[]"); return true; }
+                }
                 if (mode == "quiet partial") Console.Error.WriteLine("Operation timed out after " + Value("/timeout") + " seconds.");
                 if (mode == "fails")
                 {
@@ -96,7 +105,7 @@ internal static class ScanTimeLimitChecks
             }
             Console.WriteLine("PASS scan reports take a timeout, and larger ranges get more time without one");
 
-            foreach (var mode in new[] { "partial", "quiet partial" })
+            foreach (var mode in new[] { "partial", "quiet partial", "stopped" })
             {
                 var direct = await Call(mode, "killerscan_scan_network", "192.168.8.0/24");
                 Require(!direct.IsError && JsonDocument.Parse(direct.Text).RootElement is var answer && answer.GetProperty("devices").GetArrayLength() == 2 && answer.GetProperty("timedOut").GetBoolean(), "A scan that ran out of time lost its devices: " + direct.Text);
@@ -107,8 +116,23 @@ internal static class ScanTimeLimitChecks
                 var note = await Call(mode, "killerscan_save_report_note", "192.168.8.0/24");
                 Require(!note.IsError && File.ReadAllText(Path.Combine(root, "note.txt")) is var text && text.Contains("192.168.8.11", StringComparison.Ordinal) && text.Contains("ran out of time after 60 seconds", StringComparison.Ordinal), "The note lost devices or does not say that some may be missing: " + note.Text);
             }
-            // KillerScan speaks up only when it cannot save, so a scan that was cut short is not called saved.
-            foreach (var (mode, saved) in new[] { ("works", "true"), ("partial", "null") })
+            // KillerScan names the devices it had no time to check. Without that, their missing ports and names read as a result.
+            foreach (var name in reports.Append("killerscan_scan_network"))
+            {
+                var stopped = await Call("stopped", name, "192.168.8.0/24");
+                Require(!stopped.IsError && JsonDocument.Parse(stopped.Text).RootElement.TryGetProperty("scanNote", out var said) && said.GetString()!.Contains("details are missing: 192.168.8.11", StringComparison.Ordinal), name + " does not say which devices were not checked: " + stopped.Text);
+                var whole = await Call("works", name, "192.168.8.0/24");
+                Require(!whole.IsError && !whole.Text.Contains("scanNote", StringComparison.Ordinal), name + " has a note about a finished scan: " + whole.Text);
+                var empty = await Call("stopped empty", name, "192.168.8.0/24");
+                Require(!empty.IsError && empty.Text.Contains("found no devices", StringComparison.Ordinal), name + " fails when the time ran out before the first device: " + empty.Text);
+            }
+            await Call("stopped", "killerscan_export_report_pdf", "192.168.8.0/24");
+            Require(File.ReadAllText(Path.Combine(root, "page.html")).Contains("details are missing: 192.168.8.11", StringComparison.Ordinal), "The PDF report does not name the device that was not checked.");
+            await Call("stopped", "killerscan_save_report_note", "192.168.8.0/24");
+            Require(File.ReadAllText(Path.Combine(root, "note.txt")).Contains("details are missing: 192.168.8.11", StringComparison.Ordinal), "The note does not name the device that was not checked.");
+
+            // KillerScan records only whole scans in a Location's history.
+            foreach (var (mode, saved) in new[] { ("works", "true"), ("stopped", "false") })
             {
                 Environment.SetEnvironmentVariable(ModeVariable, mode);
                 var located = await tools["killerscan_scan_network"].CallAsync(JsonSerializer.SerializeToElement(new { target = "192.168.8.0/24", location = "Office" }), CancellationToken.None);

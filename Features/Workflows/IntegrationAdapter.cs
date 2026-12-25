@@ -126,8 +126,21 @@ public static partial class IntegrationAdapter
         answer["target"] = found.Target;
         answer["devices"] = found.Rows.Length;
         answer["limitReached"] = found.LimitReached;
-        answer["timedOut"] = found.TimedOutAfter is not null;
-        return Ok(answer.ToJsonString(PlainText));
+        answer["timedOut"] = found.TimeoutNote is not null;
+        return WithScanNote(Ok(answer.ToJsonString(PlainText)), found.TimeoutNote);
+    }
+
+    /// <summary>Adds what KillerScan said about a scan that ran out of time to a tool's answer.</summary>
+    private static AppCallResult WithScanNote(AppCallResult answer, string? note)
+    {
+        if (note is null || answer.IsError) return answer;
+        try
+        {
+            if (JsonNode.Parse(answer.Text) is not JsonObject fields) return answer;
+            fields["scanNote"] = note;
+            return Ok(fields.ToJsonString(PlainText));
+        }
+        catch (JsonException) { return answer; }
     }
 
     // KillerScan writes the report itself into a private folder, and it is published from there the way a PDF is,
@@ -165,7 +178,7 @@ public static partial class IntegrationAdapter
             if (!File.Exists(staged)) return Error("KillerScan did not write the report");
             await PublishPdf(staged, output!, token).ConfigureAwait(false);
             // KillerScan writes this report itself and does not say whether the limit cut it.
-            return Ok(JsonSerializer.Serialize(new { output, target = scope.Target, theme, maximumDevices = limit, timedOut }));
+            return WithScanNote(Ok(JsonSerializer.Serialize(new { output, target = scope.Target, theme, maximumDevices = limit, timedOut })), KillerScanAdapter.TimeoutNote(response));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Error(Limit(ex.Message)); }
         finally { await DeleteAsync(temp).ConfigureAwait(false); }
@@ -183,7 +196,7 @@ public static partial class IntegrationAdapter
         if (!ScanTimeout(input, out var timeout)) return Error(ScanTimeoutRefusal);
         var (found, error) = await Scan(scan, target, full, limit, timeout, token).ConfigureAwait(false);
         if (found is null) return error!;
-        return await CreateNote(notes, "KillerScan network report", MarkdownScanReport(found), group, token).ConfigureAwait(false);
+        return WithScanNote(await CreateNote(notes, "KillerScan network report", MarkdownScanReport(found), group, token).ConfigureAwait(false), found.TimeoutNote);
     }
 
     private static async Task<AppCallResult> AgendaPdf(string calendar, string? pdf, JsonElement input, CancellationToken token, IntegrationPdfOptions? options)
@@ -411,11 +424,11 @@ public static partial class IntegrationAdapter
         if (devices.IsError) return (null, devices);
         using var document = JsonDocument.Parse(devices.Text);
         var rows = document.RootElement.Clone().EnumerateArray().ToArray();
-        return (new ScanResult(rows.Take(limit).ToArray(), rows.Length > limit, scope.Target, KillerScanAdapter.RanOutOfTime(response) ? seconds : null), null);
+        return (new ScanResult(rows.Take(limit).ToArray(), rows.Length > limit, scope.Target, seconds, KillerScanAdapter.TimeoutNote(response)), null);
     }
 
-    /// <summary>What a report shows. TimedOutAfter is set when KillerScan ran out of time and listed only what it had found.</summary>
-    private sealed record ScanResult(JsonElement[] Rows, bool LimitReached, string Target, int? TimedOutAfter);
+    /// <summary>What a report shows. TimeoutNote is set when KillerScan ran out of time and listed only what it had found.</summary>
+    private sealed record ScanResult(JsonElement[] Rows, bool LimitReached, string Target, int Seconds, string? TimeoutNote);
 
     private const string ScanTimeoutRefusal = "Timeout must be a whole number of seconds from 10 to 300";
     private static bool ScanTimeout(JsonElement input, out int? seconds)
@@ -680,10 +693,10 @@ public static partial class IntegrationAdapter
         : $"{count} {(count == 1 ? "device" : "devices")} found.";
 
     private static string ScanSummary(ScanResult found) => DeviceCount(found.Rows.Length, found.LimitReached)
-        + (found.TimedOutAfter is { } seconds ? $" The scan ran out of time after {seconds} seconds, so some devices may be missing." : "");
+        + (found.TimeoutNote is { } note ? $" The scan ran out of time after {found.Seconds} seconds, so some devices may be missing. KillerScan's own message: {note}" : "");
 
     private static string ScanReport(ScanResult found) =>
-        Document("KillerScan Network Report", $"<p>Scan target: {WebUtility.HtmlEncode(ScanScope(found.Target))}</p><p>{ScanSummary(found)}</p><h2>Devices</h2>{ScanTable(found.Rows)}");
+        Document("KillerScan Network Report", $"<p>Scan target: {WebUtility.HtmlEncode(ScanScope(found.Target))}</p><p>{WebUtility.HtmlEncode(ScanSummary(found))}</p><h2>Devices</h2>{ScanTable(found.Rows)}");
 
     private static string MarkdownScanReport(ScanResult found)
     {

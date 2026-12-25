@@ -129,13 +129,14 @@ public static partial class KillerScanAdapter
         var limitReached = rows.Count > limit;
         if (limitReached) rows.RemoveAt(limit);
         var result = new JsonObject { ["target"] = scope.Target, ["addresses"] = scope.Addresses, ["devices"] = rows, ["limitReached"] = limitReached, ["timedOut"] = RanOutOfTime(response) };
+        if (TimeoutNote(response) is { } stopped) result["scanNote"] = stopped;
         if (location is not null)
         {
             // KillerScan exits 0 when a finished scan cannot be saved, and says so only on stderr.
             var notes = response.StandardError.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Where(line => LocationNote().IsMatch(line)).ToArray();
             result["location"] = location;
-            // It says nothing about saving a scan that ran out of time, so that stays unknown.
-            result["saved"] = notes.Any(note => note.StartsWith("Warning:", StringComparison.Ordinal)) ? false : RanOutOfTime(response) ? null : true;
+            // It records only whole scans, so one that ran out of time is not in the Location's history.
+            result["saved"] = !RanOutOfTime(response) && !notes.Any(note => note.StartsWith("Warning:", StringComparison.Ordinal));
             result["notes"] = new JsonArray(notes.Select(note => JsonValue.Create(note)).ToArray<JsonNode?>());
         }
         return Ok(result.ToJsonString());
@@ -278,7 +279,14 @@ public static partial class KillerScanAdapter
     internal static Task<ProcessResult> RunScanAsync(string path, IEnumerable<string> arguments, int seconds, CancellationToken token) => Run(path, arguments, seconds + ScanGraceSeconds, 1048576, token);
 
     /// <summary>KillerScan says on its error output that the time was up, whatever else it still answers.</summary>
-    internal static bool RanOutOfTime(ProcessResult response) => response.StandardError.Contains("Operation timed out after", StringComparison.Ordinal);
+    internal static bool RanOutOfTime(ProcessResult response) => TimeoutNote(response) is not null;
+
+    /// <summary>
+    /// What KillerScan says about a scan that ran out of time, or null for a finished one. Since 2.0.2 it names the
+    /// devices it had no time to check, whose missing ports and names would otherwise read as a result.
+    /// </summary>
+    internal static string? TimeoutNote(ProcessResult response) => response.StandardError.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
+        .FirstOrDefault(line => line.Contains("Operation timed out after", StringComparison.Ordinal)) is { } line ? Limit(line.Trim()) : null;
 
     /// <summary>
     /// The devices of a scan. A scan that ran out of time but still lists what it found is used, and
