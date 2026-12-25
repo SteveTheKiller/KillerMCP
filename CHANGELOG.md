@@ -9,10 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 ### Fixed
 
 - KillerScan reports of a `/23` or `/22` network no longer stop after 60 seconds without a result. They get up to 180 seconds, and a new `timeout` setting allows 10 to 300.
+- PDFs of folder listings keep all their columns when a name or path is long, and long web addresses are no longer cut off at the edge of the page.
 
 ### Changed
 
-- `killer_create_pdf` works on a PC without Microsoft Edge, where KillerPDF 1.9 or later makes the PDF.
+- The tools that create PDFs work on a PC without Microsoft Edge, where KillerPDF 1.9 or later makes the PDF. Their answer says so, and text KillerPDF can't lay out yet, such as Arabic or Hindi, is refused.
 - The app icon has the same outline, blood lines and shadow as the other Killer apps' new icons.
 
 ## [2.0.1] - 2026-12-22

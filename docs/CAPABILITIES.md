@@ -187,7 +187,7 @@ App tools appear only when KillerMCP finds a supported installed version that ad
 
 PDF creation uses the installed Microsoft Edge print engine in a private session that cannot resolve host names. Agent-generated HTML cannot run scripts or load remote images, fonts, or pages; embed images as data URLs instead.
 
-Without Edge, `killer_create_pdf` uses KillerPDF 1.9 or later, and its answer says so. That PDF keeps headings, lists, tables, links, text styles and embedded PNG, JPEG, GIF and BMP pictures, but not the page's own style sheets, and each link's address is printed after its text. Text in right-to-left or joined scripts, such as Arabic, Hebrew, Hindi and Thai, is refused, because KillerPDF can't lay it out yet. The other PDF tools in this section still need Edge.
+Without Edge, the PDF tools in this section use KillerPDF 1.9 or later, and their answer says so. That PDF keeps headings, lists, tables, links, text styles and embedded PNG, JPEG, GIF and BMP pictures, but not a page's own style sheets or a note's colors, and each link's address is printed after its text. Text in right-to-left or joined scripts, such as Arabic, Hebrew, Hindi and Thai, is refused, because KillerPDF can't lay it out yet. When neither app is installed, the tool says so before it scans or exports anything.
 
 Output paths must be absolute, their parent folder must already exist, and existing files are never overwritten. Image-note batches accept up to 100 selected pages and check every rendered PNG against a 32 MiB limit before importing the first note.
 

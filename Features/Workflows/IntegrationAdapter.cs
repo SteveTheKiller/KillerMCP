@@ -60,15 +60,15 @@ public static partial class IntegrationAdapter
         {
             Tool(ToolSafety.Additive, "killer_create_pdf", "Create a new PDF from HTML or plain text. Use this to turn agent output or data from a Killer app into a PDF.", ContentPdfSchema(), (input, token) => CreatePdf(pdf, input, token, pdfOptions)),
         };
-        if (IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killernotes_export_pdf", "Export one KillerNotes note directly to a new PDF.", IdOutputSchema(), (input, token) => NotePdf(notes!, input, token)));
-        if (IsFile(notes) && IsFile(pdf)) tools.Add(Tool(ToolSafety.Additive, "killernotes_export_notes_pdf", "Export up to 50 KillerNotes notes, in the order given, into one new PDF combined by KillerPDF.", NotesPdfSchema(), (input, token) => NotesPdf(notes!, pdf!, input, token)));
+        if (IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killernotes_export_pdf", "Export one KillerNotes note directly to a new PDF.", IdOutputSchema(), (input, token) => NotePdf(notes!, pdf, input, token, pdfOptions)));
+        if (IsFile(notes) && IsFile(pdf)) tools.Add(Tool(ToolSafety.Additive, "killernotes_export_notes_pdf", "Export up to 50 KillerNotes notes, in the order given, into one new PDF combined by KillerPDF.", NotesPdfSchema(), (input, token) => NotesPdf(notes!, pdf!, input, token, pdfOptions)));
         // These three run the same network scan as killerscan_scan_network.
-        if (IsFile(scan)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_export_report_pdf", "Scan a network and create a PDF report with a device table.", ScanOutputSchema(), (input, token) => ScanPdf(scan!, input, token, pdfOptions)));
+        if (IsFile(scan)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_export_report_pdf", "Scan a network and create a PDF report with a device table.", ScanOutputSchema(), (input, token) => ScanPdf(scan!, pdf, input, token, pdfOptions)));
         if (IsFile(scan)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_export_report_html", "Scan a network and save KillerScan's own HTML report, the one its Export menu writes, with a sortable device table and a theme switcher. theme is the theme it opens in; an older KillerScan refuses a theme it does not have.", ScanHtmlSchema(), (input, token) => ScanHtml(scan!, input, token)));
         if (IsFile(scan) && IsFile(notes)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_save_report_note", "Scan a network and save the device report as a new KillerNotes note.", ScanNoteSchema(), (input, token) => ScanNote(scan!, notes!, input, token)));
-        if (IsFile(calendar) && AppVersion.IsAtLeast(calendar!, new Version(1, 1, 4))) tools.Add(Tool(ToolSafety.Additive, "killendar_export_agenda_pdf", "Export a Killendar agenda to a new PDF.", AgendaOutputSchema(), (input, token) => AgendaPdf(calendar!, input, token)));
+        if (IsFile(calendar) && AppVersion.IsAtLeast(calendar!, new Version(1, 1, 4))) tools.Add(Tool(ToolSafety.Additive, "killendar_export_agenda_pdf", "Export a Killendar agenda to a new PDF.", AgendaOutputSchema(), (input, token) => AgendaPdf(calendar!, pdf, input, token, pdfOptions)));
         if (IsFile(calendar) && AppVersion.IsAtLeast(calendar!, new Version(1, 1, 4)) && IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killendar_save_agenda_note", "Save a Killendar agenda as a new KillerNotes note.", AgendaNoteSchema(), (input, token) => AgendaNote(calendar!, notes!, input, token)));
-        if (IsFile(shell)) tools.Add(Tool(ToolSafety.Additive, "killershell_export_directory_pdf", "Export a KillerShell directory listing to a new PDF.", DirectoryOutputSchema(), (input, token) => DirectoryPdf(shell!, input, token)));
+        if (IsFile(shell)) tools.Add(Tool(ToolSafety.Additive, "killershell_export_directory_pdf", "Export a KillerShell directory listing to a new PDF.", DirectoryOutputSchema(), (input, token) => DirectoryPdf(shell!, pdf, input, token, pdfOptions)));
         if (IsFile(shell) && IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killershell_save_directory_note", "Save a KillerShell directory listing as a new KillerNotes note.", DirectoryNoteSchema(), (input, token) => DirectoryNote(shell!, notes!, input, token)));
         if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killerpdf_save_text_as_note", "Export the text of a local PDF as Markdown with KillerPDF and save it as one new KillerNotes note. Scanned pages need killerpdf_ocr or killerpdf_scan_to_text first.", PdfTextNoteSchema(), (input, token) => PdfTextToNote(pdf!, notes!, input, token)));
         if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killerpdf_save_report_as_note", "Run a KillerPDF report on a local PDF, such as its signatures, comments, measurements or preflight findings, and save the report as a new KillerNotes note. Never changes the PDF.", PdfReportNoteSchema(), (input, token) => PdfReportToNote(pdf!, notes!, input, token)));
@@ -87,13 +87,19 @@ public static partial class IntegrationAdapter
         if (format is not ("html" or "text")) return Error("Format must be html or text");
         var title = input.TryGetProperty("title", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "Killer Tools Report" : "Killer Tools Report";
         var body = format == "html" ? content! : $"<pre>{WebUtility.HtmlEncode(content)}</pre>";
-        if (Edge(options) is null) return await CreatePdfWithoutEdge(pdf, title, body, format == "html", output!, token, options).ConfigureAwait(false);
-        return await RenderPdf(Document(title, body), output!, token, options).ConfigureAwait(false);
+        var (maker, missing) = await FindPdfMaker(pdf, options, token).ConfigureAwait(false);
+        if (maker is null) return missing!;
+        return await RenderPdf(maker, Document(title, body), output!, token, options, format == "html" ? PageStylesLost : null).ConfigureAwait(false);
     }
 
-    private static async Task<AppCallResult> NotePdf(string notes, JsonElement input, CancellationToken token)
+    // KillerNotes keeps a note's paragraphs 2 pixels apart.
+    private const int NoteParagraphSpace = 30;
+
+    private static async Task<AppCallResult> NotePdf(string notes, string? pdf, JsonElement input, CancellationToken token, IntegrationPdfOptions? options)
     {
         if (!IdOutput(input, out var id, out var output)) return Error("Provide a note ID and a new absolute PDF output path");
+        var (maker, missing) = await FindPdfMaker(pdf, options, token).ConfigureAwait(false);
+        if (maker is null) return missing!;
         var temp = TempFolder();
         try
         {
@@ -101,20 +107,27 @@ public static partial class IntegrationAdapter
             var html = Path.Combine(temp, "note.html");
             var response = await RunNotes(notes, ["export", "--id", id.ToString(), "--output", html], token).ConfigureAwait(false);
             if (response.ExitCode != 0 || !File.Exists(html)) return ProcessError("KillerNotes", response);
-            return await RenderPdf(await File.ReadAllTextAsync(html, token).ConfigureAwait(false), output!, token).ConfigureAwait(false);
+            return await RenderPdf(maker, await File.ReadAllTextAsync(html, token).ConfigureAwait(false), output!, token, options, NoteColorsLost, NoteParagraphSpace).ConfigureAwait(false);
         }
         finally { await DeleteAsync(temp).ConfigureAwait(false); }
     }
 
-    private static async Task<AppCallResult> ScanPdf(string scan, JsonElement input, CancellationToken token, IntegrationPdfOptions? options)
+    private static async Task<AppCallResult> ScanPdf(string scan, string? pdf, JsonElement input, CancellationToken token, IntegrationPdfOptions? options)
     {
         if (!ScanInput(input, true, out var target, out var full, out var limit, out var output, out _)) return Error("Provide valid scan options and a new absolute PDF output path");
         if (!ScanTimeout(input, out var timeout)) return Error(ScanTimeoutRefusal);
+        var (maker, missing) = await FindPdfMaker(pdf, options, token).ConfigureAwait(false);
+        if (maker is null) return missing!;
         var (found, error) = await Scan(scan, target, full, limit, timeout, token).ConfigureAwait(false);
         if (found is null) return error!;
-        var rendered = await RenderPdf(ScanReport(found), output!, token, options).ConfigureAwait(false);
+        var rendered = await RenderPdf(maker, ScanReport(found), output!, token, options).ConfigureAwait(false);
         if (rendered.IsError) return rendered;
-        return Ok(JsonSerializer.Serialize(new { output, target = found.Target, devices = found.Rows.Length, limitReached = found.LimitReached, timedOut = found.TimedOutAfter is not null }));
+        var answer = JsonNode.Parse(rendered.Text)!.AsObject();
+        answer["target"] = found.Target;
+        answer["devices"] = found.Rows.Length;
+        answer["limitReached"] = found.LimitReached;
+        answer["timedOut"] = found.TimedOutAfter is not null;
+        return Ok(answer.ToJsonString(PlainText));
     }
 
     // KillerScan writes the report itself into a private folder, and it is published from there the way a PDF is,
@@ -173,12 +186,14 @@ public static partial class IntegrationAdapter
         return await CreateNote(notes, "KillerScan network report", MarkdownScanReport(found), group, token).ConfigureAwait(false);
     }
 
-    private static async Task<AppCallResult> AgendaPdf(string calendar, JsonElement input, CancellationToken token)
+    private static async Task<AppCallResult> AgendaPdf(string calendar, string? pdf, JsonElement input, CancellationToken token, IntegrationPdfOptions? options)
     {
         if (!AgendaInput(input, true, out var date, out var days, out var limit, out var output, out _)) return Error("Provide a date, valid agenda options, and a new absolute PDF output path");
+        var (maker, missing) = await FindPdfMaker(pdf, options, token).ConfigureAwait(false);
+        if (maker is null) return missing!;
         var json = await Agenda(calendar, date!, days, limit, token).ConfigureAwait(false);
         if (json.Error is not null) return json.Error;
-        return await RenderPdf(JsonReport($"Killendar Agenda: {date}", json.Root), output!, token).ConfigureAwait(false);
+        return await RenderPdf(maker, JsonReport($"Killendar Agenda: {date}", json.Root), output!, token, options).ConfigureAwait(false);
     }
 
     private static async Task<AppCallResult> AgendaNote(string calendar, string notes, JsonElement input, CancellationToken token)
@@ -189,12 +204,14 @@ public static partial class IntegrationAdapter
         return await CreateNote(notes, $"Killendar agenda {date}", MarkdownReport(json.Root), group, token).ConfigureAwait(false);
     }
 
-    private static async Task<AppCallResult> DirectoryPdf(string shell, JsonElement input, CancellationToken token)
+    private static async Task<AppCallResult> DirectoryPdf(string shell, string? pdf, JsonElement input, CancellationToken token, IntegrationPdfOptions? options)
     {
         if (!DirectoryInput(input, true, out var path, out var limit, out var output, out _)) return Error("Provide an existing absolute directory and a new absolute PDF output path");
+        var (maker, missing) = await FindPdfMaker(pdf, options, token).ConfigureAwait(false);
+        if (maker is null) return missing!;
         var json = await DirectoryList(shell, path!, limit, token).ConfigureAwait(false);
         if (json.Error is not null) return json.Error;
-        return await RenderPdf(JsonReport($"Directory: {path}", json.Root), output!, token).ConfigureAwait(false);
+        return await RenderPdf(maker, JsonReport($"Directory: {path}", json.Root), output!, token, options).ConfigureAwait(false);
     }
 
     private static async Task<AppCallResult> DirectoryNote(string shell, string notes, JsonElement input, CancellationToken token)
@@ -335,7 +352,7 @@ public static partial class IntegrationAdapter
         return await CreateNote(notes, title!, "```text\n" + result.StandardOutput.TrimEnd() + "\n```\n", group, token).ConfigureAwait(false);
     }
 
-    private static async Task<AppCallResult> NotesPdf(string notes, string pdf, JsonElement input, CancellationToken token)
+    private static async Task<AppCallResult> NotesPdf(string notes, string pdf, JsonElement input, CancellationToken token, IntegrationPdfOptions? options)
     {
         if (!ObjectWith(input, "ids", "output") || !input.TryGetProperty("ids", out var ids) || ids.ValueKind != JsonValueKind.Array || ids.GetArrayLength() is < 1 or > 50
             || !RequiredString(input, "output", 1024, out var output) || !NewPdf(output!)) return Error("Provide 1 to 50 note IDs and a new absolute PDF output path");
@@ -345,19 +362,25 @@ public static partial class IntegrationAdapter
             if (id.ValueKind != JsonValueKind.Number || !id.TryGetInt32(out var number) || number < 1) return Error("Note IDs must be positive whole numbers");
             list.Add(number);
         }
+        var (maker, missing) = await FindPdfMaker(pdf, options, token).ConfigureAwait(false);
+        if (maker is null) return missing!;
         var temp = TempFolder();
         try
         {
             CreateTemporaryFolder(temp);
             var parts = new List<string>();
+            var remark = MadeByKillerPdf(NoteColorsLost);
+            var usual = remark.Length;
             for (int i = 0; i < list.Count; i++)
             {
                 var html = Path.Combine(temp, $"note-{i + 1}.html");
                 var exported = await RunNotes(notes, ["export", "--id", list[i].ToString(), "--output", html], token).ConfigureAwait(false);
                 if (exported.ExitCode != 0 || !File.Exists(html)) return ProcessError("KillerNotes", exported);
                 var part = Path.Combine(temp, $"note-{i + 1}.pdf");
-                var rendered = await RenderPdf(await File.ReadAllTextAsync(html, token).ConfigureAwait(false), part, token).ConfigureAwait(false);
-                if (rendered.IsError) return rendered;
+                var rendered = await RenderPdf(maker, await File.ReadAllTextAsync(html, token).ConfigureAwait(false), part, token, options, NoteColorsLost, NoteParagraphSpace).ConfigureAwait(false);
+                if (rendered.IsError) return Error($"Note {list[i]}: {rendered.Text}");
+                // What one note lost is told under its ID, after the sentence that is true for all of them.
+                if (!maker.IsEdge && JsonNode.Parse(rendered.Text)!["note"]!.GetValue<string>()[usual..] is { Length: > 0 } own) remark += $" Note {list[i]}:{own}";
                 parts.Add(part);
             }
             var combined = parts[0];
@@ -368,7 +391,9 @@ public static partial class IntegrationAdapter
                 if (merged.ExitCode != 0 || !File.Exists(combined)) return Error(Limit(string.IsNullOrWhiteSpace(merged.StandardOutput) ? "KillerPDF could not combine the notes" : merged.StandardOutput.Trim()));
             }
             await PublishPdf(combined, output!, token).ConfigureAwait(false);
-            return Ok(JsonSerializer.Serialize(new { output, notes = parts.Count }));
+            var answer = new JsonObject { ["output"] = output, ["notes"] = parts.Count };
+            if (!maker.IsEdge) { answer["createdWith"] = "KillerPDF"; answer["note"] = remark; }
+            return Ok(answer.ToJsonString(PlainText));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Error(Limit(ex.Message)); }
         finally { await DeleteAsync(temp).ConfigureAwait(false); }
@@ -429,9 +454,30 @@ public static partial class IntegrationAdapter
         finally { NotesContent.Delete(folder); }
     }
 
-    private static async Task<AppCallResult> RenderPdf(string html, string output, CancellationToken token, IntegrationPdfOptions? options = null)
+    /// <summary>What makes the PDFs of one call: Microsoft Edge, or KillerPDF on a PC without it.</summary>
+    private sealed record PdfMaker(string Path, bool IsEdge);
+
+    /// <summary>Finds what makes the PDF. Tools ask before their own work, so nobody waits for a scan that cannot become a PDF.</summary>
+    private static async Task<(PdfMaker? Maker, AppCallResult? Error)> FindPdfMaker(string? pdf, IntegrationPdfOptions? options, CancellationToken token)
     {
-        if (Edge(options) is not { } edge) return Error("Microsoft Edge is required to create PDFs");
+        if (Edge(options) is { } edge) return (new PdfMaker(edge, true), null);
+        if (!IsFile(pdf)) return (null, Error("Creating a PDF needs Microsoft Edge or KillerPDF 1.9 or later, and neither is installed"));
+        // A KillerPDF without --convert-office would open its window with the file instead, so ask first.
+        try
+        {
+            var help = await RunApp(pdf!, ["--help"], 15, token).ConfigureAwait(false);
+            if (help.ExitCode == 0 && KillerPdfCapabilities.Supports(help.StandardOutput, "--convert-office <in.docx") && KillerPdfCapabilities.Supports(help.StandardOutput, "--export <in.pdf>"))
+                return (new PdfMaker(pdf!, false), null);
+            return (null, Error("Creating a PDF needs Microsoft Edge or KillerPDF 1.9 or later, and this KillerPDF is older"));
+        }
+        catch (TimeoutException exception) { return (null, Error(Limit(exception.Message))); }
+    }
+
+    /// <param name="lost">For KillerPDF's note: what of this page it does not keep, or null when nothing worth mentioning.</param>
+    private static async Task<AppCallResult> RenderPdf(PdfMaker maker, string html, string output, CancellationToken token, IntegrationPdfOptions? options, string? lost = null, int paragraphSpace = HtmlWordDocument.UsualParagraphSpace)
+    {
+        if (!maker.IsEdge) return await RenderPdfWithoutEdge(maker.Path, html, output, token, options, lost, paragraphSpace).ConfigureAwait(false);
+        var edge = maker.Path;
         return await StagePdf(output, token, options, async (temp, rendered, timeout, deadline) =>
         {
             var source = Path.Combine(temp, "report.html");
@@ -452,29 +498,28 @@ public static partial class IntegrationAdapter
         }).ConfigureAwait(false);
     }
 
+    private const string PageStylesLost = " It keeps headings, lists, tables and links, but not the page's own styles.";
+    private const string NoteColorsLost = " It keeps text styles, lists, tables, pictures and links, but not the colors.";
+    private static string MadeByKillerPdf(string? lost) => "Microsoft Edge is not installed, so KillerPDF made this PDF." + lost;
+
     /// <summary>Makes the PDF with KillerPDF, which has no HTML input, from a Word document of the same content.</summary>
-    private static async Task<AppCallResult> CreatePdfWithoutEdge(string? pdf, string title, string body, bool html, string output, CancellationToken token, IntegrationPdfOptions? options)
+    private static async Task<AppCallResult> RenderPdfWithoutEdge(string pdf, string html, string output, CancellationToken token, IntegrationPdfOptions? options, string? lost, int paragraphSpace)
     {
-        if (!IsFile(pdf)) return Error("Creating a PDF needs Microsoft Edge or KillerPDF 1.9 or later, and neither is installed");
         return await StagePdf(output, token, options, async (temp, rendered, _, deadline) =>
         {
-            // A KillerPDF without --convert-office would open its window with the file instead, so ask first.
-            var help = await RunApp(pdf!, ["--help"], 15, deadline).ConfigureAwait(false);
-            if (help.ExitCode != 0 || !KillerPdfCapabilities.Supports(help.StandardOutput, "--convert-office <in.docx") || !KillerPdfCapabilities.Supports(help.StandardOutput, "--export <in.pdf>"))
-                return Error("Creating a PDF needs Microsoft Edge or KillerPDF 1.9 or later, and this KillerPDF is older");
-            var document = HtmlWordDocument.Read("<h1>" + WebUtility.HtmlEncode(title) + "</h1>" + body);
+            var document = HtmlWordDocument.Read(html, paragraphSpace);
             var source = Path.Combine(temp, "report.docx");
             using (var file = new FileStream(source, FileMode.CreateNew, FileAccess.Write, FileShare.None)) document.Save(file);
-            var result = await RunApp(pdf!, ["--convert-office", source, rendered], 90, deadline).ConfigureAwait(false);
+            var result = await RunApp(pdf, ["--convert-office", source, rendered], 90, deadline).ConfigureAwait(false);
             if (result.ExitCode != 0 || !File.Exists(rendered)) return Error(KillerPdfReason(result, "KillerPDF could not create the PDF"));
 
-            var note = "Microsoft Edge is not installed, so KillerPDF made this PDF." + (html ? " It keeps headings, lists, tables and links, but not the page's own styles." : "");
+            var note = MadeByKillerPdf(lost);
             if (document.LeftOut > 0) note += $" {document.LeftOut} {(document.LeftOut == 1 ? "picture or embedded part was" : "pictures or embedded parts were")} left out. Only PNG, JPEG, GIF and BMP pictures written as data URLs can be used.";
             // KillerPDF leaves out a character that no installed font has and says nothing, so its text is read back.
             if (document.Unusual.Count > 0)
             {
                 var text = Path.Combine(temp, "report.txt");
-                var exported = await RunApp(pdf!, ["--export", rendered, text], 90, deadline).ConfigureAwait(false);
+                var exported = await RunApp(pdf, ["--export", rendered, text], 90, deadline).ConfigureAwait(false);
                 if (exported.ExitCode != 0 || !File.Exists(text)) return Error(KillerPdfReason(exported, "KillerPDF could not check the finished PDF"));
                 var present = (await File.ReadAllTextAsync(text, deadline).ConfigureAwait(false)).EnumerateRunes().ToHashSet();
                 var missing = document.Unusual.Where(rune => !present.Contains(rune)).ToArray();
@@ -602,8 +647,12 @@ public static partial class IntegrationAdapter
     internal static string Harden(string html)
     {
         var body = LeadingDoctype().Replace(BaseOrMeta().Replace(html, "<x-"), string.Empty, 1);
-        return "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"" + ContentPolicy + "\">" + body;
+        return "<!doctype html><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"" + ContentPolicy + "\">" + LongWords + body;
     }
+
+    // Paper does not scroll, so a web address wider than the page continues on the next line instead of being cut off.
+    // The page's own styles come later and win.
+    private const string LongWords = "<style>body{overflow-wrap:break-word}</style>";
 
     private const string ContentPolicy = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:";
 
@@ -669,7 +718,7 @@ public static partial class IntegrationAdapter
         {
             table.Append("<tr>");
             foreach (var column in columns)
-                table.Append("<td>").Append(WebUtility.HtmlEncode(row.ValueKind == JsonValueKind.Object && row.TryGetProperty(column.Key, out var value) ? Display(value) : string.Empty)).Append("</td>");
+                table.Append("<td>").Append(CellText(row.ValueKind == JsonValueKind.Object && row.TryGetProperty(column.Key, out var value) ? Display(value) : string.Empty)).Append("</td>");
             table.Append("</tr>");
         }
         table.Append("</tbody></table>");
@@ -685,11 +734,33 @@ public static partial class IntegrationAdapter
         foreach (var row in rows)
         {
             table.Append("<tr>");
-            foreach (var key in keys) table.Append("<td>").Append(WebUtility.HtmlEncode(row.ValueKind == JsonValueKind.Object && row.TryGetProperty(key, out var value) ? Display(value) : string.Empty)).Append("</td>");
+            foreach (var key in keys) table.Append("<td>").Append(CellText(row.ValueKind == JsonValueKind.Object && row.TryGetProperty(key, out var value) ? Display(value) : string.Empty)).Append("</td>");
             table.Append("</tr>");
         }
         table.Append("</tbody></table>");
         return table.ToString();
+    }
+
+    /// <summary>
+    /// A table cell's text as HTML. A name or path can be wider than the page, and a browser then pushes the columns
+    /// behind it off the paper, so this marks where such text may continue on the next line.
+    /// </summary>
+    private static string CellText(string value)
+    {
+        const int longest = 30;
+        var html = new StringBuilder(value.Length + 16);
+        int start = 0, run = 0;
+        for (var index = 0; index + 1 < value.Length; index++)
+        {
+            // A browser breaks after these by itself.
+            if (char.IsWhiteSpace(value[index]) || value[index] == '-') { run = 0; continue; }
+            run++;
+            if (value[index] is not ('\\' or '/' or '_') && (run < longest || !char.IsAsciiLetterOrDigit(value[index + 1]))) continue;
+            html.Append(WebUtility.HtmlEncode(value[start..(index + 1)])).Append("<wbr>");
+            start = index + 1;
+            run = 0;
+        }
+        return html.Append(WebUtility.HtmlEncode(value[start..])).ToString();
     }
 
     private static JsonElement[] Rows(JsonElement root) => root.ValueKind == JsonValueKind.Array ? root.EnumerateArray().ToArray() : root.TryGetProperty("entries", out var entries) && entries.ValueKind == JsonValueKind.Array ? entries.EnumerateArray().ToArray() : [root];

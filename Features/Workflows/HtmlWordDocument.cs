@@ -32,7 +32,7 @@ internal sealed class HtmlWordDocument
     // Space a browser leaves around these elements.
     private static readonly Dictionary<string, int> Margins = new(StringComparer.Ordinal)
     {
-        ["p"] = 210, ["pre"] = 210, ["xmp"] = 210, ["blockquote"] = 210, ["figure"] = 210, ["dl"] = 210, ["ul"] = 210, ["ol"] = 210, ["menu"] = 210,
+        ["p"] = UsualParagraphSpace, ["pre"] = 210, ["xmp"] = 210, ["blockquote"] = 210, ["figure"] = 210, ["dl"] = 210, ["ul"] = 210, ["ol"] = 210, ["menu"] = 210,
         ["h1"] = 240, ["h2"] = 240, ["h3"] = 240, ["h4"] = 240, ["h5"] = 240, ["h6"] = 240,
     };
 
@@ -47,7 +47,8 @@ internal sealed class HtmlWordDocument
 
     private sealed record OpenElement(string Name, Style Before, string? Address = null, StringBuilder? LinkText = null);
 
-    private sealed class ListState { public bool Ordered; public int Next = 1; }
+    /// <summary>Numbering is 1, a, A, i or I, as in HTML, and null for a list with dots.</summary>
+    private sealed class ListState { public string? Numbering; public int Next = 1; }
 
     /// <summary>The page itself or one table cell. Nothing inside a cell can close an element outside it.</summary>
     private sealed class Container(XElement element, Style before)
@@ -60,6 +61,7 @@ internal sealed class HtmlWordDocument
         public XElement? LastSpacing;
         public int Gap;
         public bool AfterTable;
+        // Widths of the text so far, in twentieths of a point. A word ends where KillerPDF can start a new line.
         public int Word, LongestWord, Line, LongestLine;
     }
 
@@ -83,7 +85,7 @@ internal sealed class HtmlWordDocument
     private XElement? paragraph;
     private Style? space;
     private bool lineStart = true, dropLineEnd, japanese;
-    private int breaks, column, cells, ignoredTables;
+    private int breaks, column, cells, ignoredTables, paragraphSpace;
 
     private Container Current => containers.Peek();
 
@@ -93,11 +95,14 @@ internal sealed class HtmlWordDocument
     /// <summary>The characters that not every font has, to look for in the finished PDF.</summary>
     public IReadOnlySet<Rune> Unusual => unusual;
 
+    /// <summary>The space around a paragraph in twentieths of a point, as browsers leave it when a page does not say.</summary>
+    public const int UsualParagraphSpace = 210;
+
     /// <exception cref="InvalidOperationException">KillerPDF cannot draw this content. The message says why.</exception>
-    public static HtmlWordDocument Read(string html)
+    public static HtmlWordDocument Read(string html, int paragraphSpace = UsualParagraphSpace)
     {
         // Japanese and Chinese share most characters, so the kana decide which font draws them.
-        var document = new HtmlWordDocument { japanese = WebUtility.HtmlDecode(html).AsSpan().ContainsAnyInRange('\u3040', '\u30FF') };
+        var document = new HtmlWordDocument { paragraphSpace = paragraphSpace, japanese =WebUtility.HtmlDecode(html).AsSpan().ContainsAnyInRange('\u3040', '\u30FF') };
         document.containers.Push(new Container(document.body, document.style));
         document.Parse(html);
         while (document.tables.Count > 0) document.CloseTable();
@@ -268,14 +273,15 @@ internal sealed class HtmlWordDocument
             case "ul" or "ol" or "menu":
                 style = Indented();
                 var first = name == "ol" && attributes.TryGetValue("start", out var start) && int.TryParse(start, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var from) ? from : 1;
-                if (Current.Open.Count < MaximumNesting) Current.Lists.Push(new ListState { Ordered = name == "ol", Next = first });
+                var numbering = name != "ol" ? null : attributes.GetValueOrDefault("type") is "a" or "A" or "i" or "I" ? attributes["type"] : "1";
+                if (Current.Open.Count < MaximumNesting) Current.Lists.Push(new ListState { Numbering = numbering, Next = first });
                 break;
             case "li":
                 if (Current.Marker is not null) { Paragraph(); EndParagraph(); }
                 if (Current.Open.Count < MaximumNesting && Current.Lists.TryPeek(out var list) && !style.Hidden)
                 {
-                    if (list.Ordered && attributes.TryGetValue("value", out var value) && int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)) list.Next = number;
-                    Current.Marker = list.Ordered ? list.Next.ToString(CultureInfo.InvariantCulture) + "." : Current.Lists.Count % 2 == 1 ? "\u2022" : "\u25E6";
+                    if (list.Numbering is not null && attributes.TryGetValue("value", out var value) && int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)) list.Next = number;
+                    Current.Marker = list.Numbering is { } kind ? Numbered(kind, list.Next) + "." : Current.Lists.Count % 2 == 1 ? "\u2022" : "\u25E6";
                     list.Next = unchecked(list.Next + 1);
                 }
                 break;
@@ -291,10 +297,26 @@ internal sealed class HtmlWordDocument
         else style = before;
     }
 
-    private Style Indented() => style with { Indent = Math.Min(style.Indent + 600, 4800) };
+    private static readonly (int Value, string Text)[] Romans =
+        [(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")];
+
+    /// <summary>A list number as a browser shows it: a number that has no letters or Roman form stays a number.</summary>
+    private static string Numbered(string numbering, int number)
+    {
+        var text = string.Empty;
+        if (numbering is "a" or "A" && number > 0)
+            for (var rest = number; rest > 0; rest = (rest - 1) / 26) text = (char)('A' + (rest - 1) % 26) + text;
+        else if (numbering is "i" or "I" && number is > 0 and < 4000)
+            foreach (var (value, roman) in Romans)
+                for (; number >= value; number -= value) text += roman;
+        if (text.Length == 0) return number.ToString(CultureInfo.InvariantCulture);
+        return numbering is "a" or "i" ? text.ToLowerInvariant() : text;
+    }
+
+    private Style Indented() =>style with { Indent = Math.Min(style.Indent + 600, 4800) };
 
     // Lists inside lists have no space of their own.
-    private int Margin(string name) => name is "ul" or "ol" or "menu" && Current.Lists.Count > 0 ? 0 : Margins.GetValueOrDefault(name);
+    private int Margin(string name) => name is "ul" or "ol" or "menu" && Current.Lists.Count > 0 ? 0 : name == "p" ? paragraphSpace : Margins.GetValueOrDefault(name);
 
     private void OpenVoid(string name, Dictionary<string, string> attributes)
     {
@@ -306,7 +328,7 @@ internal sealed class HtmlWordDocument
                 breaks++;
                 space = null;
                 lineStart = true;
-                Current.Line = 0;
+                Current.Word = Current.Line = 0;
                 break;
             case "hr":
                 CloseOpen(["p"], []);
@@ -537,18 +559,28 @@ internal sealed class HtmlWordDocument
         Current.Gap = 0;
     }
 
-    /// <summary>Gives each column the room its longest line needs, and shares what is missing without splitting words when that is possible.</summary>
+    /// <summary>
+    /// Gives each column the room its longest line needs, and shares what is missing without splitting words when that
+    /// is possible. When it is not, the columns with the longest words give way, so short words stay whole.
+    /// </summary>
     private static int[] ColumnWidths(Table table, out int longest)
     {
-        const int padding = 170, letter = 100;
+        const int padding = 170;
         var columns = Enumerable.Range(0, Math.Max(1, table.Columns)).Select(index => table.Widths.GetValueOrDefault(index)).ToArray();
-        longest = columns.Sum(width => width.Line + 2);
-        var least = columns.Select(width => padding + letter * Math.Clamp(width.Word, 1, 40)).ToArray();
-        var wanted = columns.Select(width => padding + letter * Math.Clamp(width.Line, 1, 120)).ToArray();
+        longest = (int)Math.Min(TextWidth, columns.Sum(width => (long)width.Line + padding));
+        var least = columns.Select(width => padding + Math.Clamp(width.Word, 100, TextWidth)).ToArray();
+        var wanted = columns.Select(width => padding + Math.Clamp(width.Line, 100, TextWidth)).ToArray();
         long smallest = least.Sum(width => (long)width), all = wanted.Sum(width => (long)width);
         if (all <= TextWidth) return wanted.Select(width => (int)((long)width * TextWidth / all)).ToArray();
-        if (smallest >= TextWidth) return least;
-        return least.Select((width, index) => width + (int)((wanted[index] - width) * (TextWidth - smallest) / (all - smallest))).ToArray();
+        if (smallest < TextWidth) return least.Select((width, index) => width + (int)((wanted[index] - width) * (TextWidth - smallest) / (all - smallest))).ToArray();
+        int room = TextWidth, open = least.Length;
+        foreach (var width in least.Order())
+        {
+            if (width > room / open) break;
+            room -= width;
+            open--;
+        }
+        return open == 0 ? least : least.Select(width => Math.Min(width, Math.Max(1, room / open))).ToArray();
     }
 
     // Paragraphs and text.
@@ -644,10 +676,30 @@ internal sealed class HtmlWordDocument
         foreach (var element in Current.Open) element.LinkText?.Append(text);
         foreach (var letter in text)
         {
-            Current.LongestLine = Math.Max(Current.LongestLine, ++Current.Line);
-            Current.Word = letter == ' ' ? 0 : Current.Word + 1;
+            var width = LetterWidth(letter, look ?? style);
+            Current.LongestLine = Math.Max(Current.LongestLine, Current.Line += width);
+            Current.Word = letter == ' ' ? 0 : Current.Word + width;
             Current.LongestWord = Math.Max(Current.LongestWord, Current.Word);
+            // KillerPDF starts a new line after these when it has to.
+            if (letter is '-' or '/') Current.Word = 0;
         }
+    }
+
+    // How wide Arial draws the characters from space to ~, in thousandths of the text size.
+    private static ReadOnlySpan<short> ArialWidths =>
+    [
+        278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+        1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+        333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
+    ];
+
+    /// <summary>The room a letter needs in twentieths of a point, rounded up.</summary>
+    private static int LetterWidth(char letter, Style look)
+    {
+        // Letters outside ASCII are taken for wide ones, and Chinese, Japanese and Korean ones fill a square.
+        var width = look.Code ? 550 : letter is >= ' ' and <= '~' ? ArialWidths[letter - ' '] : letter >= '\u2E80' ? 1000 : 700;
+        if (look.Bold && !look.Code) width += width / 8;
+        return (width * look.Size + 99) / 100;
     }
 
     /// <summary>
@@ -756,7 +808,7 @@ internal sealed class HtmlWordDocument
                 new XElement(Pic + "pic", new XElement(Pic + "blipFill", new XElement(A + "blip", new XAttribute(R + "embed", name))))))))));
         lineStart = false;
         space = null;
-        Current.LongestLine = Math.Max(Current.LongestLine, (int)Math.Min(120, shownWidth * scale / 7));
+        Current.LongestLine = Math.Max(Current.LongestLine, (int)(shownWidth * scale * 15));
     }
 
     private static double? Pixels(Dictionary<string, string> attributes, string name) =>
