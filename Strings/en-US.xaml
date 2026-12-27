@@ -53,6 +53,9 @@
     <sys:String x:Key="Str_Error_SystemAccount">KillerMCP installs for your Windows account only, so setup does not run as the SYSTEM account. Start KillerMCP-Setup.exe from your own Windows account. The Chocolatey package handles this for you by running setup as your standard account.</sys:String>
     <sys:String x:Key="Str_Error_AdminNotUpdated">Setup ran as administrator, so agent clients were not updated and still list KillerMCP. Remove the killermcp entry from their MCP settings, or install and uninstall again without Run as administrator.</sys:String>
     <sys:String x:Key="Str_Error_AdminNotConnected">Setup ran as administrator, so agent clients were not connected. Run KillerMCP-Setup.exe again without Run as administrator to connect them.</sys:String>
+    <sys:String x:Key="Str_Error_AdminLeftEntries">Setup ran as administrator, so agent clients were not updated and still list KillerMCP. Remove the killermcp entry from their MCP settings.</sys:String>
+    <sys:String x:Key="Str_Error_AlwaysAdminNotConnected">This Windows account runs every program as administrator, so agent clients were not connected. To connect them yourself, add {0} to their MCP settings.</sys:String>
+    <sys:String x:Key="Str_Error_OtherAccountNotConnected">Setup ran as administrator, so agent clients were not connected. Sign in to the Windows account that uses them and run KillerMCP-Setup.exe there to connect them.</sys:String>
     <sys:String x:Key="Str_Error_ConfigureMissing">KillerMCP.Configure.exe is missing, so agent clients still list KillerMCP. Remove the killermcp entry from their MCP settings.</sys:String>
     <sys:String x:Key="Str_Error_ClientsNotUpdated">KillerMCP was removed, but these agent clients could not be updated:</sys:String>
     <sys:String x:Key="Str_Error_RepairRunning">A KillerBench repair is running. Wait for it to finish before changing KillerMCP.</sys:String>

@@ -49,6 +49,9 @@
     <sys:String x:Key="Str_Error_SystemAccount">KillerMCP صرف آپ کے Windows اکاؤنٹ کے لیے انسٹال ہوتا ہے، اس لیے سیٹ اپ SYSTEM اکاؤنٹ کے طور پر نہیں چلتا۔ KillerMCP-Setup.exe کو اپنے Windows اکاؤنٹ سے چلائیں۔ Chocolatey پیکیج سیٹ اپ کو آپ کے معیاری اکاؤنٹ سے چلا کر یہ کام خود کر دیتا ہے۔</sys:String>
     <sys:String x:Key="Str_Error_AdminNotUpdated">سیٹ اپ منتظم کے طور پر چلا، اس لیے ایجنٹ کلائنٹس اپ ڈیٹ نہیں ہوئے اور اب بھی KillerMCP دکھاتے ہیں۔ ان کی MCP ترتیبات سے killermcp اندراج ہٹا دیں، یا "بطور منتظم چلائیں" کے بغیر دوبارہ انسٹال اور ان انسٹال کریں۔</sys:String>
     <sys:String x:Key="Str_Error_AdminNotConnected">سیٹ اپ منتظم کے طور پر چلا، اس لیے ایجنٹ کلائنٹس نہیں جڑے۔ انہیں جوڑنے کے لیے KillerMCP-Setup.exe کو "بطور منتظم چلائیں" کے بغیر دوبارہ چلائیں۔</sys:String>
+    <sys:String x:Key="Str_Error_AdminLeftEntries">سیٹ اپ منتظم کے طور پر چلا، اس لیے ایجنٹ کلائنٹس اپ ڈیٹ نہیں ہوئے اور اب بھی KillerMCP دکھاتے ہیں۔ ان کی MCP ترتیبات سے killermcp اندراج ہٹا دیں۔</sys:String>
+    <sys:String x:Key="Str_Error_AlwaysAdminNotConnected">یہ Windows اکاؤنٹ ہر پروگرام منتظم کے طور پر چلاتا ہے، اس لیے ایجنٹ کلائنٹس نہیں جڑے۔ انہیں خود جوڑنے کے لیے ان کی MCP ترتیبات میں {0} شامل کریں۔</sys:String>
+    <sys:String x:Key="Str_Error_OtherAccountNotConnected">سیٹ اپ منتظم کے طور پر چلا، اس لیے ایجنٹ کلائنٹس نہیں جڑے۔ انہیں جوڑنے کے لیے اس Windows اکاؤنٹ میں سائن ان کریں جو انہیں استعمال کرتا ہے اور وہاں KillerMCP-Setup.exe چلائیں۔</sys:String>
     <sys:String x:Key="Str_Error_ConfigureMissing">KillerMCP.Configure.exe موجود نہیں، اس لیے ایجنٹ کلائنٹس اب بھی KillerMCP دکھاتے ہیں۔ ان کی MCP ترتیبات سے killermcp اندراج ہٹا دیں۔</sys:String>
     <sys:String x:Key="Str_Error_ClientsNotUpdated">KillerMCP ہٹا دیا گیا، لیکن یہ ایجنٹ کلائنٹس اپ ڈیٹ نہیں ہو سکے:</sys:String>
     <sys:String x:Key="Str_Error_RepairRunning">KillerBench کی ایک مرمت چل رہی ہے۔ KillerMCP میں تبدیلی سے پہلے اس کے مکمل ہونے کا انتظار کریں۔</sys:String>

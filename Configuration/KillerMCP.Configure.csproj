@@ -10,6 +10,8 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="KillerMCP.Clients.Checks" />
+    <!-- Setup and the configurator share one rule for who may change agent client settings. -->
+    <Compile Include="../installer/ClientAccess.cs" Link="ClientAccess.cs" />
     <!-- Pinned so the lock file does not follow the installed SDK's patch level. -->
     <PackageReference Include="Microsoft.NET.ILLink.Tasks" Version="10.0.16" PrivateAssets="all" />
   </ItemGroup>

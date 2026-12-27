@@ -12,6 +12,6 @@ Only the latest release gets security fixes. KillerMCP checks for updates itself
 
 ## What KillerMCP does to stay safe
 
-- Installs per user and refuses to run setup or the configurator as administrator.
+- Installs per user. Run as administrator, setup leaves agent client settings alone, except in your own account on a PC where Windows' permission prompt is switched off.
 - Release installers and the programs inside them are signed by the KillerMCP publisher, and every channel checks that signature before it publishes.
 - Release workflows pin every action, module and tool, and publish only from a protected release environment.

@@ -15,6 +15,8 @@
     <Reference Include="PresentationCore" />
     <Reference Include="WindowsBase" />
     <Reference Include="System.Xaml" />
+    <Compile Include="../ClientAccessChecks.cs" Link="ClientAccessChecks.cs" />
+    <Compile Include="../../installer/ClientAccess.cs" Link="ClientAccess.cs" />
     <Compile Include="../../installer/ClientWarnings.cs" Link="ClientWarnings.cs" />
     <Compile Include="../../installer/InstallerExitCodes.cs" Link="InstallerExitCodes.cs" />
     <Compile Include="../../installer/ManifestPaths.cs" Link="ManifestPaths.cs" />

@@ -137,13 +137,11 @@ namespace KillerMCP.Setup
         // Client configuration writes the account's agent settings, following links to their targets, and
         // starts agent CLIs found on the account's PATH. Anything a standard process in that profile can plant
         // would then run or be written with an administrator token. An elevated run therefore installs the
-        // program files only and leaves client configuration for a normal run. The warning reaches the
-        // console, the wizard and the uninstall report like any other client warning.
-        internal static string? ElevatedConfigurationWarning(bool administrator, bool isolated, string action) => administrator && !isolated
-            ? action == "unregister"
-                ? "Warning: Setup ran as administrator, so agent clients were not updated and still list KillerMCP. Remove the killermcp entry from their MCP settings, or install and uninstall again without Run as administrator."
-                : "Warning: Setup ran as administrator, so agent clients were not connected. Run KillerMCP-Setup.exe again without Run as administrator to connect them."
-            : null;
+        // program files only and leaves client configuration for a normal run. ClientAccessRule names the one
+        // exception, a PC with Windows' permission prompt switched off. The warning reaches the console, the
+        // wizard and the uninstall report like any other client warning.
+        internal static string? ElevatedConfigurationWarning(ClientAccess access, bool isolated, string action, string executable) =>
+            isolated ? null : ClientWarnings.Skipped(access, action, executable);
 
         internal static bool RuntimeReady(bool isolated) => IsStorePackage || HasRuntime10(isolated);
 
@@ -313,8 +311,8 @@ namespace KillerMCP.Setup
 
         private static string Configure(string destination, string action)
         {
-            if (ElevatedConfigurationWarning(IsAdministrator(), TestRoot() is not null, action) is { } skipped) return skipped;
             string executable = Path.Combine(destination, "KillerMCP.exe");
+            if (ElevatedConfigurationWarning(ClientAccessRule.Read(), TestRoot() is not null, action, executable) is { } skipped) return skipped;
             string configurator = Path.Combine(destination, "KillerMCP.Configure.exe");
             var start = new ProcessStartInfo(configurator)
             {
@@ -342,6 +340,7 @@ namespace KillerMCP.Setup
                 Task.WaitAll(new Task[] { outputRead, errorRead }, 5000);
                 string output = outputRead.Status == TaskStatus.RanToCompletion ? outputRead.Result : string.Empty;
                 string error = errorRead.Status == TaskStatus.RanToCompletion ? errorRead.Result : string.Empty;
+                if (ClientWarnings.Refused(process.ExitCode, IsAdministrator(), action, executable) is { } refused) return refused;
                 if (process.ExitCode != 0) throw new InvalidOperationException(string.IsNullOrWhiteSpace(error) ? output.Trim() : error.Trim());
                 return output;
             }

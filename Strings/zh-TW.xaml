@@ -49,6 +49,9 @@
     <sys:String x:Key="Str_Error_SystemAccount">KillerMCP 只為你的 Windows 帳戶安裝，因此安裝程式不能以 SYSTEM 帳戶執行。請從你自己的 Windows 帳戶啟動 KillerMCP-Setup.exe。Chocolatey 套件會以你的標準帳戶執行安裝程式，自動處理這一點。</sys:String>
     <sys:String x:Key="Str_Error_AdminNotUpdated">安裝程式以系統管理員身分執行，因此未更新代理程式用戶端，它們仍列出 KillerMCP。請從它們的 MCP 設定中刪除 killermcp 項目，或在不使用「以系統管理員身分執行」的情況下重新安裝並解除安裝。</sys:String>
     <sys:String x:Key="Str_Error_AdminNotConnected">安裝程式以系統管理員身分執行，因此未連接代理程式用戶端。請在不使用「以系統管理員身分執行」的情況下再次執行 KillerMCP-Setup.exe 來連接它們。</sys:String>
+    <sys:String x:Key="Str_Error_AdminLeftEntries">安裝程式以系統管理員身分執行，因此未更新代理程式用戶端，它們仍列出 KillerMCP。請從它們的 MCP 設定中刪除 killermcp 項目。</sys:String>
+    <sys:String x:Key="Str_Error_AlwaysAdminNotConnected">此 Windows 帳戶以系統管理員身分執行所有程式，因此未連接代理程式用戶端。若要自行連接，請將 {0} 新增至它們的 MCP 設定。</sys:String>
+    <sys:String x:Key="Str_Error_OtherAccountNotConnected">安裝程式以系統管理員身分執行，因此未連接代理程式用戶端。請登入使用這些用戶端的 Windows 帳戶，並在其中執行 KillerMCP-Setup.exe 來連接它們。</sys:String>
     <sys:String x:Key="Str_Error_ConfigureMissing">缺少 KillerMCP.Configure.exe，因此代理程式用戶端仍列出 KillerMCP。請從它們的 MCP 設定中刪除 killermcp 項目。</sys:String>
     <sys:String x:Key="Str_Error_ClientsNotUpdated">KillerMCP 已移除，但無法更新下列代理程式用戶端：</sys:String>
     <sys:String x:Key="Str_Error_RepairRunning">KillerBench 正在執行修復。請等它完成後再變更 KillerMCP。</sys:String>

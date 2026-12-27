@@ -13,6 +13,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - KillerScan reports of a `/23` or `/22` network no longer stop after 60 seconds without a result. They get up to 180 seconds, or 10 to 300 with the new `timeout` setting.
 - With KillerScan 2.0.2, a scan that runs out of time keeps the devices it found and names the ones it had no time to check.
 - PDFs of folder listings keep all their columns when a name or path is long, and long web addresses are no longer cut off at the edge of the page.
+- On a PC where Windows' permission prompt is switched off, setup now connects the AI apps.
 
 ### Changed
 

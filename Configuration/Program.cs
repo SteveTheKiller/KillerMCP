@@ -1,5 +1,5 @@
-using System.Security.Principal;
 using KillerMCP.Configuration;
+using KillerMCP.Setup;
 
 // Registration names only the KillerMCP program installed beside this configurator, so a caller cannot point every
 // agent client at some other program. On Linux a user types this command, so the path can be left out.
@@ -15,6 +15,7 @@ if (args.Length != 2 || args[0] is not ("register" or "unregister") || !Path.IsP
 
 // Client configs live in the signed-in user's profile. An administrator or SYSTEM run would write them with a
 // token that can follow links a standard user planted, so the configurator refuses and explains instead.
+// ClientAccessRule, which setup shares, names the one exception: a PC with Windows' permission prompt switched off.
 // A test run that redirects the client config files writes only into its own scratch files, as isolated setup does.
 // Every client file must be redirected, and each redirect must come from the test process itself. A value
 // persisted in the user's registry environment reaches an elevated run too, so it marks the run as planted.
@@ -25,9 +26,8 @@ bool isolated = clientSeams.All(name => !string.IsNullOrWhiteSpace(Environment.G
     && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.User))
     && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.Machine)));
 if (OperatingSystem.IsWindows())
-using (var identity = WindowsIdentity.GetCurrent())
 {
-    if (!isolated && (identity.IsSystem || new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator)))
+    if (!isolated && ClientAccessRule.Read() != ClientAccess.Allowed)
     {
         Console.Error.WriteLine("KillerMCP installs for your own Windows account. Run setup again without administrator rights, from your normal account.");
         return 11;

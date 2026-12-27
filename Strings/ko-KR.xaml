@@ -49,6 +49,9 @@
     <sys:String x:Key="Str_Error_SystemAccount">KillerMCP는 사용자의 Windows 계정에만 설치되므로 설치 프로그램을 SYSTEM 계정으로 실행할 수 없습니다. 본인의 Windows 계정에서 KillerMCP-Setup.exe를 시작하세요. Chocolatey 패키지는 표준 계정으로 설치 프로그램을 실행하므로 이 문제를 자동으로 처리합니다.</sys:String>
     <sys:String x:Key="Str_Error_AdminNotUpdated">설치 프로그램이 관리자 권한으로 실행되어 에이전트 클라이언트가 업데이트되지 않았으며, 여전히 KillerMCP가 등록되어 있습니다. 각 클라이언트의 MCP 설정에서 killermcp 항목을 제거하거나, 관리자 권한으로 실행하지 않고 설치와 제거를 다시 진행하세요.</sys:String>
     <sys:String x:Key="Str_Error_AdminNotConnected">설치 프로그램이 관리자 권한으로 실행되어 에이전트 클라이언트가 연결되지 않았습니다. 연결하려면 관리자 권한으로 실행하지 않고 KillerMCP-Setup.exe를 다시 실행하세요.</sys:String>
+    <sys:String x:Key="Str_Error_AdminLeftEntries">설치 프로그램이 관리자 권한으로 실행되어 에이전트 클라이언트가 업데이트되지 않았으며, 여전히 KillerMCP가 등록되어 있습니다. 각 클라이언트의 MCP 설정에서 killermcp 항목을 제거하세요.</sys:String>
+    <sys:String x:Key="Str_Error_AlwaysAdminNotConnected">이 Windows 계정은 모든 프로그램을 관리자 권한으로 실행하므로 에이전트 클라이언트가 연결되지 않았습니다. 직접 연결하려면 각 클라이언트의 MCP 설정에 {0} 항목을 추가하세요.</sys:String>
+    <sys:String x:Key="Str_Error_OtherAccountNotConnected">설치 프로그램이 관리자 권한으로 실행되어 에이전트 클라이언트가 연결되지 않았습니다. 연결하려면 클라이언트를 사용하는 Windows 계정에 로그인하여 그곳에서 KillerMCP-Setup.exe를 실행하세요.</sys:String>
     <sys:String x:Key="Str_Error_ConfigureMissing">KillerMCP.Configure.exe가 없어서 에이전트 클라이언트에 여전히 KillerMCP가 등록되어 있습니다. 각 클라이언트의 MCP 설정에서 killermcp 항목을 제거하세요.</sys:String>
     <sys:String x:Key="Str_Error_ClientsNotUpdated">KillerMCP는 제거되었지만 다음 에이전트 클라이언트를 업데이트할 수 없었습니다.</sys:String>
     <sys:String x:Key="Str_Error_RepairRunning">KillerBench 복구가 실행 중입니다. 복구가 끝난 후 KillerMCP를 변경하세요.</sys:String>

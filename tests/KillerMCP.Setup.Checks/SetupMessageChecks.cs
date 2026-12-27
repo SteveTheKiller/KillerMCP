@@ -20,6 +20,8 @@ internal static class SetupMessageChecks
             ("every setup window shares one application", OneApplication),
             ("a failed last step still names the clients that were left", KeepsClients),
             ("a failed last step without client warnings is reported unchanged", NoClients),
+            ("setup says why it skipped the clients, and only what can work on that PC", SkippedClients),
+            ("an installed configurator that still refuses administrators does not stop setup", OlderConfigurator),
         })
         {
             try { check(); Console.WriteLine("PASS " + name); }
@@ -81,6 +83,50 @@ internal static class SetupMessageChecks
         catch (UnauthorizedAccessException exception) when (ReferenceEquals(exception, cause)) { return; }
         throw new InvalidOperationException("the failure was changed");
     }
+
+    private const string Host = @"C:\Users\Test User\AppData\Local\Programs\KillerMCP\KillerMCP.exe";
+
+    // Starting setup without "Run as administrator" only helps where Windows tells the two apart.
+    private static void SkippedClients()
+    {
+        Same(null, ClientWarnings.Skipped(ClientAccess.Allowed, "register", Host));
+        Same(null, ClientWarnings.Skipped(ClientAccess.Allowed, "unregister", Host));
+        Same("Warning: Setup ran as administrator, so agent clients were not connected. Run KillerMCP-Setup.exe again without Run as administrator to connect them.",
+            ClientWarnings.Skipped(ClientAccess.RunAsAdministrator, "register", Host));
+        Same("Warning: Setup ran as administrator, so agent clients were not updated and still list KillerMCP. Remove the killermcp entry from their MCP settings, or install and uninstall again without Run as administrator.",
+            ClientWarnings.Skipped(ClientAccess.RunAsAdministrator, "unregister", Host));
+        Same("Warning: This Windows account runs every program as administrator, so agent clients were not connected. To connect them yourself, add " + Host + " to their MCP settings.",
+            ClientWarnings.Skipped(ClientAccess.AlwaysAdministrator, "register", Host));
+        Same("Warning: Setup ran as administrator, so agent clients were not connected. Sign in to the Windows account that uses them and run KillerMCP-Setup.exe there to connect them.",
+            ClientWarnings.Skipped(ClientAccess.OtherAccount, "register", Host));
+        foreach (ClientAccess access in new[] { ClientAccess.AlwaysAdministrator, ClientAccess.OtherAccount })
+            Same("Warning: Setup ran as administrator, so agent clients were not updated and still list KillerMCP. Remove the killermcp entry from their MCP settings.",
+                ClientWarnings.Skipped(access, "unregister", Host));
+
+        KillerMCP.Localization.Loc.Use("de-DE");
+        try
+        {
+            foreach (ClientAccess access in new[] { ClientAccess.RunAsAdministrator, ClientAccess.AlwaysAdministrator, ClientAccess.OtherAccount })
+                foreach (string action in new[] { "register", "unregister" })
+                {
+                    string shown = ClientWarnings.Skipped(access, action, Host)!.Substring("Warning: ".Length);
+                    Require(KillerMCP.Localization.Loc.Translate(shown) != shown, "the window shows this in English: " + shown);
+                }
+        }
+        finally { KillerMCP.Localization.Loc.Use(KillerMCP.Localization.Loc.EnglishTag); }
+    }
+
+    // An uninstall runs the configurator that is already installed, and one from before 2.0.2 refuses every administrator.
+    private static void OlderConfigurator()
+    {
+        Same(ClientWarnings.Skipped(ClientAccess.AlwaysAdministrator, "unregister", Host), ClientWarnings.Refused(11, true, "unregister", Host));
+        Same(ClientWarnings.Skipped(ClientAccess.AlwaysAdministrator, "register", Host), ClientWarnings.Refused(11, true, "register", Host));
+        Same(null, ClientWarnings.Refused(11, false, "unregister", Host));
+        Same(null, ClientWarnings.Refused(1, true, "unregister", Host));
+        Same(null, ClientWarnings.Refused(0, true, "unregister", Host));
+    }
+
+    private static void Same(string? expected, string? actual) => Require(expected == actual, "expected " + (expected ?? "no warning") + ", received " + (actual ?? "no warning"));
 
     private static void Require(bool condition, string problem)
     {

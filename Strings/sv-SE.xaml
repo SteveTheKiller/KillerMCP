@@ -49,6 +49,9 @@
     <sys:String x:Key="Str_Error_SystemAccount">KillerMCP installeras bara för ditt Windows-konto, så Setup körs inte som kontot SYSTEM. Starta KillerMCP-Setup.exe från ditt eget Windows-konto. Chocolatey-paketet ordnar detta åt dig genom att köra Setup som ditt standardkonto.</sys:String>
     <sys:String x:Key="Str_Error_AdminNotUpdated">Setup kördes som administratör, så agentklienterna uppdaterades inte och listar fortfarande KillerMCP. Ta bort posten killermcp från deras MCP-inställningar, eller installera och avinstallera igen utan Kör som administratör.</sys:String>
     <sys:String x:Key="Str_Error_AdminNotConnected">Setup kördes som administratör, så agentklienterna anslöts inte. Kör KillerMCP-Setup.exe igen utan Kör som administratör för att ansluta dem.</sys:String>
+    <sys:String x:Key="Str_Error_AdminLeftEntries">Setup kördes som administratör, så agentklienterna uppdaterades inte och listar fortfarande KillerMCP. Ta bort posten killermcp från deras MCP-inställningar.</sys:String>
+    <sys:String x:Key="Str_Error_AlwaysAdminNotConnected">Det här Windows-kontot kör alla program som administratör, så agentklienterna anslöts inte. Lägg till {0} i deras MCP-inställningar om du vill ansluta dem själv.</sys:String>
+    <sys:String x:Key="Str_Error_OtherAccountNotConnected">Setup kördes som administratör, så agentklienterna anslöts inte. Logga in på det Windows-konto som använder dem och kör KillerMCP-Setup.exe där för att ansluta dem.</sys:String>
     <sys:String x:Key="Str_Error_ConfigureMissing">KillerMCP.Configure.exe saknas, så agentklienterna listar fortfarande KillerMCP. Ta bort posten killermcp från deras MCP-inställningar.</sys:String>
     <sys:String x:Key="Str_Error_ClientsNotUpdated">KillerMCP togs bort, men de här agentklienterna kunde inte uppdateras:</sys:String>
     <sys:String x:Key="Str_Error_RepairRunning">En KillerBench-reparation pågår. Vänta tills den är klar innan du ändrar KillerMCP.</sys:String>

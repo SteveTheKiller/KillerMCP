@@ -49,6 +49,9 @@
     <sys:String x:Key="Str_Error_SystemAccount">KillerMCP はお使いの Windows アカウント専用にインストールされるため、セットアップを SYSTEM アカウントで実行することはできません。ご自身の Windows アカウントから KillerMCP-Setup.exe を起動してください。Chocolatey パッケージでは、標準アカウントでセットアップが実行されるため、この点は自動的に処理されます。</sys:String>
     <sys:String x:Key="Str_Error_AdminNotUpdated">セットアップが管理者として実行されたため、エージェントクライアントは更新されず、引き続き KillerMCP が登録されています。各クライアントの MCP 設定から killermcp のエントリを削除するか、「管理者として実行」を使わずにインストールとアンインストールをやり直してください。</sys:String>
     <sys:String x:Key="Str_Error_AdminNotConnected">セットアップが管理者として実行されたため、エージェントクライアントに接続されませんでした。接続するには、「管理者として実行」を使わずに KillerMCP-Setup.exe をもう一度実行してください。</sys:String>
+    <sys:String x:Key="Str_Error_AdminLeftEntries">セットアップが管理者として実行されたため、エージェントクライアントは更新されず、引き続き KillerMCP が登録されています。各クライアントの MCP 設定から killermcp のエントリを削除してください。</sys:String>
+    <sys:String x:Key="Str_Error_AlwaysAdminNotConnected">この Windows アカウントはすべてのプログラムを管理者として実行するため、エージェントクライアントに接続されませんでした。自分で接続するには、各クライアントの MCP 設定に {0} を追加してください。</sys:String>
+    <sys:String x:Key="Str_Error_OtherAccountNotConnected">セットアップが管理者として実行されたため、エージェントクライアントに接続されませんでした。接続するには、クライアントを使用している Windows アカウントにサインインし、そこで KillerMCP-Setup.exe を実行してください。</sys:String>
     <sys:String x:Key="Str_Error_ConfigureMissing">KillerMCP.Configure.exe が見つからないため、エージェントクライアントには引き続き KillerMCP が登録されています。各クライアントの MCP 設定から killermcp のエントリを削除してください。</sys:String>
     <sys:String x:Key="Str_Error_ClientsNotUpdated">KillerMCP は削除されましたが、次のエージェントクライアントを更新できませんでした：</sys:String>
     <sys:String x:Key="Str_Error_RepairRunning">KillerBench の修復を実行中です。完了してから KillerMCP を変更してください。</sys:String>

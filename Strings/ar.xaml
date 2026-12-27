@@ -49,6 +49,9 @@
     <sys:String x:Key="Str_Error_SystemAccount">يُثبَّت KillerMCP لحساب Windows الخاص بك فقط، لذلك لا يعمل الإعداد بحساب SYSTEM. شغّل KillerMCP-Setup.exe من حساب Windows الخاص بك. تتولى حزمة Chocolatey ذلك عنك بتشغيل الإعداد بحسابك العادي.</sys:String>
     <sys:String x:Key="Str_Error_AdminNotUpdated">تم تشغيل الإعداد كمسؤول، لذلك لم تُحدَّث عملاء الوكيل وما زالت تعرض KillerMCP. احذف الإدخال killermcp من إعدادات MCP فيها، أو ثبّت ثم ألغِ التثبيت مرة أخرى دون استخدام تشغيل كمسؤول.</sys:String>
     <sys:String x:Key="Str_Error_AdminNotConnected">تم تشغيل الإعداد كمسؤول، لذلك لم تُربط عملاء الوكيل. شغّل KillerMCP-Setup.exe مرة أخرى دون استخدام تشغيل كمسؤول لربطها.</sys:String>
+    <sys:String x:Key="Str_Error_AdminLeftEntries">تم تشغيل الإعداد كمسؤول، لذلك لم تُحدَّث عملاء الوكيل وما زالت تعرض KillerMCP. احذف الإدخال killermcp من إعدادات MCP فيها.</sys:String>
+    <sys:String x:Key="Str_Error_AlwaysAdminNotConnected">يشغّل حساب Windows هذا كل البرامج كمسؤول، لذلك لم تُربط عملاء الوكيل. لربطها بنفسك، أضف {0} إلى إعدادات MCP فيها.</sys:String>
+    <sys:String x:Key="Str_Error_OtherAccountNotConnected">تم تشغيل الإعداد كمسؤول، لذلك لم تُربط عملاء الوكيل. سجّل الدخول إلى حساب Windows الذي يستخدمها وشغّل KillerMCP-Setup.exe هناك لربطها.</sys:String>
     <sys:String x:Key="Str_Error_ConfigureMissing">الملف KillerMCP.Configure.exe مفقود، لذلك ما زالت عملاء الوكيل تعرض KillerMCP. احذف الإدخال killermcp من إعدادات MCP فيها.</sys:String>
     <sys:String x:Key="Str_Error_ClientsNotUpdated">تمت إزالة KillerMCP، لكن تعذّر تحديث عملاء الوكيل التالية:</sys:String>
     <sys:String x:Key="Str_Error_RepairRunning">هناك إصلاح من KillerBench قيد التشغيل. انتظر حتى ينتهي قبل تغيير KillerMCP.</sys:String>

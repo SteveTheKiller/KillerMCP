@@ -49,6 +49,9 @@
     <sys:String x:Key="Str_Error_SystemAccount">KillerMCP מותקן עבור חשבון Windows שלך בלבד, ולכן ההתקנה אינה פועלת בחשבון SYSTEM. הפעילו את KillerMCP-Setup.exe מחשבון Windows שלכם. חבילת Chocolatey עושה זאת בשבילכם בכך שהיא מפעילה את ההתקנה בחשבון הרגיל שלכם.</sys:String>
     <sys:String x:Key="Str_Error_AdminNotUpdated">ההתקנה הופעלה כמנהל, ולכן לקוחות הסוכן לא עודכנו ועדיין מציגים את KillerMCP. הסירו את הרשומה killermcp מהגדרות ה-MCP שלהם, או התקינו והסירו שוב בלי להשתמש ב"הפעל כמנהל".</sys:String>
     <sys:String x:Key="Str_Error_AdminNotConnected">ההתקנה הופעלה כמנהל, ולכן לקוחות הסוכן לא חוברו. הפעילו שוב את KillerMCP-Setup.exe בלי "הפעל כמנהל" כדי לחבר אותם.</sys:String>
+    <sys:String x:Key="Str_Error_AdminLeftEntries">ההתקנה הופעלה כמנהל, ולכן לקוחות הסוכן לא עודכנו ועדיין מציגים את KillerMCP. הסירו את הרשומה killermcp מהגדרות ה-MCP שלהם.</sys:String>
+    <sys:String x:Key="Str_Error_AlwaysAdminNotConnected">חשבון Windows זה מפעיל כל תוכנית כמנהל, ולכן לקוחות הסוכן לא חוברו. כדי לחבר אותם בעצמכם, הוסיפו את {0} להגדרות ה-MCP שלהם.</sys:String>
+    <sys:String x:Key="Str_Error_OtherAccountNotConnected">ההתקנה הופעלה כמנהל, ולכן לקוחות הסוכן לא חוברו. היכנסו לחשבון Windows שמשתמש בהם והפעילו שם את KillerMCP-Setup.exe כדי לחבר אותם.</sys:String>
     <sys:String x:Key="Str_Error_ConfigureMissing">הקובץ KillerMCP.Configure.exe חסר, ולכן לקוחות הסוכן עדיין מציגים את KillerMCP. הסירו את הרשומה killermcp מהגדרות ה-MCP שלהם.</sys:String>
     <sys:String x:Key="Str_Error_ClientsNotUpdated">KillerMCP הוסר, אך לא ניתן היה לעדכן את לקוחות הסוכן הבאים:</sys:String>
     <sys:String x:Key="Str_Error_RepairRunning">תיקון של KillerBench פועל כעת. המתינו לסיומו לפני שינוי KillerMCP.</sys:String>

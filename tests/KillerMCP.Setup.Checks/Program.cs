@@ -18,6 +18,7 @@ File.WriteAllText(Path.Combine(installed, "sub", "a.dll"), "fixture");
 File.WriteAllText(Path.Combine(outside, "secret.txt"), "outside");
 try
 {
+    ClientAccessChecks.Run();
     TranslationChecks.Run();
 
     // The repair approval shows what the agent chose: the target, the tier and the exact command.
