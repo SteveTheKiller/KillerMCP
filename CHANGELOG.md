@@ -6,6 +6,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ## [2.0.2] - Unreleased
 
+2.0.2 gives scans of large networks the time they need and makes PDFs on a PC without Microsoft Edge.
+
 ### Fixed
 
 - KillerScan reports of a `/23` or `/22` network no longer stop after 60 seconds without a result. They get up to 180 seconds, or 10 to 300 with the new `timeout` setting.
