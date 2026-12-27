@@ -18,11 +18,13 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
+    <!-- KillerUI kit files, one copy for setup and the notifier. TaskbarIdentity.cs here has labels of its own. -->
+    <Compile Include="..\Controls\*.cs" Exclude="..\Controls\TaskbarIdentity.cs" LinkBase="Controls" />
     <Compile Include="..\installer\ReleaseSignature.cs" Link="ReleaseSignature.cs" />
     <Compile Include="..\installer\DownloadedSetups.cs" Link="DownloadedSetups.cs" />
     <Compile Include="..\installer\NativeLoadSafety.cs" Link="NativeLoadSafety.cs" />
     <Compile Include="..\installer\UpdatePreferences.cs" Link="UpdatePreferences.cs" />
-    <Resource Include="Assets\mcp.png" />
+    <Resource Include="Assets\mcp.png" Link="Resources\app-icon-master.png" />
     <Resource Include="..\assets\KillerMCP.ico" Link="Assets\app-icon.ico" />
     <Resource Include="Assets\KillerSans-Regular.ttf" />
     <Resource Include="..\installer\Assets\KillerSansUI-Regular.ttf" Link="Assets\KillerSansUI-Regular.ttf" />

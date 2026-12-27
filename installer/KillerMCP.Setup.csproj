@@ -24,7 +24,7 @@
     <EmbeddedResource Include="$(PayloadZip)" LogicalName="KillerMCP.payload.zip" Condition="'$(PayloadZip)' != ''" />
   </ItemGroup>
   <ItemGroup>
-    <Resource Include="Assets\mcp.png" />
+    <Resource Include="Assets\mcp.png" Link="Resources\app-icon-master.png" />
     <Resource Include="..\assets\KillerMCP.ico" Link="Assets\app-icon.ico" />
     <Resource Include="Assets\KillerSans-Regular.ttf" />
     <Resource Include="Assets\KillerSansUI-Regular.ttf" />
@@ -40,6 +40,9 @@
     <Page Include="..\Themes\Accents\Black\Magenta.xaml" Link="Themes\Accents\Black\Magenta.xaml" />
   </ItemGroup>
   <ItemGroup>
+    <!-- KillerUI kit files, one copy for setup and the notifier. -->
+    <Compile Include="..\Controls\*.cs" LinkBase="Controls" />
+    <Compile Include="..\Services\InstallerExitCodes.cs" Link="InstallerExitCodes.cs" />
     <Compile Include="..\Shell\Loc.cs" Link="Loc.cs" />
     <Compile Include="..\Shell\LocalizedWindow.cs" Link="LocalizedWindow.cs" />
   </ItemGroup>

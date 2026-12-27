@@ -7,7 +7,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace KillerMCP.Notify
+namespace KillerMCP.Controls
 {
     // The installer sidebar version: the app's version number on its own centered line under the
     // wordmark, a size larger than the sidebar text. KillerPDF is the reference. Pass an open action

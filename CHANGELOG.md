@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ## [2.0.3] - Unreleased
 
+### Changed
+
+- When you move through setup, updates and repair approvals with the keyboard, the marked button has a frame on its own round edge, as in the other Killer apps.
+
 ## [2.0.2] - 2026-12-27
 
 2.0.2 gives scans of large networks the time they need and makes PDFs on a PC without Microsoft Edge.
