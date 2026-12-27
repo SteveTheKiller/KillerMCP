@@ -17,18 +17,16 @@
     <bugTrackerUrl>https://github.com/SteveTheKiller/KillerMCP/issues</bugTrackerUrl>
     <tags>mcp ai agent claude codex killertools pdf network notes cli</tags>
     <summary>One local MCP connection for KillerTools and the Killer app family.</summary>
-    <description>KillerMCP gives MCP compatible agents one local connection to the KillerTools utilities and the Killer apps installed on the computer.
+    <description>Free and open-source local MCP server for Windows. KillerMCP gives AI agents such as Claude Code, Codex, and Cursor one local connection to the KillerTools utilities and the Killer apps installed on your computer.
 
-**Features:**
-
-- 81 KillerTools website utilities from the native KillerTools engine
-- Automatic tool discovery for supported versions of KillerPDF, KillerScan, KillerNotes, KillerShell, Killendar, KillerBench, and KillerShot
-- Registers itself with Antigravity, Codex, Claude Code, Claude Desktop, Cursor, GitHub Copilot, Gemini CLI, and Windsurf when they are found
-- Labeled tool effects and a local tool call log that never records arguments or results
-- Signed updates that must match the published SHA256 and pass Windows signature verification
-- Installs for the current user and requires the .NET 10 Desktop Runtime
-- Runs its setup as your standard account even from an elevated shell, so agent settings are never written with administrator rights unless Windows' permission prompt is switched off
-- GPLv3, runs on your computer, no account, no telemetry
+- Work with installed copies of KillerPDF, KillerScan, KillerNotes, KillerShell, Killendar, KillerBench, and KillerShot, found automatically
+- Use the KillerTools utilities, such as converters, calculators, and lookups. A few, such as DNS and CVE lookups, go online when an agent uses them
+- Register with Antigravity, Codex, Claude Code, Claude Desktop, Cursor, GitHub Copilot, Gemini CLI, and Windsurf when they are installed
+- See whether each tool only reads or also changes something, and which tools were called, in a local log without arguments or results
+- Check every update against its published SHA256 and its Windows signature before it runs
+- Twenty-eight languages
+- Installs for your account with the .NET 10 Desktop Runtime
+- GPLv3, no account, no telemetry. The only connection KillerMCP makes on its own is an update check, which can be turned off
     </description>
     <releaseNotes>https://github.com/SteveTheKiller/KillerMCP/releases/tag/vREPLACE_VERSION</releaseNotes>
     <dependencies>
