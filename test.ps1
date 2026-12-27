@@ -30,7 +30,7 @@ function Check([string]$Name, [scriptblock]$Body) {
 }
 
 # These files never need the tests again. Anything a test or a package reads must stay out of this list.
-$docs = '^\.wrangler/|^docs/(screenshots/|[^/]+\.(md|png)$)|^(README|CONTRIBUTING|PRIVACY|SECURITY)\.md$'
+$docs = '^\.wrangler/|^docs/(screenshots/|[^/]+\.(md|png)$)|^(README|CHANGELOG|CONTRIBUTING|PRIVACY|SECURITY)\.md$'
 . (Join-Path $PSScriptRoot 'scripts\docs-only-tests.ps1')
 $pass = Start-TestPass $PSScriptRoot $docs
 if ($pass.Kept) { exit 0 }
