@@ -31,6 +31,7 @@ internal static class PdfWithoutEdgeChecks
         [{"id":"3f2504e0-4f89-41d3-9a0c-0305e82c3300","title":"Planning for the server move with everyone","start":"2026-12-28T09:00:00.0000000","end":"2026-12-28T10:30:00.0000000","allDay":false,"location":"Office <2>, Springfield","categories":"Work;Important","recurring":false}]
         """;
     private static readonly string LongNames = "{\"entries\":[{\"name\":\"" + new string('a', 120) + ".bin\",\"path\":\"C:\\\\Users\\\\some_one\\\\" + new string('a', 120) + ".bin\",\"isDirectory\":false,\"sizeBytes\":12345678}]}";
+    private static readonly string LongRussianName = "{\"entries\":[{\"name\":\"" + string.Concat(Enumerable.Repeat("\\u0436", 90)) + "\"}]}";
 
     /// <summary>Stands in for KillerPDF. Its PDF holds the document's text, so its text export can read it back.</summary>
     public static bool Serve(string[] args)
@@ -42,7 +43,7 @@ internal static class PdfWithoutEdgeChecks
         {
             case "export": File.WriteAllText(args[^1], Notes[int.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture)]); return true;
             case "agenda": Console.Write(Agenda); return true;
-            case "list": Console.Write(mode switch { "arabic name" => "{\"entries\":[{\"name\":\"\\u0645\\u0631\\u062D\\u0628\\u0627.txt\"}]}", "long names" => LongNames, _ => "{\"entries\":[{\"name\":\"a & b.txt\",\"length\":12}]}" }); return true;
+            case "list": Console.Write(mode switch { "arabic name" => "{\"entries\":[{\"name\":\"\\u0645\\u0631\\u062D\\u0628\\u0627.txt\"}]}", "long names" => LongNames, "long Russian name" => LongRussianName, _ => "{\"entries\":[{\"name\":\"a & b.txt\",\"length\":12}]}" }); return true;
             case "/help": Console.Write("killerscan network killerscan locations /scan [targets] /probe <IPv4>"); return true;
             case "/scan": Console.Write("[{\"IpAddress\":\"192.168.8.10\",\"Hostname\":\"printer\"}]"); return true;
             case "--merge": File.Copy(args[2], args[1]); return true;
@@ -145,6 +146,47 @@ internal static class PdfWithoutEdgeChecks
             (body, _) = await Page("<p><a href='https://example.com/a?b=1&amp;c=2'>site</a> <a href='https://example.com/'>example.com</a> <a href='javascript:x()'>run</a> <a href='#top'>top</a> <a href='mailto:a@example.com'>mail</a></p>");
             Require(Lines(body)[1] == "site (https://example.com/a?b=1&c=2) example.com run top mail (a@example.com)", "The link addresses changed: " + Lines(body)[1]);
             Console.WriteLine("PASS hidden parts stay out and links show their address");
+
+            // The text a browser shows for less common markup, with the cells of a table as "a,b". All of it is
+            // looked at before anything fails, so one run names every difference.
+            static string Shown(XElement page) => string.Join(" | ", page.Elements().Skip(1).Where(item => item.Name != W + "sectPr").SelectMany(item => item.Name == W + "tbl"
+                ? item.Elements(W + "tr").Select(row => string.Join(",", row.Elements(W + "tc").Select(Text))) : [Text(item)]));
+            var different = new List<string>();
+            foreach (var (html, shown) in new (string, string)[]
+            {
+                // What follows a hidden link stays, and its address stays out.
+                ("<p>See <a href='https://example.com/x' hidden>x</a> and pay 500</p><p>next</p>", "See and pay 500 | next"),
+                ("<a hidden>x</a>rest", "rest"),
+                ("<p><a href='https://example.com/y'>y<a hidden href='https://example.com/x'>x</a> after</p>", "y (https://example.com/y) after"),
+                // Hidden rows stay out, and a taller cell next to them still ends where it should.
+                ("<table><tr><td>a</td></tr><tr hidden><td>no</td></tr><tbody style='display:none'><tr><td>no</td></tr><td>no</td></tbody><tbody><tr><td>b</td></tr></table>", "a | b"),
+                ("<table><tr><td rowspan=2>A<td>B<tr hidden><td>no<td>no<td>no<tr><td>C<tr><td>D<td>E</table>", "A,B | ,C | D,E"),
+                ("<table><tr><td rowspan=2>A</td><td>B</td></tr><tr></tr><tr><td>C</td><td>D</td></tr></table>", "A,B | C,D"),
+                // Character references.
+                ("<p>don&#146;t &#x80;5 &#128;6 &check; 1 &leq; 2 &copy 2026 caf&eacute &amp;#146; &amp;copy; &nosuch; &Zcaron;</p>", "don\u2019t \u20AC5 \u20AC6 \u2713 1 \u2264 2 \u00A9 2026 caf\u00E9 &#146; &copy; &nosuch; \u017D"),
+                ("<p><a href='https://example.com/?a=1&copy=2&amp;b=&#128;'>x</a></p>", "x (https://example.com/?a=1&copy=2&b=\u20AC)"),
+                ("<p>a<svg><svg/><text>no</text></svg>b</p>", "ab"),
+                // Lists that count down, also after a number of their own.
+                ("<ol reversed><li>x<li>y<ul><li>z</ul></ol>", "2.\tx | 1.\ty | \u25E6\tz"),
+                ("<ol reversed start=5><li>x<li>y</ol>", "5.\tx | 4.\ty"),
+                ("<ol reversed><li>x<li value=9>y<li>z</ol>", "3.\tx | 9.\ty | 8.\tz"),
+                // Parts that only show when asked for, and the chosen part of a form.
+                ("<dialog>no</dialog><dialog open>yes</dialog><datalist><option>no</datalist>", "yes"),
+                ("<p>Color <select><option>Red</option><option selected>Gr<b>ee</b>n &amp; blue</option></select> it is</p>", "Color Green & blue it is"),
+                ("<p><select><optgroup label=Warm><option>Red<option>Orange</select></p>", "Red"),
+                ("<select multiple><optgroup label=Warm><option>Red<option selected>Orange</select>after", "Warm | Red | Orange | after"),
+                ("<p>a <select><option>Red</p><p>b</p>", "a Red | b"),
+                ("<p>Note <textarea>\nline 1\nline 2</textarea> end</p>", "Note line 1 | line 2 end"),
+                ("<p>He said <q>stop <q>now</q></q> and left <q hidden>no</q></p>", "He said \u201Cstop \u2018now\u2019\u201D and left"),
+            })
+            {
+                (body, _) = await Page(html);
+                if (Shown(body) != shown) different.Add($"{html}\n    shows {Shown(body)}\n    not   {shown}");
+            }
+            (body, _) = await Page($"<table><tr><td><img src='{Picture}' width=200 height=100>" + string.Concat(Enumerable.Repeat("<td>" + string.Join(' ', Enumerable.Repeat("word", 80)), 5)) + "</table>");
+            if (int.Parse(body.Descendants(W + "gridCol").First().Attribute(W + "w")!.Value, System.Globalization.CultureInfo.InvariantCulture) is < 3000 and var narrow) different.Add($"A picture 3000 wide gets a column of {narrow}.");
+            Require(different.Count == 0, "The page differs from what a browser shows:\n" + string.Join("\n", different));
+            Console.WriteLine("PASS less common markup reads as in a browser");
 
             (body, note) = await Page($"<p><img src='{Picture}' width=40 height=20 alt=dot> <img src='https://example.com/a.png' alt='Chart'> <img src='file:///C:/Windows/a.png'> <svg><text>no</text></svg><input type=checkbox checked> done</p>");
             using (var archive = ZipFile.OpenRead(kept))
@@ -278,6 +320,12 @@ internal static class PdfWithoutEdgeChecks
             Require(cells.All(cell => cell.Split("<wbr>").All(piece => piece.Length < 35)) && cells[1].StartsWith("C:\\<wbr>Users\\<wbr>some_<wbr>one\\<wbr>aaa", StringComparison.Ordinal), "A long name can't be broken: " + string.Join(" | ", cells));
             Require(page.IndexOf("overflow-wrap:break-word", StringComparison.Ordinal) is > 0 and var wrap && wrap < page.IndexOf("<title>", StringComparison.Ordinal), "A long address in running text would run off the page.");
             Require(cells[1].Replace("<wbr>", "", StringComparison.Ordinal) == "C:\\Users\\some_one\\" + new string('a', 120) + ".bin", "The path itself changed: " + cells[1]);
+            Environment.SetEnvironmentVariable(ModeVariable, "long Russian name");
+            printed = await listing.CallAsync(JsonSerializer.SerializeToElement(new { path = root, output = Path.Combine(root, "russian.pdf") }), CancellationToken.None);
+            Require(!printed.IsError, "The listing was not printed: " + printed.Text);
+            page = File.ReadAllText(kept);
+            var russian = page[(page.IndexOf("<td>", StringComparison.Ordinal) + 4)..page.IndexOf("</td>", StringComparison.Ordinal)];
+            Require(russian.Split("<wbr>").All(piece => piece.Length < 35) && russian.Replace("<wbr>", "", StringComparison.Ordinal) == new string('\u0436', 90), "A long name in other letters can't be broken: " + russian);
             Console.WriteLine("PASS wide tables stay on the page and keep short words whole");
 
             // Nobody waits for a scan that cannot become a PDF.

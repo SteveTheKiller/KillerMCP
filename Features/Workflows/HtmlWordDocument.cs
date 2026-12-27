@@ -48,7 +48,15 @@ internal sealed class HtmlWordDocument
     private sealed record OpenElement(string Name, Style Before, string? Address = null, StringBuilder? LinkText = null);
 
     /// <summary>Numbering is 1, a, A, i or I, as in HTML, and null for a list with dots.</summary>
-    private sealed class ListState { public string? Numbering; public int Next = 1; }
+    private sealed class ListState
+    {
+        public string? Numbering;
+        public int Next = 1, Step = 1;
+        // A list that counts down to 1 starts at the number of its entries, which is known at its end.
+        public bool FromEnd;
+        public int Entries;
+        public readonly List<(XElement Marker, int Number)> Waiting = [];
+    }
 
     /// <summary>The page itself or one table cell. Nothing inside a cell can close an element outside it.</summary>
     private sealed class Container(XElement element, Style before)
@@ -58,6 +66,8 @@ internal sealed class HtmlWordDocument
         public readonly List<OpenElement> Open = [];
         public readonly Stack<ListState> Lists = new();
         public string? Marker;
+        /// <summary>The list that writes this marker's number at its end.</summary>
+        public (ListState List, int Number)? Counted;
         public XElement? LastSpacing;
         public int Gap;
         public bool AfterTable;
@@ -73,7 +83,7 @@ internal sealed class HtmlWordDocument
         public readonly Dictionary<int, (int Word, int Line)> Widths = [];
         public XElement? Row;
         public int Column, Columns, CellColumn, CellSpan;
-        public bool CellOpen, InHead;
+        public bool CellOpen, InHead, GroupHidden, RowHidden;
     }
 
     private readonly XElement body = new(W + "body");
@@ -84,7 +94,7 @@ internal sealed class HtmlWordDocument
     private Style style = new(TextSize);
     private XElement? paragraph;
     private Style? space;
-    private bool lineStart = true, dropLineEnd, japanese;
+    private bool lineStart = true, dropLineEnd, japanese, unclosedSelect;
     private int breaks, column, cells, ignoredTables, paragraphSpace;
 
     private Container Current => containers.Peek();
@@ -102,7 +112,7 @@ internal sealed class HtmlWordDocument
     public static HtmlWordDocument Read(string html, int paragraphSpace = UsualParagraphSpace)
     {
         // Japanese and Chinese share most characters, so the kana decide which font draws them.
-        var document = new HtmlWordDocument { paragraphSpace = paragraphSpace, japanese =WebUtility.HtmlDecode(html).AsSpan().ContainsAnyInRange('\u3040', '\u30FF') };
+        var document = new HtmlWordDocument { paragraphSpace = paragraphSpace, japanese = Decode(html).AsSpan().ContainsAnyInRange('\u3040', '\u30FF') };
         document.containers.Push(new Container(document.body, document.style));
         document.Parse(html);
         while (document.tables.Count > 0) document.CloseTable();
@@ -119,8 +129,8 @@ internal sealed class HtmlWordDocument
         while (position < html.Length)
         {
             var open = html.IndexOf('<', position);
-            if (open < 0) { AddText(WebUtility.HtmlDecode(html[position..])); return; }
-            if (open > position) AddText(WebUtility.HtmlDecode(html[position..open]));
+            if (open < 0) { AddText(Decode(html[position..])); return; }
+            if (open > position) AddText(Decode(html[position..open]));
             var next = open + 1 < html.Length ? html[open + 1] : '\0';
             if (next is '!' or '?')
             {
@@ -151,42 +161,8 @@ internal sealed class HtmlWordDocument
     private int OpenTag(string html, int position)
     {
         var name = Name(html, position);
-        position += name.Length;
-        var attributes = new Dictionary<string, string>(StringComparer.Ordinal);
-        var closed = false;
-        while (true)
-        {
-            while (position < html.Length && (IsSpace(html[position]) || html[position] == '/')) { closed = html[position] == '/'; position++; }
-            if (position >= html.Length) return html.Length;
-            if (html[position] == '>') { position++; break; }
-            closed = false;
-            var start = position++;
-            while (position < html.Length && !IsSpace(html[position]) && html[position] is not ('=' or '/' or '>')) position++;
-            var attribute = html[start..position].ToLowerInvariant();
-            while (position < html.Length && IsSpace(html[position])) position++;
-            var value = string.Empty;
-            if (position < html.Length && html[position] == '=')
-            {
-                position++;
-                while (position < html.Length && IsSpace(html[position])) position++;
-                if (position >= html.Length) return html.Length;
-                var end = position;
-                if (html[position] is '"' or '\'')
-                {
-                    end = html.IndexOf(html[position], position + 1);
-                    if (end < 0) return html.Length;
-                    value = html[(position + 1)..end];
-                    position = end + 1;
-                }
-                else
-                {
-                    while (end < html.Length && !IsSpace(html[end]) && html[end] != '>') end++;
-                    value = html[position..end];
-                    position = end;
-                }
-            }
-            attributes.TryAdd(attribute, WebUtility.HtmlDecode(value));
-        }
+        if (Attributes(html, position + name.Length, out var attributes, out var closed) is not { } next) return html.Length;
+        position = next;
 
         if (RawElements.Contains(name))
         {
@@ -195,7 +171,7 @@ internal sealed class HtmlWordDocument
             if (name is "textarea" or "xmp")
             {
                 Open(name, attributes);
-                AddText(name == "xmp" ? text : WebUtility.HtmlDecode(text));
+                AddText(name == "xmp" ? text : Decode(text));
                 Close(name);
             }
             else if (name == "iframe" && !style.Hidden) LeftOut++;
@@ -206,8 +182,170 @@ internal sealed class HtmlWordDocument
             if (name != "template" && !style.Hidden) LeftOut++;
             return closed && name == "svg" ? position : SkipElement(html, name, position);
         }
+        if (name == "select" && !unclosedSelect)
+        {
+            var end = html.IndexOf("</select", position, StringComparison.OrdinalIgnoreCase);
+            // One without an end would take the rest of the page with it, so its options stay ordinary text.
+            if (end < 0) unclosedSelect = true;
+            else
+            {
+                if (!style.Hidden && !IsHidden(attributes)) AddChoices(html[position..end], attributes);
+                return After(html, ">", end);
+            }
+        }
         Open(name, attributes);
         return position;
+    }
+
+    /// <summary>Reads a tag's attributes and returns where the tag ends, or null when the page ends first.</summary>
+    private static int? Attributes(string html, int position, out Dictionary<string, string> attributes, out bool closed)
+    {
+        attributes = new Dictionary<string, string>(StringComparer.Ordinal);
+        closed = false;
+        while (true)
+        {
+            while (position < html.Length && (IsSpace(html[position]) || html[position] == '/')) { closed = html[position] == '/'; position++; }
+            if (position >= html.Length) return null;
+            if (html[position] == '>') return position + 1;
+            closed = false;
+            var start = position++;
+            while (position < html.Length && !IsSpace(html[position]) && html[position] is not ('=' or '/' or '>')) position++;
+            var attribute = html[start..position].ToLowerInvariant();
+            while (position < html.Length && IsSpace(html[position])) position++;
+            var value = string.Empty;
+            if (position < html.Length && html[position] == '=')
+            {
+                position++;
+                while (position < html.Length && IsSpace(html[position])) position++;
+                if (position >= html.Length) return null;
+                var end = position;
+                if (html[position] is '"' or '\'')
+                {
+                    end = html.IndexOf(html[position], position + 1);
+                    if (end < 0) return null;
+                    value = html[(position + 1)..end];
+                    position = end + 1;
+                }
+                else
+                {
+                    while (end < html.Length && !IsSpace(html[end]) && html[end] != '>') end++;
+                    value = html[position..end];
+                    position = end;
+                }
+            }
+            attributes.TryAdd(attribute, Decode(value, attribute: true));
+        }
+    }
+
+    // What browsers read for the numbers 128 to 159, which old pages use as Windows characters.
+    private const string WindowsCharacters = "\u20AC\u0081\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u008D\u017D\u008F\u0090\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u009D\u017E\u0178";
+
+    // The names that browsers also read without a semicolon.
+    private static readonly HashSet<string> OpenNames = new(("amp lt gt quot nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest "
+        + "Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig "
+        + "agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml").Split(' '), StringComparer.Ordinal);
+
+    // Names from HTML5 that .NET doesn't know, as far as pages are likely to use them.
+    private static readonly Dictionary<string, string> NewNames = new(StringComparer.Ordinal)
+    {
+        ["AMP"] = "&", ["LT"] = "<", ["GT"] = ">", ["QUOT"] = "\"", ["COPY"] = "\u00A9", ["REG"] = "\u00AE", ["TRADE"] = "\u2122", ["Tab"] = "\t", ["NewLine"] = "\n",
+        ["excl"] = "!", ["num"] = "#", ["dollar"] = "$", ["percnt"] = "%", ["lpar"] = "(", ["rpar"] = ")", ["ast"] = "*", ["plus"] = "+", ["comma"] = ",", ["period"] = ".", ["sol"] = "/",
+        ["colon"] = ":", ["semi"] = ";", ["equals"] = "=", ["quest"] = "?", ["commat"] = "@", ["lbrack"] = "[", ["lsqb"] = "[", ["bsol"] = "\\", ["rbrack"] = "]", ["rsqb"] = "]", ["Hat"] = "^",
+        ["lowbar"] = "_", ["grave"] = "`", ["lbrace"] = "{", ["lcub"] = "{", ["verbar"] = "|", ["vert"] = "|", ["rbrace"] = "}", ["rcub"] = "}", ["hyphen"] = "\u2010", ["dash"] = "\u2010",
+        ["half"] = "\u00BD", ["frac13"] = "\u2153", ["frac23"] = "\u2154", ["frac18"] = "\u215B", ["frac38"] = "\u215C", ["frac58"] = "\u215D", ["frac78"] = "\u215E", ["div"] = "\u00F7", ["pm"] = "\u00B1",
+        ["centerdot"] = "\u00B7", ["bullet"] = "\u2022", ["leq"] = "\u2264", ["geq"] = "\u2265", ["approx"] = "\u2248", ["numero"] = "\u2116", ["copysr"] = "\u2117",
+        ["check"] = "\u2713", ["checkmark"] = "\u2713", ["cross"] = "\u2717", ["star"] = "\u2606", ["starf"] = "\u2605", ["bigstar"] = "\u2605", ["phone"] = "\u260E", ["female"] = "\u2640", ["male"] = "\u2642",
+        ["leftarrow"] = "\u2190", ["uparrow"] = "\u2191", ["rightarrow"] = "\u2192", ["downarrow"] = "\u2193", ["square"] = "\u25A1", ["squ"] = "\u25A1", ["blacksquare"] = "\u25AA", ["cir"] = "\u25CB",
+        ["Abreve"] = "\u0102", ["abreve"] = "\u0103", ["Aogon"] = "\u0104", ["aogon"] = "\u0105", ["Cacute"] = "\u0106", ["cacute"] = "\u0107", ["Ccaron"] = "\u010C", ["ccaron"] = "\u010D",
+        ["Dcaron"] = "\u010E", ["dcaron"] = "\u010F", ["Dstrok"] = "\u0110", ["dstrok"] = "\u0111", ["Eogon"] = "\u0118", ["eogon"] = "\u0119", ["Ecaron"] = "\u011A", ["ecaron"] = "\u011B",
+        ["Gbreve"] = "\u011E", ["gbreve"] = "\u011F", ["Idot"] = "\u0130", ["imath"] = "\u0131", ["inodot"] = "\u0131", ["Lstrok"] = "\u0141", ["lstrok"] = "\u0142", ["Nacute"] = "\u0143", ["nacute"] = "\u0144",
+        ["Ncaron"] = "\u0147", ["ncaron"] = "\u0148", ["Odblac"] = "\u0150", ["odblac"] = "\u0151", ["Rcaron"] = "\u0158", ["rcaron"] = "\u0159", ["Sacute"] = "\u015A", ["sacute"] = "\u015B",
+        ["Scedil"] = "\u015E", ["scedil"] = "\u015F", ["Tcedil"] = "\u0162", ["tcedil"] = "\u0163", ["Tcaron"] = "\u0164", ["tcaron"] = "\u0165", ["Uring"] = "\u016E", ["uring"] = "\u016F",
+        ["Udblac"] = "\u0170", ["udblac"] = "\u0171", ["Zacute"] = "\u0179", ["zacute"] = "\u017A", ["Zdot"] = "\u017B", ["zdot"] = "\u017C", ["Zcaron"] = "\u017D", ["zcaron"] = "\u017E",
+    };
+
+    /// <summary>
+    /// Turns character references into characters, as browsers do. An address with "&amp;copy=2" in it keeps its text,
+    /// because in an attribute a name without a semicolon only counts when no letter, digit or equals sign follows.
+    /// </summary>
+    private static string Decode(string text, bool attribute = false)
+    {
+        var from = text.IndexOf('&');
+        if (from < 0) return text;
+        var decoded = new StringBuilder(text.Length);
+        var copied = 0;
+        for (; from >= 0; from = text.IndexOf('&', from))
+        {
+            var end = from + 1;
+            if (end < text.Length && text[end] == '#') end++;
+            while (end < text.Length && char.IsAsciiLetterOrDigit(text[end])) end++;
+            var name = text[(from + 1)..end];
+            string? found = null;
+            if (name.StartsWith('#'))
+            {
+                if (Character(name, out var length) is { } character) (found, end) = (character, from + 1 + length);
+            }
+            else if (end < text.Length && text[end] == ';') found = NewNames.GetValueOrDefault(name) ?? Known(name);
+            if (found is not null) { if (end < text.Length && text[end] == ';') end++; }
+            else
+            {
+                var length = Math.Min(name.Length, 6);
+                while (length > 0 && !OpenNames.Contains(name[..length])) length--;
+                var after = from + 1 + length;
+                if (length > 0 && !(attribute && after < text.Length && (text[after] == '=' || char.IsAsciiLetterOrDigit(text[after])))) (found, end) = (Known(name[..length]), after);
+            }
+            if (found is not null)
+            {
+                decoded.Append(text, copied, from - copied).Append(found);
+                copied = end;
+            }
+            from = end;
+        }
+        return decoded.Append(text, copied, text.Length - copied).ToString();
+
+        static string? Known(string name) => WebUtility.HtmlDecode("&" + name + ";") is var known && known != "&" + name + ";" ? known : null;
+
+        // Reads "#146" or "#x92" and what follows it, and says how much of that is the number.
+        static string? Character(string name, out int length)
+        {
+            var hexadecimal = name.Length > 1 && name[1] is 'x' or 'X';
+            var first = length = hexadecimal ? 2 : 1;
+            while (length < name.Length && (hexadecimal ? char.IsAsciiHexDigit(name[length]) : char.IsAsciiDigit(name[length]))) length++;
+            if (!int.TryParse(name.AsSpan(first, length - first), hexadecimal ? NumberStyles.AllowHexSpecifier : NumberStyles.None, CultureInfo.InvariantCulture, out var number) || number <= 0 || !Rune.IsValid(number)) return null;
+            return number is >= 128 and <= 159 ? WindowsCharacters[number - 128].ToString() : new Rune(number).ToString();
+        }
+    }
+
+    /// <summary>Shows what a list to choose from shows: the chosen entry, or every entry of a list that is always open.</summary>
+    private void AddChoices(string html, Dictionary<string, string> attributes)
+    {
+        var open = attributes.ContainsKey("multiple") || Number(attributes, "size") > 1;
+        var entries = new List<string>();
+        var chosen = 0;
+        StringBuilder? entry = null;
+        for (var position = 0; position < html.Length;)
+        {
+            var tag = html.IndexOf('<', position);
+            entry?.Append(Decode(html[position..(tag < 0 ? html.Length : tag)]));
+            if (tag < 0) break;
+            var closing = tag + 1 < html.Length && html[tag + 1] == '/';
+            var name = Name(html, tag + (closing ? 2 : 1));
+            if (name is not ("option" or "optgroup")) { position = After(html, ">", tag); continue; }
+            if (entry is not null) entries.Add(entry.ToString());
+            entry = null;
+            if (Attributes(html, tag + (closing ? 2 : 1) + name.Length, out var own, out _) is not { } next) break;
+            position = next;
+            if (closing || IsHidden(own)) continue;
+            var label = own.GetValueOrDefault("label", "");
+            if (name == "optgroup") { if (open) entries.Add(label); continue; }
+            if (own.ContainsKey("selected")) chosen = entries.Count;
+            // A label is shown in place of the text.
+            if (label.Length > 0) entries.Add(label);
+            else entry = new StringBuilder();
+        }
+        if (entry is not null) entries.Add(entry.ToString());
+        if (open) foreach (var line in entries) { Open("div", []); AddText(line); Close("div"); }
+        else if (chosen < entries.Count) AddText(entries[chosen]);
     }
 
     private static int SkipElement(string html, string name, int position)
@@ -218,17 +356,22 @@ internal sealed class HtmlWordDocument
             if (position < 0 || position + 1 >= html.Length) return html.Length;
             var closing = html[position + 1] == '/';
             if (string.CompareOrdinal(html, position, "<!--", 0, 4) == 0) { position = After(html, "-->", position + 2); continue; }
-            if (Name(html, position + (closing ? 2 : 1)) == name) depth += closing ? -1 : 1;
-            position = After(html, ">", position);
+            var end = After(html, ">", position);
+            // Only a drawing can close itself. HTML ignores the slash elsewhere.
+            if (Name(html, position + (closing ? 2 : 1)) == name && (closing || name != "svg" || html[end - 2] != '/')) depth += closing ? -1 : 1;
+            position = end;
         }
         return position;
     }
 
     // Elements.
 
+    private static bool IsHidden(Dictionary<string, string> attributes) =>
+        attributes.ContainsKey("hidden") || attributes.TryGetValue("style", out var css) && string.Concat(css.Where(letter => !char.IsWhiteSpace(letter))).Contains("display:none", StringComparison.OrdinalIgnoreCase);
+
     private void Open(string name, Dictionary<string, string> attributes)
     {
-        var hidden = attributes.ContainsKey("hidden") || attributes.TryGetValue("style", out var css) && string.Concat(css.Where(letter => !char.IsWhiteSpace(letter))).Contains("display:none", StringComparison.OrdinalIgnoreCase);
+        var hidden = IsHidden(attributes) || name == "datalist" || name == "dialog" && !attributes.ContainsKey("open");
         if (name is "table" or "thead" or "tbody" or "tfoot" or "tr" or "td" or "th") { OpenTablePart(name, attributes, hidden); return; }
         if (VoidElements.Contains(name))
         {
@@ -244,6 +387,8 @@ internal sealed class HtmlWordDocument
             EndParagraph();
             LeaveSpace(Margin(name));
         }
+        // A link ends the one before it, and what comes after a hidden link is shown again.
+        if (name == "a") CloseOpen(["a"], []);
         var before = style;
         if (hidden) style = style with { Hidden = true };
         StringBuilder? linkText = null;
@@ -261,8 +406,8 @@ internal sealed class HtmlWordDocument
             case "u" or "ins": style = style with { Underline = true }; break;
             case "s" or "strike" or "del": style = style with { Strike = true }; break;
             case "code" or "kbd" or "samp" or "tt": style = style with { Code = true }; break;
-            case "pre" or "xmp": style = style with { Code = true, Lines = true }; column = 0; dropLineEnd = true; break;
-            case "textarea": style = style with { Code = true }; break;
+            case "pre" or "xmp" or "textarea": style = style with { Code = true, Lines = true }; column = 0; dropLineEnd = true; break;
+            case "q": if (Current.Open.Count < MaximumNesting) AddText(InQuote() ? "\u2018" : "\u201C"); break;
             case "mark": style = style with { Mark = true }; break;
             case "sub": style = style with { Position = "subscript" }; break;
             case "sup": style = style with { Position = "superscript" }; break;
@@ -272,23 +417,24 @@ internal sealed class HtmlWordDocument
             case "blockquote" or "dd" or "figure": style = Indented(); break;
             case "ul" or "ol" or "menu":
                 style = Indented();
-                var first = name == "ol" && attributes.TryGetValue("start", out var start) && int.TryParse(start, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var from) ? from : 1;
+                int? first = name == "ol" && attributes.TryGetValue("start", out var start) && int.TryParse(start, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var from) ? from : null;
+                var down = name == "ol" && attributes.ContainsKey("reversed");
                 var numbering = name != "ol" ? null : attributes.GetValueOrDefault("type") is "a" or "A" or "i" or "I" ? attributes["type"] : "1";
-                if (Current.Open.Count < MaximumNesting) Current.Lists.Push(new ListState { Numbering = numbering, Next = first });
+                if (Current.Open.Count < MaximumNesting) Current.Lists.Push(new ListState { Numbering = numbering, Next = first ?? (down ? 0 : 1), Step = down ? -1 : 1, FromEnd = down && first is null });
                 break;
             case "li":
                 if (Current.Marker is not null) { Paragraph(); EndParagraph(); }
                 if (Current.Open.Count < MaximumNesting && Current.Lists.TryPeek(out var list) && !style.Hidden)
                 {
-                    if (list.Numbering is not null && attributes.TryGetValue("value", out var value) && int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)) list.Next = number;
+                    if (list.Numbering is not null && attributes.TryGetValue("value", out var value) && int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)) (list.Next, list.FromEnd) = (number, false);
                     Current.Marker = list.Numbering is { } kind ? Numbered(kind, list.Next) + "." : Current.Lists.Count % 2 == 1 ? "\u2022" : "\u25E6";
-                    list.Next = unchecked(list.Next + 1);
+                    Current.Counted = list.FromEnd ? (list, list.Next) : null;
+                    list.Entries++;
+                    list.Next = unchecked(list.Next + list.Step);
                 }
                 break;
             case "a":
-                CloseOpen(["a"], []);
-                before = style;
-                address = attributes.TryGetValue("href", out var href) ? Address(href.Trim()) : null;
+                address = !style.Hidden && attributes.TryGetValue("href", out var href) ? Address(href.Trim()) : null;
                 if (address is not null) { style = style with { Link = true }; linkText = new StringBuilder(); }
                 break;
         }
@@ -296,6 +442,9 @@ internal sealed class HtmlWordDocument
         if (Current.Open.Count < MaximumNesting) Current.Open.Add(new OpenElement(name, before, address, linkText));
         else style = before;
     }
+
+    /// <summary>True inside one quote, or three, where the next one gets single marks.</summary>
+    private bool InQuote() => Current.Open.Count(element => element.Name == "q") % 2 == 1;
 
     private static readonly (int Value, string Text)[] Romans =
         [(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")];
@@ -374,12 +523,14 @@ internal sealed class HtmlWordDocument
         var element = Current.Open[^1];
         Current.Open.RemoveAt(Current.Open.Count - 1);
         if (element.Name == "li" && Current.Marker is not null && !style.Hidden) Paragraph();
-        if (element.Name is "ul" or "ol" or "menu") Current.Lists.TryPop(out _);
+        if (element.Name is "ul" or "ol" or "menu") if (Current.Lists.TryPop(out var list))
+            foreach (var (marker, number) in list.Waiting) marker.Value = Numbered(list.Numbering!, list.Entries + number) + ".";
         if (Blocks.Contains(element.Name))
         {
             EndParagraph();
             LeaveSpace(Margin(element.Name));
         }
+        if (element.Name == "q") AddText(InQuote() ? "\u2019" : "\u201D");
         style = element.Before;
         // KillerPDF draws a link's text without making it a link, so the address is printed after it.
         if (element.Address is not null && !element.LinkText!.ToString().Contains(Bare(element.Address), StringComparison.OrdinalIgnoreCase)) AddText(" (" + element.Address + ")");
@@ -420,8 +571,8 @@ internal sealed class HtmlWordDocument
             return;
         }
         CloseRow();
-        if (name == "tr") table.Row = new XElement(W + "tr");
-        else table.InHead = name == "thead";
+        if (name == "tr") (table.Row, table.RowHidden) = (new XElement(W + "tr"), hidden || table.GroupHidden);
+        else (table.InHead, table.GroupHidden) = (name == "thead", hidden);
     }
 
     private void CloseTablePart(string name)
@@ -432,12 +583,21 @@ internal sealed class HtmlWordDocument
         if (tables.Peek().CellOpen) CloseCell();
         if (name is "td" or "th") return;
         CloseRow();
-        if (name == "thead") tables.Peek().InHead = false;
+        if (name != "tr") (tables.Peek().InHead, tables.Peek().GroupHidden) = (false, false);
     }
 
     private void OpenCell(Table table, bool heading, Dictionary<string, string> attributes)
     {
-        table.Row ??= new XElement(W + "tr");
+        if (table.Row is null) (table.Row, table.RowHidden) = (new XElement(W + "tr"), table.GroupHidden);
+        if (table.RowHidden)
+        {
+            // A browser takes a hidden row out of the table, so its cells are read and then dropped.
+            (table.CellSpan, table.CellOpen) = (0, true);
+            EndParagraph();
+            containers.Push(new Container(new XElement(W + "tc"), style));
+            style = new Style(TableTextSize, Hidden: true);
+            return;
+        }
         AddMergedCells(table, false);
         var span = Math.Min(Number(attributes, "colspan"), 100);
         var rows = Number(attributes, "rowspan");
@@ -526,6 +686,17 @@ internal sealed class HtmlWordDocument
             table.Rows.Add(row);
             table.Columns = Math.Max(table.Columns, table.Column);
         }
+        else if (!table.RowHidden)
+        {
+            // A row without cells isn't shown, but the taller cells above still count it.
+            for (var index = table.Merged.Count - 1; index >= 0; index--)
+            {
+                var (at, span, remaining) = table.Merged[index];
+                if (remaining > 1) table.Merged[index] = (at, span, remaining - 1);
+                else table.Merged.RemoveAt(index);
+            }
+        }
+        table.RowHidden = false;
         table.Row = null;
         table.Column = 0;
     }
@@ -609,8 +780,10 @@ internal sealed class HtmlWordDocument
         Current.Gap = 0;
         if (Current.Marker is { } marker)
         {
-            Current.Marker = null;
-            paragraph.Add(new XElement(W + "r", RunProperties(style), new XElement(W + "t", marker), new XElement(W + "tab")));
+            var text = new XElement(W + "t", marker);
+            if (Current.Counted is { } counted) counted.List.Waiting.Add((text, counted.Number));
+            (Current.Marker, Current.Counted) = (null, null);
+            paragraph.Add(new XElement(W + "r", RunProperties(style), text, new XElement(W + "tab")));
         }
         return paragraph;
     }
@@ -647,6 +820,8 @@ internal sealed class HtmlWordDocument
     private void AddLines(string text)
     {
         var line = new StringBuilder();
+        // The space before a text field, which can stand in the middle of a line.
+        if (space is { } look) { AddRun(" ", look); space = null; }
         foreach (var letter in text)
         {
             if (letter == '\r') continue;
@@ -664,7 +839,9 @@ internal sealed class HtmlWordDocument
             if (letter == '\t') { var spaces = 8 - column % 8; line.Append(' ', spaces); column += spaces; }
             else { line.Append(letter); column++; }
         }
-        if (line.Length > 0) AddRun(line.ToString());
+        if (line.Length == 0) return;
+        AddRun(line.ToString());
+        lineStart = false;
     }
 
     private void AddRun(string text, Style? look = null)
@@ -808,7 +985,8 @@ internal sealed class HtmlWordDocument
                 new XElement(Pic + "pic", new XElement(Pic + "blipFill", new XElement(A + "blip", new XAttribute(R + "embed", name))))))))));
         lineStart = false;
         space = null;
-        Current.LongestLine = Math.Max(Current.LongestLine, (int)(shownWidth * scale * 15));
+        var room = (int)(shownWidth * scale * 15);
+        (Current.LongestLine, Current.LongestWord) = (Math.Max(Current.LongestLine, room), Math.Max(Current.LongestWord, room));
     }
 
     private static double? Pixels(Dictionary<string, string> attributes, string name) =>

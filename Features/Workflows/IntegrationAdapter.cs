@@ -768,7 +768,7 @@ public static partial class IntegrationAdapter
             // A browser breaks after these by itself.
             if (char.IsWhiteSpace(value[index]) || value[index] == '-') { run = 0; continue; }
             run++;
-            if (value[index] is not ('\\' or '/' or '_') && (run < longest || !char.IsAsciiLetterOrDigit(value[index + 1]))) continue;
+            if (value[index] is not ('\\' or '/' or '_') && (run < longest || !(char.IsLetterOrDigit(value[index + 1]) || char.IsHighSurrogate(value[index + 1])))) continue;
             html.Append(WebUtility.HtmlEncode(value[start..(index + 1)])).Append("<wbr>");
             start = index + 1;
             run = 0;
