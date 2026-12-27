@@ -21,6 +21,7 @@
     <Compile Include="../../installer/InstallerExitCodes.cs" Link="InstallerExitCodes.cs" />
     <Compile Include="../../installer/ManifestPaths.cs" Link="ManifestPaths.cs" />
     <Compile Include="../../installer/OldSetupWindow.cs" Link="OldSetupWindow.cs" />
+    <Compile Include="../../installer/ScreenRoom.cs" Link="ScreenRoom.cs" />
     <Compile Include="../../installer/SetupApplication.cs" Link="SetupApplication.cs" />
     <Compile Include="../../installer/SetupCopy.cs" Link="SetupCopy.cs" />
     <Compile Include="../../installer/UpdatePreferences.cs" Link="UpdatePreferences.cs" />

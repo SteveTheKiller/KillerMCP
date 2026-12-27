@@ -16,6 +16,7 @@ namespace KillerMCP.Setup
             InitializeComponent();
             LocalizedWindow.Apply(this);
             TaskbarIdentity.Track(this);
+            ScreenRoom.Attach(this, shadow: 10);
             LocalizedWindow.Heading(HeadingText);
             HeadingText.Text = heading;
             DetailText.Text = detail;

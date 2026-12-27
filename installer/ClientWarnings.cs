@@ -35,8 +35,19 @@ namespace KillerMCP.Setup
         internal static string? Refused(int exitCode, bool administrator, string action, string executable) =>
             administrator && exitCode == ConfiguratorRefused ? Skipped(ClientAccess.AlwaysAdministrator, action, executable) : null;
 
-        internal static string Text(IReadOnlyList<string> warnings) =>
-            "KillerMCP was removed, but these agent clients could not be updated:" + Environment.NewLine + string.Join(Environment.NewLine, warnings.Select(warning => warning.Substring("Warning: ".Length)));
+        internal const string ConfiguratorMissing = "Warning: KillerMCP.Configure.exe is missing, so agent clients still list KillerMCP. Remove the killermcp entry from their MCP settings.";
+
+        internal static string Text(IReadOnlyList<string> warnings)
+        {
+            string text = string.Join(Environment.NewLine, warnings.Select(warning => warning.Substring("Warning: ".Length)));
+            // The first line announces a list, so it is left out when the only warning is about all clients and names none.
+            return warnings.All(NamesNoClient) ? text
+                : "KillerMCP was removed, but these agent clients could not be updated:" + Environment.NewLine + text;
+        }
+
+        private static bool NamesNoClient(string warning) => warning == ConfiguratorMissing
+            || warning == Skipped(ClientAccess.RunAsAdministrator, "unregister", string.Empty)
+            || warning == Skipped(ClientAccess.OtherAccount, "unregister", string.Empty);
 
         /// <summary>
         /// Runs the last uninstall step. The program files are already gone, so a second uninstall no longer knows

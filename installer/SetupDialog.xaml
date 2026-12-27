@@ -17,6 +17,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/KillerMCP-Setup;component/Themes/Black.xaml"/>
                 <ResourceDictionary Source="/KillerMCP-Setup;component/Themes/Accents/Black/Magenta.xaml"/>
+                <ResourceDictionary Source="/KillerMCP-Setup;component/ScrollBar.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         <FontFamily x:Key="Wordmark">./Assets/#Punktype</FontFamily>
         <FontFamily x:Key="WordmarkAccent">./Assets/#Lacquer</FontFamily>
@@ -75,10 +76,12 @@
                     <Border x:Name="NoticeRing" Width="28" Height="28" CornerRadius="14" BorderThickness="2" Background="{DynamicResource PaneBrush}" HorizontalAlignment="Left" VerticalAlignment="Top">
                         <TextBlock x:Name="NoticeGlyph" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="17" FontWeight="SemiBold"/>
                     </Border>
-                    <StackPanel Grid.Column="1">
-                        <TextBlock x:Name="HeadingText" FontFamily="{StaticResource BrandSans}" FontSize="18" TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="DetailText" Margin="0,10,0,0" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" LineHeight="19" TextWrapping="Wrap"/>
-                    </StackPanel>
+                    <DockPanel Grid.Column="1">
+                        <TextBlock x:Name="HeadingText" DockPanel.Dock="Top" FontFamily="{StaticResource BrandSans}" FontSize="18" TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"/>
+                        <ScrollViewer x:Name="DetailScroller" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <TextBlock x:Name="DetailText" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" LineHeight="19" TextWrapping="Wrap"/>
+                        </ScrollViewer>
+                    </DockPanel>
                 </Grid>
                 <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="24,0,24,20">
                     <Button x:Name="CancelButton" Content="{loc:Text Str_Cancel}" Style="{StaticResource SurfaceButton}" Margin="0,0,8,0" IsCancel="True" Click="Cancel_Click"/>

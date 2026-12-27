@@ -16,6 +16,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/KillerMCP-Setup;component/Themes/Black.xaml"/>
                 <ResourceDictionary Source="/KillerMCP-Setup;component/Themes/Accents/Black/Magenta.xaml"/>
+                <ResourceDictionary Source="/KillerMCP-Setup;component/ScrollBar.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         <FontFamily x:Key="Wordmark">./Assets/#Punktype</FontFamily>
         <FontFamily x:Key="WordmarkAccent">./Assets/#Lacquer</FontFamily>
@@ -115,7 +116,7 @@
                     <Border x:Name="GrainLayer" CornerRadius="{DynamicResource PanelCornerRadius}" IsHitTestVisible="False" Opacity="0.24"/>
                     <Button Width="26" Height="26" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0" Background="Transparent" BorderThickness="0" Cursor="Hand" Click="Cancel_Click" Panel.ZIndex="3" ToolTip="{loc:Text Str_Close}" AutomationProperties.Name="{loc:Text Str_Close}"><Button.Template><ControlTemplate TargetType="Button"><Border Background="Transparent"><TextBlock x:Name="CloseGlyph" Text="&#x2715;" FontSize="11" Foreground="{DynamicResource MutedTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CloseGlyph" Property="Foreground" Value="#e04444"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
                   <Grid Margin="24,22,24,16">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                     <TextBlock x:Name="Heading" Text="{loc:Text Str_Setup_Welcome}" FontFamily="{StaticResource BrandSans}" FontSize="20" TextOptions.TextFormattingMode="Ideal" Margin="0,0,28,0" TextWrapping="Wrap"/>
                     <TextBlock Grid.Row="1" Margin="0,6,25,14" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" LineHeight="19" Text="{loc:Text Str_Setup_Intro}"/>
                     <StackPanel Grid.Row="2">
@@ -133,7 +134,9 @@
                             <ComboBoxItem Tag="install" Content="{loc:Text Str_Behavior_Install}"/>
                         </ComboBox>
                     </StackPanel>
-                    <TextBlock x:Name="Status" Grid.Row="3" Margin="0,8,0,10" FontFamily="{StaticResource UiFont}" FontSize="10.5" Foreground="{DynamicResource DimTextBrush}" Text="{loc:Text Str_Setup_Ready}" TextWrapping="Wrap"/>
+                    <ScrollViewer x:Name="StatusScroller" Grid.Row="3" Margin="0,8,0,10" VerticalAlignment="Bottom" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <TextBlock x:Name="Status" FontFamily="{StaticResource UiFont}" FontSize="10.5" Foreground="{DynamicResource DimTextBrush}" Text="{loc:Text Str_Setup_Ready}" TextWrapping="Wrap"/>
+                    </ScrollViewer>
                     <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Content="{loc:Text Str_Cancel}" Style="{StaticResource Button}" Click="Cancel_Click"/>
                         <Button x:Name="UninstallButton" Content="{loc:Text Str_Uninstall}" Style="{StaticResource Button}" Click="Uninstall_Click" Visibility="Collapsed"/>

@@ -243,7 +243,7 @@ namespace KillerMCP.Setup
             {
                 if (File.Exists(Path.Combine(destination, "KillerMCP.Configure.exe")))
                     warnings.AddRange(Configure(destination, "unregister").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Where(line => line.StartsWith("Warning: ", StringComparison.Ordinal)));
-                else warnings.Add("Warning: KillerMCP.Configure.exe is missing, so agent clients still list KillerMCP. Remove the killermcp entry from their MCP settings.");
+                else warnings.Add(ClientWarnings.ConfiguratorMissing);
             }
             // Agent clients keep the host running; deleting around it would strand a partial folder.
             CloseRunningProcesses(destination);

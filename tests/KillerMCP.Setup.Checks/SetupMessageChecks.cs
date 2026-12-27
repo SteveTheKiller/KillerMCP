@@ -22,6 +22,8 @@ internal static class SetupMessageChecks
             ("a failed last step without client warnings is reported unchanged", NoClients),
             ("setup says why it skipped the clients, and only what can work on that PC", SkippedClients),
             ("an installed configurator that still refuses administrators does not stop setup", OlderConfigurator),
+            ("the uninstall message promises a list of clients only when it has one", UninstallList),
+            ("a setup window that grows stays above the taskbar", AboveTaskbar),
         })
         {
             try { check(); Console.WriteLine("PASS " + name); }
@@ -124,6 +126,31 @@ internal static class SetupMessageChecks
         Same(null, ClientWarnings.Refused(11, false, "unregister", Host));
         Same(null, ClientWarnings.Refused(1, true, "unregister", Host));
         Same(null, ClientWarnings.Refused(0, true, "unregister", Host));
+    }
+
+    private static void UninstallList()
+    {
+        const string list = "KillerMCP was removed, but these agent clients could not be updated:";
+        foreach (ClientAccess access in new[] { ClientAccess.RunAsAdministrator, ClientAccess.AlwaysAdministrator, ClientAccess.OtherAccount })
+        {
+            string all = ClientWarnings.Skipped(access, "unregister", Host)!;
+            Same(all.Substring("Warning: ".Length), ClientWarnings.Text(new[] { all }));
+        }
+        Same("KillerMCP.Configure.exe is missing, so agent clients still list KillerMCP. Remove the killermcp entry from their MCP settings.",
+            ClientWarnings.Text(new[] { ClientWarnings.ConfiguratorMissing }));
+        Same(list + Environment.NewLine + "Cursor was left unchanged." + Environment.NewLine + "Windsurf was left unchanged.",
+            ClientWarnings.Text(new[] { "Warning: Cursor was left unchanged.", "Warning: Windsurf was left unchanged." }));
+        Same(list + Environment.NewLine + "Codex was left unchanged.", ClientWarnings.Text(new[] { "Warning: Codex was left unchanged." }));
+    }
+
+    // A 1366 by 768 screen at 150 percent leaves 464 units above the taskbar. The window's shadow may leave the screen.
+    private static void AboveTaskbar()
+    {
+        Require(ScreenRoom.Top(37, 390, 8, 0, 464) == 37, "a window that fits was moved");
+        Require(ScreenRoom.Top(27, 483, 8, 0, 464) == -8, "a window that grew past the taskbar was not moved up as far as it can go");
+        Require(ScreenRoom.Top(60, 431, 8, 0, 464) == 41, "a window that grew past the taskbar was not moved up just enough");
+        Require(ScreenRoom.Top(-300, 400, 8, 0, 464) == -8, "a window above the screen was not brought back");
+        Require(ScreenRoom.Top(-800, 600, 8, -1080, -48) == -800 && ScreenRoom.Top(-500, 600, 8, -1080, -48) == -640, "a screen above the main one was measured from the wrong edge");
     }
 
     private static void Same(string? expected, string? actual) => Require(expected == actual, "expected " + (expected ?? "no warning") + ", received " + (actual ?? "no warning"));

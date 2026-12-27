@@ -33,6 +33,7 @@ namespace KillerMCP.Setup
             foreach (ComboBoxItem option in UpdateBehaviorBox.Items)
                 if ((string)option.Tag == _initialBehavior) UpdateBehaviorBox.SelectedItem = option;
             TaskbarIdentity.Track(this);
+            ScreenRoom.Attach(this, shadow: 8);
             VersionLabel.SetVersion(Program.CurrentVersion);
             InstallLocation.Text = destination;
             ImageBrush grain = CreateGrain();
