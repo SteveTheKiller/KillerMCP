@@ -1,6 +1,6 @@
 # KillerMCP for Claude
 
-KillerMCP gives Claude one local connection to KillerTools and the Killer apps installed on your Windows computer. It includes all 81 KillerTools utilities, such as subnet math, DNS and RDAP lookups, Windows error and event codes, PowerShell building and data formatting. It also adds tools from each supported app it finds: KillerPDF, KillerNotes, KillerScan, KillerShell, Killendar, KillerBench and KillerShot.
+KillerMCP gives Claude one local connection to KillerTools and the Killer apps installed on your Windows computer. It includes 81 KillerTools utilities, such as subnet math, DNS and RDAP lookups, Windows error and event codes, PowerShell building and data formatting. It also adds tools from each supported app it finds: KillerPDF, KillerNotes, KillerScan, KillerShell, Killendar, KillerBench and KillerShot.
 
 ## Requirements
 

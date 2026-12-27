@@ -26,7 +26,7 @@ On Windows, KillerMCP checks GitHub Releases hourly and can stay off, ask, downl
 
 | App | Tools |
 | --- | --- |
-| KillerTools | All 81 website utilities from the native KillerTools engine |
+| KillerTools | 81 website utilities from the native KillerTools engine |
 | KillerPDF | Editing, conversion, inspection, OCR, printing, redaction and accessibility checks |
 | KillerScan | Network details, scans, host probes, MAC vendor lookup, ping, route tracing, diagnostics and speed tests |
 | KillerShell | Read-only file browsing, hashing, processes, services, event logs, registry and storage reports |

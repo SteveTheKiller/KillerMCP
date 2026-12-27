@@ -16,7 +16,7 @@ The agent chooses a matching available tool from the request and context. `kille
 
 ## How KillerMCP works
 
-The installed native .NET 10 host includes all 81 KillerTools website utilities from the pinned KillerTools engine, plus tools supplied by supported Killer apps found on the computer. It runs as one local stdio MCP connection.
+The installed native .NET 10 host includes 81 KillerTools website utilities from the pinned KillerTools engine, plus tools supplied by supported Killer apps found on the computer. It runs as one local stdio MCP connection.
 
 ### Finding tools
 
