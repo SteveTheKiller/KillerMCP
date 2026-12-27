@@ -17,6 +17,7 @@ namespace KillerMCP.Setup
             LocalizedWindow.Apply(this);
             TaskbarIdentity.Track(this);
             ScreenRoom.Attach(this, shadow: 10);
+            ScreenRoom.ScrollByKeyboard(DetailScroller);
             LocalizedWindow.Heading(HeadingText);
             HeadingText.Text = heading;
             DetailText.Text = detail;

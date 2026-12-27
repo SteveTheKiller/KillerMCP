@@ -134,7 +134,7 @@
                             <ComboBoxItem Tag="install" Content="{loc:Text Str_Behavior_Install}"/>
                         </ComboBox>
                     </StackPanel>
-                    <ScrollViewer x:Name="StatusScroller" Grid.Row="3" Margin="0,8,0,10" VerticalAlignment="Bottom" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                    <ScrollViewer x:Name="StatusScroller" Grid.Row="3" Margin="0,8,0,10" VerticalAlignment="Bottom" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" FocusVisualStyle="{StaticResource MessageFocus}" AutomationProperties.Name="{Binding Text, ElementName=Status}">
                         <TextBlock x:Name="Status" FontFamily="{StaticResource UiFont}" FontSize="10.5" Foreground="{DynamicResource DimTextBrush}" Text="{loc:Text Str_Setup_Ready}" TextWrapping="Wrap"/>
                     </ScrollViewer>
                     <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">

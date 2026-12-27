@@ -78,7 +78,7 @@
                     </Border>
                     <DockPanel Grid.Column="1">
                         <TextBlock x:Name="HeadingText" DockPanel.Dock="Top" FontFamily="{StaticResource BrandSans}" FontSize="18" TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"/>
-                        <ScrollViewer x:Name="DetailScroller" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <ScrollViewer x:Name="DetailScroller" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" FocusVisualStyle="{StaticResource MessageFocus}" AutomationProperties.Name="{Binding Text, ElementName=DetailText}">
                             <TextBlock x:Name="DetailText" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" LineHeight="19" TextWrapping="Wrap"/>
                         </ScrollViewer>
                     </DockPanel>

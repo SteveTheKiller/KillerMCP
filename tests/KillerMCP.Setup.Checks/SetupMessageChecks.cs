@@ -24,6 +24,7 @@ internal static class SetupMessageChecks
             ("an installed configurator that still refuses administrators does not stop setup", OlderConfigurator),
             ("the uninstall message promises a list of clients only when it has one", UninstallList),
             ("a setup window that grows stays above the taskbar", AboveTaskbar),
+            ("a message too long for the screen can be read with the keyboard", KeyboardScroll),
         })
         {
             try { check(); Console.WriteLine("PASS " + name); }
@@ -151,6 +152,51 @@ internal static class SetupMessageChecks
         Require(ScreenRoom.Top(60, 431, 8, 0, 464) == 41, "a window that grew past the taskbar was not moved up just enough");
         Require(ScreenRoom.Top(-300, 400, 8, 0, 464) == -8, "a window above the screen was not brought back");
         Require(ScreenRoom.Top(-800, 600, 8, -1080, -48) == -800 && ScreenRoom.Top(-500, 600, 8, -1080, -48) == -640, "a screen above the main one was measured from the wrong edge");
+    }
+
+    private static void KeyboardScroll()
+    {
+        Exception? failure = null;
+        var thread = new System.Threading.Thread(() =>
+        {
+            try { ScrollMessage(); }
+            catch (Exception exception) { failure = exception; }
+        });
+        thread.SetApartmentState(System.Threading.ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        if (failure != null) throw failure;
+    }
+
+    private static void ScrollMessage()
+    {
+        var text = new System.Windows.Controls.TextBlock { Text = "One line" };
+        var message = new System.Windows.Controls.ScrollViewer { Content = text, Height = 60, Width = 200, Focusable = false };
+        ScreenRoom.ScrollByKeyboard(message);
+        // A style of zero keeps the window hidden. Key presses need one to belong to.
+        using var window = new System.Windows.Interop.HwndSource(0, 0, 0, 0, 0, "message", IntPtr.Zero) { RootVisual = message };
+        message.UpdateLayout();
+        Require(!message.Focusable, "a message that fits became a tab stop");
+
+        text.Text = string.Join(Environment.NewLine, Enumerable.Range(1, 40));
+        message.UpdateLayout();
+        Require(message.Focusable && message.IsTabStop, "a message that scrolls is not a tab stop");
+        double Press(System.Windows.Input.Key key)
+        {
+            message.RaiseEvent(new System.Windows.Input.KeyEventArgs(System.Windows.Input.Keyboard.PrimaryDevice, window, 0, key)
+                { RoutedEvent = System.Windows.Input.Keyboard.KeyDownEvent });
+            message.UpdateLayout();
+            return message.VerticalOffset;
+        }
+        double line = Press(System.Windows.Input.Key.Down), page = Press(System.Windows.Input.Key.PageDown);
+        Require(line > 0 && page > line, "Down and Page Down did not scroll the message");
+        Require(Press(System.Windows.Input.Key.PageUp) < page && Press(System.Windows.Input.Key.Up) == 0, "Page Up and Up did not scroll the message back");
+        for (int press = 0; press < 40; press++) Press(System.Windows.Input.Key.PageDown);
+        Require(message.VerticalOffset == message.ScrollableHeight, "Page Down did not reach the last line");
+
+        text.Text = "One line";
+        message.UpdateLayout();
+        Require(!message.Focusable, "a message that fits again stayed a tab stop");
     }
 
     private static void Same(string? expected, string? actual) => Require(expected == actual, "expected " + (expected ?? "no warning") + ", received " + (actual ?? "no warning"));

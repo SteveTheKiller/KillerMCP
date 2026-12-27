@@ -34,6 +34,7 @@ namespace KillerMCP.Setup
                 if ((string)option.Tag == _initialBehavior) UpdateBehaviorBox.SelectedItem = option;
             TaskbarIdentity.Track(this);
             ScreenRoom.Attach(this, shadow: 8);
+            ScreenRoom.ScrollByKeyboard(StatusScroller);
             VersionLabel.SetVersion(Program.CurrentVersion);
             InstallLocation.Text = destination;
             ImageBrush grain = CreateGrain();

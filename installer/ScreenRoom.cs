@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
 
@@ -30,6 +31,10 @@ namespace KillerMCP.Setup
                 if (top != window.Top) window.Top = top;
             }
         }
+
+        /// <summary>Makes a message a tab stop while it scrolls. The arrow and page keys then work by themselves.</summary>
+        internal static void ScrollByKeyboard(ScrollViewer message) =>
+            message.ScrollChanged += (_, _) => message.Focusable = message.IsTabStop = message.ScrollableHeight > 0;
 
         internal static double Top(double top, double height, double shadow, double areaTop, double areaBottom) =>
             Math.Max(areaTop - shadow, Math.Min(top, areaBottom + shadow - height));
