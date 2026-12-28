@@ -30,7 +30,8 @@ internal static class ScanTimeLimitChecks
                 Console.Write("{\"id\":7}");
                 return true;
             case "/scan":
-                File.WriteAllText(Path.Combine(folder, "scan.txt"), string.Join(' ', args));
+                // The late scans run side by side and would write over each other. Nothing reads this file then.
+                if (mode != "late") File.WriteAllText(Path.Combine(folder, "scan.txt"), string.Join(' ', args));
                 if (mode == "late") Thread.Sleep(TimeSpan.FromSeconds(int.Parse(Value("/timeout"), System.Globalization.CultureInfo.InvariantCulture) + 12));
                 if (mode is "partial" or "cut" or "nothing")
                 {
