@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 ### Changed
 
 - When you move through setup, updates, and repair approvals with the keyboard, the marked button has a frame on its own round edge, as in the other Killer apps. Clicking a marked button hides the frame.
+- Under a Windows contrast theme, the tray menu takes the theme's own colors.
 
 ## [2.0.2] - 2026-12-27
 

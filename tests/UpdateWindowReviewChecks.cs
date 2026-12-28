@@ -5,6 +5,7 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Threading;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using KillerMCP.Notify;
 
@@ -35,6 +36,32 @@ internal static class UpdateWindowReviewChecks
         Console.WriteLine("PASS update window refuses same/older versions and offers newer (3 selected regressions)");
         CheckPreferenceDuringDownload(scratch, false);
         CheckPreferenceDuringDownload(scratch, true);
+        CheckTrayMenu();
+    }
+
+    // Under a Windows contrast theme the marked line of the tray menu takes Windows' own pair of selection colors.
+    internal static void CheckTrayMenu()
+    {
+        Brush window = new SolidColorBrush(Colors.White), windowText = new SolidColorBrush(Colors.Black),
+            highlight = new SolidColorBrush(Colors.Navy), highlightText = new SolidColorBrush(Colors.Yellow);
+        var refresh = typeof(UpdateWindow).Assembly.GetType("KillerFamily.Accessibility.HighContrastResources", true)!
+            .GetMethod("Refresh", BindingFlags.Static | BindingFlags.NonPublic, null, new[] { typeof(bool), typeof(Brush), typeof(Brush), typeof(Brush), typeof(Brush) }, null)!;
+        void Expect(string when, params Color[] expected)
+        {
+            // The tray makes its menu anew each time, so each look gets its own line.
+            var item = new MenuItem { Header = "Check for updates" };
+            item.ApplyTemplate();
+            typeof(MenuItem).GetProperty("IsHighlighted")!.GetSetMethod(true)!.Invoke(item, new object[] { true });
+            var shown = new[] { ((SolidColorBrush)((Border)item.Template.FindName("Face", item)).Background).Color, ((SolidColorBrush)item.Foreground).Color };
+            if (!shown.SequenceEqual(expected)) throw new InvalidOperationException("The marked line of the tray menu " + when + ": " + string.Join(", ", shown));
+        }
+        Color hover = Color.FromRgb(0x33, 0x33, 0x33);
+        Expect("in Black", hover, Colors.White);
+        refresh.Invoke(null, new object[] { true, window, windowText, highlight, highlightText });
+        try { Expect("under a contrast theme", Colors.Navy, Colors.Yellow); }
+        finally { refresh.Invoke(null, new object[] { false, window, windowText, highlight, highlightText }); }
+        Expect("after the contrast theme", hover, Colors.White);
+        Console.WriteLine("PASS the tray menu's marked line follows a contrast theme (1 selected regression)");
     }
 
     private static void CheckPreferenceDuringDownload(string scratch, bool externalChange)

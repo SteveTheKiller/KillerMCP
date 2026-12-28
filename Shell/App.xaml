@@ -7,6 +7,8 @@
                 <ResourceDictionary Source="/KillerMCP.Notify;component/Themes/Black.xaml"/>
                 <ResourceDictionary Source="/KillerMCP.Notify;component/Themes/Accents/Black/Magenta.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+        <!-- The marked line's text: white as in Black, and Windows' own selection color under a contrast theme (Controls/HighContrastResources.cs). -->
+        <SolidColorBrush x:Key="MenuHoverTextBrush" Color="#ffffff"/>
         <!-- The tray menu: the family ContextMenu, MenuItem and Separator from KillerUI
              Controls.xaml in Black with the Magenta accent. The grain sits over the items. The
              menu has no submenus, so the MenuItem template leaves out the submenu popup. -->
@@ -77,7 +79,7 @@
                             </Trigger>
                             <Trigger Property="IsHighlighted" Value="True">
                                 <Setter TargetName="Face" Property="Background" Value="{DynamicResource MenuHoverBrush}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource MenuHoverTextBrush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value="0.4"/></Trigger>
                         </ControlTemplate.Triggers>

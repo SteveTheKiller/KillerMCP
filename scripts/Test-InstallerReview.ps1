@@ -120,7 +120,7 @@ $manifest = [PSCustomObject]@{
     processTreeExe = Join-Path $artifacts 'bin\ProcessTreeReview\release\ProcessTreeReview.exe'
     setupAssembly = Join-Path $artifacts 'bin\KillerMCP.Setup\release\KillerMCP-Setup.exe'
     signerFixture = [IO.Path]::GetFullPath($SignedSetupPath)
-    minimumSelected = 21
+    minimumSelected = 22
 }
 foreach ($file in @($manifest.signerExe, $manifest.windowExe, $manifest.lifecycleExe, $manifest.processTreeExe, $manifest.setupAssembly)) {
     if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Compiled review artifact is missing: $file" }
@@ -174,7 +174,7 @@ function Invoke-Review([string]$Name, [string]$Exe, [string[]]$Arguments, [int]$
     Write-Output $output
 }
 Invoke-Review 'signer-path' $manifest.signerExe @($manifest.signerFixture) 5
-Invoke-Review 'window' $manifest.windowExe @() 5
+Invoke-Review 'window' $manifest.windowExe @() 6
 Invoke-Review 'lifecycle' $manifest.lifecycleExe @($manifest.setupAssembly) 9
 Invoke-Review 'process-tree' $manifest.processTreeExe @($manifest.setupAssembly) 2
-Write-Output 'All 21 selected installer reviews passed.'
+Write-Output 'All 22 selected installer reviews passed.'
