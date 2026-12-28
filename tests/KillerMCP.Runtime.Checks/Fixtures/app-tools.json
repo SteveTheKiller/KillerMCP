@@ -40,7 +40,7 @@
   {"name":"killershot_set_capture_note","description":"Set or clear the note on one capture in KillerShot's library, replacing its current note. Use the id from killershot_recent."},
   {"name":"killershot_open_in_editor","description":"Open an image file in the KillerShot editor on the user's screen for annotation, redaction or cropping."},
   {"name":"killerpdf_crop","description":"Crop or resize all or the selected pages of a local PDF into a new PDF, or clear a crop. Boxes are x,y,width,height in PDF points. Never changes the source."},
-  {"name":"killer_create_pdf","description":"Create a new PDF from HTML or plain text. Use this to turn agent output or data from a Killer app into a PDF."},
+  {"name":"killer_create_pdf","description":"Create a new PDF from HTML or plain text, given as content or as the path to a local HTML file. Use this to turn agent output or data from a Killer app into a PDF. The network is never used, so web fonts, pictures and style sheets from the web stay out, and scripts don't run. A local file can use the pictures, fonts and CSS files in its own folder. Returns the page count, and warnings that name everything left out."},
   {"name":"killerscan_export_report_pdf","description":"Scan a network and create a PDF report with a device table."},
   {"name":"killerscan_save_report_note","description":"Scan a network and save the device report as a new KillerNotes note."},
   {"name":"killendar_export_agenda_pdf","description":"Export a Killendar agenda to a new PDF."},

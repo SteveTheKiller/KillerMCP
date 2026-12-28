@@ -6,12 +6,28 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ## [2.0.3] - 2026-12-28
 
-2.0.3 makes it easier to see which button is marked when you use setup, updates, and repairs with the keyboard.
+2.0.3 makes PDFs from HTML look the way the page was written, and shows Claude Code the tools it loads.
+
+### Fixed
+
+- `killer_create_pdf` leaves a page's own styles alone, prints no second heading, and takes the title from the page when none is given.
+- When `killer_create_pdf` leaves out web fonts, pictures or scripts, its answer names them instead of only saying that it worked.
+- In Claude Code, tools loaded with `killermcp_load_tools` show up under their own names. For apps that don't show them, the answer tells the agent how to run them.
+- A refused tool call names every wrong or missing argument at once, with the ones the tool accepts.
+- PDFs made from HTML, notes and reports name KillerPDF as their creator, and no longer carry the browser's details.
+- `killerpdf_set_metadata` can empty a property, such as the author's name.
 
 ### Changed
 
+- With a KillerPDF older than 2.0.2, `killerpdf_set_metadata` says that the old values can still be read in the new file.
 - When you move through setup, updates, and repair approvals with the keyboard, the marked button has a frame on its own round edge, as in the other Killer apps. Clicking a marked button hides the frame.
 - Under a Windows contrast theme, the tray menu takes the theme's own colors.
+
+### Added
+
+- `killer_create_pdf` can make the PDF from a local HTML file, with the pictures, fonts and CSS files from that file's own folder.
+- `killer_create_pdf` takes an author, subject and keywords, has settings for the heading and the plain styles, and answers with the page count.
+- With KillerPDF 2.0.2 or later, `killerpdf_set_metadata` also sets the producer.
 
 ## [2.0.2] - 2026-12-27
 

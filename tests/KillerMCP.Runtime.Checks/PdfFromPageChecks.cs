@@ -129,6 +129,18 @@ internal static class PdfFromPageChecks
             Require(Warnings(answer).Single() is { Length: < 1500 } many && many.Contains("490 more", StringComparison.Ordinal), "A long list must be cut and say so: " + string.Join("\n", Warnings(answer)));
             Console.WriteLine("PASS blocked parts are named");
 
+            // An agent can be handed any page, so a long and broken one must not keep the host busy.
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var part in new[] { "'\\", "\"\\", "url('\\", "@import '\\", "url(", "/*", "@import ", "url(a" })
+                foreach (var around in new[] { "<style>{0}</style>", "<p style=\"{0}\">x</p>", "{0}" })
+                    _ = HtmlPage.Read(string.Format(CultureInfo.InvariantCulture, around, string.Concat(Enumerable.Repeat(part, 900_000 / part.Length))));
+            foreach (var part in new[] { "<h1", "<h1>", "<title>", "<template>", "<img srcset='a", "<!--", "<style>", "<", "</head>" })
+                _ = HtmlPage.Read(string.Concat(Enumerable.Repeat(part, 900_000 / part.Length)));
+            Require(clock.Elapsed < TimeSpan.FromSeconds(60), "Broken pages took " + clock.Elapsed);
+            Console.WriteLine("PASS long broken pages");
+            (page, _, answer) = await Make(new() { ["content"] = "<style>p{content:'open\n}b{background:url(https://after.example/a.png)}</style>" });
+            Require(Warnings(answer).Single().Contains("https://after.example/a.png", StringComparison.Ordinal), "An open quote hid an address on a later line.");
+
             // A local page and its folder.
             var folder = Path.Combine(root, "site");
             Directory.CreateDirectory(Path.Combine(folder, "css"));
