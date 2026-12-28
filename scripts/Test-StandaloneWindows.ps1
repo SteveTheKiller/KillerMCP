@@ -57,7 +57,8 @@ try {
     $panel.Children.Add($ring) | Out-Null
     $ring.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.FrameworkElement]::LoadedEvent))
     $window.UpdateLayout()
-    if ($ring.BorderBrush.ToString() -ne '#FFFF2BBD' -and -not [Windows.SystemParameters]::HighContrast) { throw "$Kind does not resolve its local focus accent: $($ring.BorderBrush)." }
+    $stroke = $ring.GetType().GetProperty('Stroke', [Reflection.BindingFlags]'Instance,NonPublic').GetValue($ring)
+    if ("$stroke" -ne '#FFFF2BBD' -and -not [Windows.SystemParameters]::HighContrast) { throw "$Kind does not resolve its local focus accent: $stroke." }
     $bitmap = [Windows.Media.Imaging.RenderTargetBitmap]::new([int]$window.ActualWidth, [int]$window.ActualHeight, 96, 96, [Windows.Media.PixelFormats]::Pbgra32)
     $bitmap.Render($window)
     $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new()
