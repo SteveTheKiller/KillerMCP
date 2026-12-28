@@ -265,10 +265,18 @@ public static partial class KillerShellAdapter
         bool Contains(JsonObject row, string field) => row[field] is JsonValue value && value.TryGetValue<string>(out var text) && text.Contains(protectedFilter, StringComparison.OrdinalIgnoreCase);
         var matches = rows.OfType<JsonObject>().Where(row => Contains(row, "name") || Contains(row, "path") || Contains(row, "commandLine")
             || row["pid"]?.ToString() == protectedFilter).ToArray();
-        var sourceLimited = root["limitReached"] is JsonValue limited && limited.TryGetValue<bool>(out var reached) && reached;
         root[command] = new JsonArray(matches.Take(limit).Select(row => row.DeepClone()).ToArray());
-        root["limitReached"] = sourceLimited || matches.Length > limit;
+        SetFilteredLimits(root, matches.Length > limit);
         return new AppCallResult(ProtectDetailRows(root.ToJsonString(), command));
+    }
+
+    // KillerShell's limitReached is about the rows it read here without the filter. After filtering, that only
+    // means that some rows were never looked at, which is what scanLimitReached says.
+    private static void SetFilteredLimits(JsonObject root, bool moreMatches)
+    {
+        bool Set(string name) => root[name] is JsonValue value && value.TryGetValue<bool>(out var set) && set;
+        root["scanLimitReached"] = Set("limitReached") || Set("scanLimitReached");
+        root["limitReached"] = moreMatches;
     }
 
     private static async Task<AppCallResult> SearchAsync(string path, JsonElement input, bool timeLimit, CancellationToken cancellationToken)
@@ -373,9 +381,8 @@ public static partial class KillerShellAdapter
         bool Contains(JsonObject row, string field) => row[field] is JsonValue value && value.TryGetValue<string>(out var text) && text.Contains(filter, StringComparison.OrdinalIgnoreCase);
         var rows = root["events"]!.AsArray();
         var kept = rows.OfType<JsonObject>().Where(row => Contains(row, "provider") || Contains(row, "message") || row["id"]?.ToString() == filter).Select(row => row.DeepClone()).ToArray();
-        var sourceLimited = root["limitReached"] is JsonValue limited && limited.TryGetValue<bool>(out var reached) && reached;
         root["events"] = new JsonArray(kept.Take(limit).ToArray());
-        root["limitReached"] = sourceLimited || kept.Length > limit;
+        SetFilteredLimits(root, kept.Length > limit);
         return new AppCallResult(root.ToJsonString());
     }
 
@@ -544,7 +551,7 @@ public static partial class KillerShellAdapter
         if (filter)
         {
             properties["level"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray([.. EventLevels.Select(level => JsonValue.Create(level))]), ["description"] = "Only entries of this level" };
-            properties["filter"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 256, ["description"] = "Only entries whose source or message contains this text, or whose event ID is this number. Looks through the newest 100 entries, of the chosen level when one is given." };
+            properties["filter"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 256, ["description"] = "Only entries whose source or message contains this text, or whose event ID is this number. Looks through the newest 100 entries, of the chosen level when one is given. scanLimitReached in the answer means there are older entries it didn't look at." };
         }
         return new() { ["type"] = "object", ["properties"] = properties, ["required"] = new JsonArray("log"), ["additionalProperties"] = false };
     }

@@ -21,14 +21,15 @@ internal static class AdapterSafetyReviewChecks
                 new { pid = 42, name = "fixture", path = @"C:\fixture.exe", commandLine = "fixture --password hunter-secret --mode status" },
                 new { pid = 43, name = "long-fixture", path = @"C:\fixture.exe", commandLine = new string('x', 2000) + " match-beyond-cut --password hunter-secret" }
             };
-            Console.Write(JsonSerializer.Serialize(new { processes = rows.Where(row => filter < 0 || row.commandLine.Contains(args[filter + 1], StringComparison.OrdinalIgnoreCase) || row.name.Contains(args[filter + 1], StringComparison.OrdinalIgnoreCase)).ToArray() })); return true;
+            Console.Write(JsonSerializer.Serialize(new { processes = rows.Where(row => filter < 0 || row.commandLine.Contains(args[filter + 1], StringComparison.OrdinalIgnoreCase) || row.name.Contains(args[filter + 1], StringComparison.OrdinalIgnoreCase)).ToArray(), limitReached = true })); return true;
         }
         if (args[0] == "events")
         {
             // Scans, stops and reports its limits the way KillerShell does.
             string? Option(string name) => Array.IndexOf(args, name) is >= 0 and var at ? args[at + 1] : null;
             var limit = int.Parse(Option("--limit")!, System.Globalization.CultureInfo.InvariantCulture);
-            var log = Enumerable.Range(0, 6).Select(number => number < 3 ? "Password=events-secret; ordinary" : "plain entry " + number)
+            // The System log is longer than the 100 entries that the adapter reads for a filter.
+            var log = Enumerable.Range(0, args[1] == "System" ? 150 : 6).Select(number => number < 3 ? "Password=events-secret; ordinary" : "plain entry " + number)
                 .Select(message => new { id = 7, provider = "Fixture", message, level = Option("--level") ?? "" }).ToArray();
             var matched = log.Where(row => Option("--filter") is not { } text || row.message.Contains(text, StringComparison.OrdinalIgnoreCase)).ToArray();
             var more = matched.Length > limit;
@@ -128,6 +129,24 @@ internal static class AdapterSafetyReviewChecks
             }
             var cut = JsonDocument.Parse((await Call(shell, "killershell_read_event_log", new { log = "Application", filter = "ordinary", limit = 2 })).Text).RootElement;
             if (cut.GetProperty("events").GetArrayLength() != 2 || !cut.GetProperty("limitReached").GetBoolean()) throw new InvalidOperationException("A cut event list did not say so: " + cut);
+            // limitReached means more matches than asked for. scanLimitReached means rows that nobody looked at.
+            foreach (var (tool, property, input, rows, limitReached, scanLimitReached) in new (string, string, object, int, bool, bool)[]
+            {
+                ("killershell_read_event_log", "events", new { log = "System", filter = "no-such-text" }, 0, false, true),
+                ("killershell_read_event_log", "events", new { log = "System", filter = "ordinary", limit = 3 }, 3, false, true),
+                ("killershell_read_event_log", "events", new { log = "System", filter = "ordinary", limit = 2 }, 2, true, true),
+                ("killershell_list_processes", "processes", new { detail = true, filter = "no-such-text" }, 0, false, true),
+                ("killershell_list_processes", "processes", new { detail = true, filter = "fixture", limit = 1 }, 1, true, true),
+            })
+            {
+                var answer = await Call(shell, tool, input);
+                if (answer.IsError) throw new InvalidOperationException(tool + " failed: " + answer.Text);
+                var limits = JsonDocument.Parse(answer.Text).RootElement;
+                if (limits.GetProperty(property).GetArrayLength() != rows || limits.GetProperty("limitReached").GetBoolean() != limitReached
+                    || !limits.TryGetProperty("scanLimitReached", out var scan) || scan.GetBoolean() != scanLimitReached)
+                    throw new InvalidOperationException(tool + " gave the wrong limits for " + input + ": " + answer.Text);
+            }
+            Console.WriteLine("PASS a filter tells more matches from rows it didn't look at");
             foreach (object bad in new object[] { new { log = "Application", level = "Loud" }, new { log = "Application", filter = "--level" }, new { log = "Application", filter = 4 } })
                 if (!(await Call(shell, "killershell_read_event_log", bad)).IsError) throw new InvalidOperationException("The event log accepted bad input " + bad);
             Console.WriteLine("PASS event filters run after masking");

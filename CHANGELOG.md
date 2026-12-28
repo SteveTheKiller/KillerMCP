@@ -15,6 +15,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - In Claude Code, tools loaded with `killermcp_load_tools` show up under their own names. For apps that don't show them, the answer tells the agent how to run them.
 - A refused tool call names every wrong or missing argument at once, with the ones the tool accepts.
 - Tools that can't use what they were given, such as a date that doesn't exist, broken Base64 or a reversed address range, say what is wrong and what they take instead of failing.
+- When a filter for the event log or for process details finds nothing, the answer no longer claims that there are more matches. It says when some entries weren't looked at.
 - Tools no longer take half a second longer when the call log can't be written.
 - PDFs made from HTML, notes and reports name KillerPDF as their creator, and no longer carry the browser's details.
 - `killerpdf_set_metadata` can empty a property, such as the author's name.
