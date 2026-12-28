@@ -10,8 +10,10 @@ internal static class ProgressiveDiscoveryChecks
 {
     public static async Task RunAsync()
     {
+        WrongInputChecks.RunBlockedLog();
         ToolSafetyChecks.Run();
         ToolArgumentChecks.Run();
+        WrongInputChecks.Run();
         CatalogAndGroupingChecks();
         SearchRankingChecks();
         await DynamicDiscoveryChecksAsync();

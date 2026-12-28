@@ -34,7 +34,8 @@ internal static class ToolCallLog
                     stream.Write(bytes);
                     return;
                 }
-                catch (IOException) when (attempt < Attempts)
+                // Another process has the file for a moment. Without a folder to write in, waiting would only slow down every call.
+                catch (IOException) when (attempt < Attempts && Directory.Exists(System.IO.Path.GetDirectoryName(Path)))
                 {
                     Thread.Sleep(20 * attempt);
                 }

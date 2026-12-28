@@ -437,7 +437,8 @@ internal static partial class BuiltInTools
     }
     private static object Ipv4Subnet(JsonElement arguments)
     {
-        var subnet = Ipv4Tools.CalculateSubnet(arguments.GetProperty("address").GetString()!);
+        var subnet = Try(() => Ipv4Tools.CalculateSubnet(Text(arguments, "address")),
+            "address must be an IPv4 address with a prefix length from 0 to 32, such as 192.0.2.0/24.");
         var value = new Dictionary<string, object?>
         {
             ["cidr"] = subnet.Cidr,
