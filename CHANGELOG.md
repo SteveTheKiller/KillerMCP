@@ -4,7 +4,7 @@ All notable changes to KillerMCP are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.0.3] - Unreleased
+## [2.0.3] - 2026-12-28
 
 2.0.3 makes it easier to see which button is marked when you use setup, updates, and repairs with the keyboard.
 
