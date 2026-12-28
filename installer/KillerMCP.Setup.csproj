@@ -12,6 +12,8 @@
     <AssemblyVersion>2.0.3.0</AssemblyVersion>
     <FileVersion>2.0.3.0</FileVersion>
     <DefineConstants Condition="'$(StorePackage)' == 'true'">$(DefineConstants);STORE_PACKAGE</DefineConstants>
+    <!-- With it, setup would name the folder it was built in. -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.IO.Compression" />
