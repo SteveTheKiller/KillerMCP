@@ -19,12 +19,12 @@ internal static class PdfOptionReviewChecks
     {
         if (Environment.GetEnvironmentVariable(VersionVariable) is not { Length: > 0 } version || args.Length == 0 || args[0].StartsWith("--review", StringComparison.Ordinal)) return false;
         if (args[0] == "--version") { Console.Write(version); return true; }
-        if (args[0] == "--help") { Console.Write(string.Join("\n", Markers.Select(marker => "  " + marker + " <in.pdf>  ").Append("  --batch-render <in> <out>")) + "\n"); return true; }
+        if (args[0] == "--help") { Console.Write(string.Join("\n", Markers.Select(marker => "  " + marker + " <in.pdf>  ").Append("  --batch-render <in> <out>").Append(version == "2.0.2" ? "  killerpdf set-metadata <in.pdf> <out.pdf> [--creator <c>] [--producer <p>]" : "")) + "\n"); return true; }
         File.WriteAllText(Environment.GetEnvironmentVariable(LogVariable)!, JsonSerializer.Serialize(new { arguments = args, input = args.Contains("--secrets-stdin") ? Console.In.ReadToEnd() : "" }));
         if (args.Contains("--dry-run")) { Console.Write("Would redact 2 areas on 1 pages:\n  Page 1: 2 matches"); return true; }
         foreach (var path in args.Where(argument => Path.GetFileName(Path.GetDirectoryName(argument) ?? "").StartsWith("killermcp-pdf-", StringComparison.Ordinal)))
             if (Path.HasExtension(path)) File.WriteAllText(path, "fixture"); else Directory.CreateDirectory(path);
-        Console.Write("{}");
+        Console.Write(args[0] == "--set-metadata" ? "Fixture note about a signed file" : "{}");
         return true;
     }
 
@@ -104,6 +104,18 @@ internal static class PdfOptionReviewChecks
             foreach (var name in new[] { "killerpdf_redact", "killerpdf_run_macro" })
                 Require((await Call(next[name], ("text", "fixture"), ("allowMissing", true))).Arguments.Contains("--allow-missing"), name + " dropped allowMissing.");
             Console.WriteLine("PASS allowMissing waits for KillerPDF 2.0.0");
+
+            // Until 2.0.2 KillerPDF leaves the old properties readable in the file, and someone may be removing a name.
+            var old = await Call(next["killerpdf_set_metadata"], ("author", ""));
+            Require(!Has(next["killerpdf_set_metadata"], "producer"), "Producer was offered to a KillerPDF that can't set it.");
+            Require(old.Result.Text.Contains("\"warning\":", StringComparison.Ordinal) && old.Result.Text.Contains("2.0.2", StringComparison.Ordinal), "Nothing says that the old values are still in the file: " + old.Result.Text);
+            Require(next["killerpdf_set_metadata"].Tool.Description.Contains("2.0.2", StringComparison.Ordinal), "The description does not say it either.");
+            var metadata = (await Tools("2.0.2"))["killerpdf_set_metadata"];
+            var renewed = await Call(metadata, ("title", "Fixture"), ("producer", "Own"));
+            Require(renewed.Arguments.SkipWhile(argument => argument != "--producer").Skip(1).FirstOrDefault() == "Own", "Producer was dropped.");
+            Require(!renewed.Result.Text.Contains("\"warning\":", StringComparison.Ordinal) && renewed.Result.Text.Contains("Fixture note about a signed file", StringComparison.Ordinal), "The answer must have KillerPDF's own words only: " + renewed.Result.Text);
+            Require(!(await Call(metadata, ("title", "Fixture"))).Arguments.Contains("--producer"), "Producer was set unasked.");
+            Console.WriteLine("PASS PDF properties, and what an older KillerPDF leaves behind");
 
             // Leaving these out keeps what the PDF has, so a default would tell a client the wrong thing.
             foreach (var (name, properties) in new[] { ("killerpdf_set_layer", new[] { "visible", "locked" }), ("killerpdf_initial_view", ["hideToolbar", "hideMenu", "hideWindowUi", "fitWindow", "centerWindow", "showTitle"]) })

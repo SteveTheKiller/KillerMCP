@@ -46,9 +46,9 @@ public static partial class KillerPdfAdapter
         yield return FileOperation(ToolSafety.Additive, "killerpdf_reverse_pages", "--reverse-pages <in.pdf>", "Reverse the order of all or the selected pages of a local PDF into a new PDF. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["pages"] = PageRange() }, "path", "output"),
             (input, output) => Options(["--reverse-pages", String(input, "path"), output], input, ("pages", "--pages")));
-        yield return FileOperation(ToolSafety.Additive, "killerpdf_set_metadata", "--set-metadata <in.pdf>", "Change a local PDF's title, author, subject, keywords or creator into a new PDF. Fields not supplied stay as they are. Never changes the source.",
-            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["title"] = Text(1024, null, "Document title"), ["author"] = Text(1024, null, "Document author"), ["subject"] = Text(1024, null, "Document subject"), ["keywords"] = Text(1024, null, "Document keywords"), ["creator"] = Text(1024, null, "Creating application") }, "path", "output"),
-            (input, output) => Options(["--set-metadata", String(input, "path"), output], input, ("title", "--title"), ("author", "--author"), ("subject", "--subject"), ("keywords", "--keywords"), ("creator", "--creator")));
+        yield return FileOperation(ToolSafety.Additive, "killerpdf_set_metadata", "--set-metadata <in.pdf>", "Change a local PDF's title, author, subject, keywords, creator or producer into a new PDF. An empty value removes that field, and fields not supplied stay as they are, except that KillerPDF names itself as the producer. Never changes the source.",
+            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["title"] = Field("Document title"), ["author"] = Field("Document author"), ["subject"] = Field("Document subject"), ["keywords"] = Field("Document keywords"), ["creator"] = Field("Creating application"), ["producer"] = Field("Application that wrote the PDF. KillerPDF when omitted.") }, "path", "output"),
+            (input, output) => [.. new[] { "--set-metadata", String(input, "path"), output }, .. new[] { "title", "author", "subject", "keywords", "creator", "producer" }.Where(name => input.TryGetProperty(name, out _)).SelectMany(name => new[] { "--" + name, String(input, name) })]);
         yield return FileOperation(ToolSafety.Additive, "killerpdf_set_bookmarks", "--set-bookmarks <in.pdf>", "Import bookmarks from a bookmark data file into a new PDF, adding to or replacing the existing ones. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["bookmarks"] = Text(1024, null, "Absolute path to a bookmark data JSON file"), ["replace"] = Boolean(false) }, "path", "output", "bookmarks"),
             (input, output) => Options(["--set-bookmarks", String(input, "path"), output, String(input, "bookmarks")], input, ("replace", "--replace")))
@@ -402,6 +402,13 @@ public static partial class KillerPdfAdapter
         return match.Success && (!pattern.EndsWith('$') || match.Index + match.Length == text.Length);
     }
 
+    // A property of a PDF, which can also be emptied.
+    private static JsonObject Field(string description)
+    {
+        var value = AdapterHelpers.Text(1024, 0);
+        value["description"] = description;
+        return value;
+    }
     private static JsonObject Text(int maxLength, string? pattern = null, string? description = null)
     {
         var value = AdapterHelpers.Text(maxLength);

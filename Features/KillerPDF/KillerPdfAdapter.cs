@@ -58,6 +58,16 @@ public static partial class KillerPdfAdapter
             if (operation.Tool.Name == "killerpdf_sign" && confirmSign is null && !OperatingSystem.IsWindows()) continue;
             if (KillerPdfCapabilities.Supports(help.StandardOutput, operation.Marker) && ForVersion(operation, installedVersion) is { } definition)
             {
+                // KillerPDF 2.0.2 sets the producer and takes the old values out of the file. Both came together.
+                if (definition.Tool.Name == "killerpdf_set_metadata" && !help.StandardOutput.Contains("--producer", StringComparison.Ordinal))
+                {
+                    definition = Without(definition, "producer");
+                    definition = definition with
+                    {
+                        Warning = OldPropertiesStay,
+                        Tool = definition.Tool with { Description = "Change a local PDF's title, author, subject, keywords or creator into a new PDF. An empty value removes that field, and fields not supplied stay as they are. Never changes the source. " + OldPropertiesStay },
+                    };
+                }
                 adapters.Add(new AppAdapter(definition.Tool, (input, token) => RunOperation(path!, definition, input, token, confirm)));
             }
         }
@@ -69,6 +79,8 @@ public static partial class KillerPdfAdapter
         if (KillerPdfCapabilities.Supports(help.StandardOutput, "--verify | /verify")) adapters.Add(new AppAdapter(VerifyTool(), (input, token) => Verify(path!, input, token)));
         return adapters;
     }
+
+    private const string OldPropertiesStay = "The old values can still be read in the new file. KillerPDF 2.0.2 or later takes them out.";
 
     // KillerPDF 1.9 takes passwords on standard input (--secrets-stdin) and added the split rules and the flatten
     // color and compression options. An older KillerPDF could only get a password on its command line, where other
@@ -386,6 +398,7 @@ public static partial class KillerPdfAdapter
             // name the destination the caller asked for instead.
             var messages = string.Join("\n", new[] { response.StandardOutput.Trim(), response.StandardError.Trim() }.Where(text => text.Length > 0))
                 .Replace(staged, destination, StringComparison.OrdinalIgnoreCase);
+            if (definition.Warning is { } warning) return Ok(JsonSerializer.Serialize(new { output = destination, created, messages = Limit(messages), warning }));
             if (messages.Length == 0) return Ok(JsonSerializer.Serialize(new { output = destination, created }));
             return Ok(JsonSerializer.Serialize(messages.Length <= MessageLimit
                 ? (object)new { output = destination, created, messages }
@@ -594,6 +607,8 @@ public static partial class KillerPdfAdapter
         public int[] SuccessCodes { get; init; } = [0];
         // An action whose command needs a private folder, for a file it reads or an output path it never writes.
         public bool NeedsFolder { get; init; }
+        // What every answer must say, because the installed KillerPDF does less than the user may think.
+        public string? Warning { get; init; }
     }
     private enum OutputKind { File, Directory, Action, Report }
 
