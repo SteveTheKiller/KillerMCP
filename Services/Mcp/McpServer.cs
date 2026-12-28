@@ -15,6 +15,7 @@ internal static class McpServer
     private const int MaximumRunningCalls = 32;
     private const int MaximumLocalCalls = 8;
     private const int MaximumWaitingLists = 8;
+    private const int MaximumListeners = 8;
     private static readonly JsonElement EmptyArguments = JsonDocument.Parse("{}").RootElement.Clone();
 
     public static async Task RunAsync(string[]? arguments = null)
@@ -64,8 +65,25 @@ internal static class McpServer
         }
         var serverInfo = new { name = "KillerMCP", version = currentVersion };
         var capabilities = new { tools = new { listChanged = !session.AllTools } };
-        // A 2026-07-28 client has no session to send notices on, so discovery never promises them.
-        var standaloneCapabilities = new { tools = new { listChanged = false } };
+        // A 2026-07-28 client has no session. It asks for notices with subscriptions/listen, which stays open
+        // until the client cancels it, and every notice names the request it belongs to.
+        var listeners = new System.Collections.Concurrent.ConcurrentDictionary<string, JsonElement>(StringComparer.Ordinal);
+        void Listen(JsonElement id, JsonElement request)
+        {
+            if (!request.GetProperty("params").TryGetProperty("notifications", out var wanted) || wanted.ValueKind != JsonValueKind.Object)
+                throw new McpRequestException(-32602, "subscriptions/listen needs params.notifications with the notices you want.");
+            var key = RequestKey(id);
+            if (listeners.ContainsKey(key) || running.ContainsKey(key)) throw new McpRequestException(-32600, "A request with this id is still running.");
+            if (listeners.Count >= MaximumListeners) throw new McpRequestException(-32000, $"KillerMCP already has {MaximumListeners} open subscriptions. Cancel one first.");
+            // The tool list is the only thing here that changes, so nothing else is agreed to.
+            var tools = !session.AllTools && wanted.TryGetProperty("toolsListChanged", out var asked) && asked.ValueKind == JsonValueKind.True;
+            Send(new
+            {
+                jsonrpc = "2.0", method = "notifications/subscriptions/acknowledged",
+                @params = new { _meta = ProtocolVersions.Subscription(id), notifications = tools ? (object)new { toolsListChanged = true } : new { } },
+            });
+            if (tools) listeners[key] = id;
+        }
         // In progressive mode the list follows what this session loaded, so a client must not reuse it.
         int? listFresh = session.AllTools ? null : 0;
         // Every result goes through here, so a client on 2026-07-28 always gets the fields that version requires.
@@ -113,11 +131,12 @@ internal static class McpServer
                 if (method == "notifications/initialized") Volatile.Write(ref initialized, true);
                 if (method == "notifications/cancelled"
                     && request.TryGetProperty("params", out var cancelParams) && cancelParams.ValueKind == JsonValueKind.Object
-                    && cancelParams.TryGetProperty("requestId", out var cancelledId)
-                    && running.TryGetValue(RequestKey(cancelledId), out var cancelled))
+                    && cancelParams.TryGetProperty("requestId", out var cancelledId))
                 {
+                    listeners.TryRemove(RequestKey(cancelledId), out _);
                     // The call can finish and release its source between the lookup and here.
-                    try { cancelled.Cancel(); } catch (ObjectDisposedException) { }
+                    if (running.TryGetValue(RequestKey(cancelledId), out var cancelled))
+                        try { cancelled.Cancel(); } catch (ObjectDisposedException) { }
                 }
                 return;
             }
@@ -176,9 +195,12 @@ internal static class McpServer
                         }
                         else result = await ToolRegistry.CallAsync(callParams, json, source.Token).ConfigureAwait(false);
                         // The notice goes before the reply, so a client that lists again after the reply sees the new list.
-                        // Only a client that finished the handshake can take notices; a 2026-07-28 request has no session to tell.
+                        // Only a client that finished the handshake, or one that opened a subscription, can take notices.
                         if (listChanged && !standalone && Volatile.Read(ref initialized))
                             Send(new { jsonrpc = "2.0", method = "notifications/tools/list_changed" });
+                        if (listChanged)
+                            foreach (var listener in listeners.Values)
+                                Send(new { jsonrpc = "2.0", method = "notifications/tools/list_changed", @params = new { _meta = ProtocolVersions.Subscription(listener) } });
                         // A cancelled request gets no reply, and a result too large to send is an error instead.
                         if (!source.IsCancellationRequested)
                         {
@@ -230,12 +252,17 @@ internal static class McpServer
             // request must never end the process. Failures go back as JSON-RPC errors on that id.
             try
             {
+                if (method == "subscriptions/listen" && standalone)
+                {
+                    Listen(id, request);
+                    return;
+                }
                 string Instructions() => "Use KillerMCP tools by task. Exact tool names are optional when the request is clear." + session.Instruction() + UpdateChecker.Instruction(BuiltInTools.Status);
                 object result = method switch
                 {
                     "initialize" when !standalone => new { protocolVersion = ProtocolVersions.Agree(request), capabilities, serverInfo, instructions = Instructions() },
                     "ping" when !standalone => new { },
-                    "server/discover" when standalone => new { supportedVersions = ProtocolVersions.Supported, capabilities = standaloneCapabilities, instructions = Instructions() },
+                    "server/discover" when standalone => new { supportedVersions = ProtocolVersions.Supported, capabilities, instructions = Instructions() },
                     "tools/list" => new { tools = session.Listed(ToolRegistry.Tools) },
                     _ => throw new McpRequestException(-32601, $"Method not found: {method}"),
                 };

@@ -11,6 +11,7 @@ internal static class ProgressiveDiscoveryChecks
     public static async Task RunAsync()
     {
         ToolSafetyChecks.Run();
+        ToolArgumentChecks.Run();
         CatalogAndGroupingChecks();
         SearchRankingChecks();
         await DynamicDiscoveryChecksAsync();
@@ -98,6 +99,28 @@ internal static class ProgressiveDiscoveryChecks
             var standaloneList = await host.RequestAsync("tools/list", new Dictionary<string, object> { ["_meta"] = meta });
             if (standaloneList.GetProperty("result").GetProperty("ttlMs").GetInt32() != 0) failures.Add("A progressive tools/list must have ttlMs 0.");
             if (!ToolNames(standaloneList).Contains("hash_text_private", StringComparer.Ordinal)) failures.Add("A standalone list must show tools loaded in this process.");
+            if (!standalone.GetRawText().Contains("killermcp_run_tool", StringComparison.Ordinal)) failures.Add("The load answer must say how to run a tool the client does not show.");
+
+            // A 2026-07-28 client asks for notices with subscriptions/listen, and each one names that request.
+            var discovered = await host.RequestAsync("server/discover", new Dictionary<string, object> { ["_meta"] = meta });
+            if (!discovered.GetProperty("result").GetProperty("capabilities").GetProperty("tools").GetProperty("listChanged").GetBoolean())
+                failures.Add("Discovery must promise list notices in progressive mode.");
+            host.Send("listen-1", "subscriptions/listen", new Dictionary<string, object> { ["_meta"] = meta, ["notifications"] = new { toolsListChanged = true, promptsListChanged = true } });
+            host.Send("listen-2", "subscriptions/listen", new Dictionary<string, object> { ["_meta"] = meta, ["notifications"] = new { promptsListChanged = true } });
+            await host.RequestAsync("tools/call", new Dictionary<string, object> { ["name"] = "killermcp_load_tools", ["arguments"] = new { groups = new[] { "photography" } }, ["_meta"] = meta });
+            var heard = host.Notifications.Select(note => note.GetProperty("method").GetString() + " " + note.GetProperty("params").GetRawText()).ToArray();
+            if (!heard.SequenceEqual(
+            [
+                """notifications/subscriptions/acknowledged {"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"},"notifications":{"toolsListChanged":true}}""",
+                """notifications/subscriptions/acknowledged {"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-2"},"notifications":{}}""",
+                """notifications/tools/list_changed {"_meta":{"io.modelcontextprotocol/subscriptionId":"listen-1"}}""",
+            ])) failures.Add("A listening client must be acknowledged and then told of the load, got: " + string.Join(" | ", heard));
+            host.Notifications.Clear();
+            host.Notify("notifications/cancelled", new { requestId = "listen-1" });
+            await host.RequestAsync("tools/call", new Dictionary<string, object> { ["name"] = "killermcp_load_tools", ["arguments"] = new { groups = new[] { "photography" }, unload = true }, ["_meta"] = meta });
+            if (host.Notifications.Count != 0) failures.Add("A client that stopped listening must not be told anything.");
+            var malformed = await host.RequestAsync("subscriptions/listen", new Dictionary<string, object> { ["_meta"] = meta });
+            if (!malformed.TryGetProperty("error", out var malformedError) || malformedError.GetProperty("code").GetInt32() != -32602) failures.Add("Listening without a filter must be refused.");
 
             var groups = await host.RequestAsync("tools/call", new { name = "killermcp_list_groups", arguments = new { } });
             var groupText = groups.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!;
@@ -242,6 +265,9 @@ internal static class ProgressiveDiscoveryChecks
         }
 
         public void Notify(string method, object parameters) => Write(new { jsonrpc = "2.0", method, @params = parameters });
+
+        /// <summary>Sends a request that stays open instead of getting a reply.</summary>
+        public void Send(string id, string method, object parameters) => Write(new { jsonrpc = "2.0", id, method, @params = parameters });
 
         public async Task<JsonElement> RequestAsync(string method, object parameters)
         {

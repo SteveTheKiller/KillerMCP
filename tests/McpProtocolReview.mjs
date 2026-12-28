@@ -121,7 +121,7 @@ export async function runReview(hostPath, scratchPath, mode, fixturePath) {
       const found = (await direct.request('server/discover', current())).result;
       assert.equal(found.resultType, 'complete');
       assert.equal(found.supportedVersions[0], '2026-07-28');
-      assert.deepEqual(found.capabilities, { tools: { listChanged: false } });
+      assert.deepEqual(found.capabilities, { tools: { listChanged: true } });
       assert.ok(Number.isInteger(found.ttlMs) && found.ttlMs >= 0 && found.cacheScope === 'private' && found.instructions);
       assert.equal(found._meta[key + 'serverInfo'].name, 'KillerMCP');
       for (const [name, args] of [['encode_base64', { text: 'ready' }], ['calculate_nd_exposure', { baseSeconds: 1, stops: 3 }]]) {

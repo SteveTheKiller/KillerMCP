@@ -29,7 +29,7 @@ internal sealed class ToolSession(bool allTools)
                 group = new { type = "string", maxLength = 64, description = "Only search this group, as killermcp_list_groups names it" },
                 limit = new { type = "integer", minimum = 1, maximum = 50, @default = 15, description = "Most results to return" },
             }, ["query"]),
-        Tool(ToolSafety.ReadOnly, "killermcp_load_tools", "Add groups or single tools to this session's tool list, or take them off with unload. The client is told the list changed.",
+        Tool(ToolSafety.ReadOnly, "killermcp_load_tools", "Add groups or single tools to this session's tool list, or take them off with unload. The client is told the list changed. If it doesn't show the new tools, run them with killermcp_run_readonly or killermcp_run_tool.",
             new
             {
                 groups = new { type = "array", maxItems = 20, items = new { type = "string", maxLength = 64 }, description = "Group ids to load, as killermcp_list_groups names them" },
@@ -213,9 +213,11 @@ internal sealed class ToolSession(bool allTools)
             var warning = listed > ActiveToolWarning
                 ? $"{listed} tools are listed now. Some clients slow down or refuse more than {ActiveToolWarning}; load with replace: true or name single tools to keep the list short."
                 : null;
-            return warning is null
-                ? new { listed, loaded = loaded.Order(StringComparer.Ordinal).ToArray() }
-                : (object)new { listed, loaded = loaded.Order(StringComparer.Ordinal).ToArray(), warning };
+            var answer = new Dictionary<string, object> { ["listed"] = listed, ["loaded"] = loaded.Order(StringComparer.Ordinal).ToArray() };
+            // Whether and when a new tool shows up is the client's doing, so the answer names the way that always works.
+            if (!unload && named.Count > 0) answer["next"] = "Call these tools by their own names. If your client doesn't show them, run them with killermcp_run_readonly or killermcp_run_tool, which need no loading.";
+            if (warning is not null) answer["warning"] = warning;
+            return answer;
         }
     }
 

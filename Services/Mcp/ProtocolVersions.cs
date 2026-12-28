@@ -52,6 +52,9 @@ internal static class ProtocolVersions
         return true;
     }
 
+    /// <summary>The _meta of a notice sent on a subscriptions/listen request, which names that request.</summary>
+    public static Dictionary<string, JsonElement> Subscription(JsonElement id) => new() { [Key + "subscriptionId"] = id };
+
     /// <summary>Adds what 2026-07-28 requires on a result. Lists and discovery also say how long they stay fresh.</summary>
     public static object Complete(object result, object server, bool cacheable, JsonSerializerOptions json, int? freshMilliseconds = null)
     {

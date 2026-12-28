@@ -14,8 +14,38 @@ internal static class ToolSchema
 {
     private static readonly TimeSpan PatternTimeout = TimeSpan.FromMilliseconds(250);
 
-    /// <summary>Null when the value matches, otherwise a short reason naming the first property that does not.</summary>
-    public static string? Validate(JsonElement value, JsonElement schema) => Check(value, schema, "arguments");
+    // A client can send any number of wrong names, and nobody needs more than this many to fix a call.
+    private const int MaximumProblems = 20;
+    private const string Missing = " is required", Unknown = " is not a known property";
+
+    /// <summary>
+    /// Null when the arguments match, otherwise every property that does not. When one is missing or unknown, the
+    /// answer also lists what the tool takes, so the next call can be right.
+    /// </summary>
+    public static string? Validate(JsonElement value, JsonElement schema)
+    {
+        if (Check(value, schema, "arguments") is not { } first) return null;
+        if (value.ValueKind != JsonValueKind.Object || schema.ValueKind != JsonValueKind.Object) return first;
+        var problems = ObjectProblems(value, schema, "arguments").Distinct().Take(MaximumProblems).ToArray();
+        if (problems.Length == 0) return first;
+        var text = string.Join("; ", problems);
+        return problems.Any(problem => problem.EndsWith(Missing, StringComparison.Ordinal) || problem.EndsWith(Unknown, StringComparison.Ordinal))
+            ? text + ". Accepted inputs: " + Accepted(schema) : text;
+    }
+
+    private static string Accepted(JsonElement schema)
+    {
+        if (!schema.TryGetProperty("properties", out var properties) || properties.ValueKind != JsonValueKind.Object || !properties.EnumerateObject().Any()) return "none";
+        HashSet<string?> required = schema.TryGetProperty("required", out var names) && names.ValueKind == JsonValueKind.Array
+            ? names.EnumerateArray().Select(name => name.GetString()).ToHashSet(StringComparer.Ordinal) : [];
+        return string.Join(", ", properties.EnumerateObject().Select(property => $"{property.Name} ({Kind(property.Value)}{(required.Contains(property.Name) ? ", required" : "")})"));
+    }
+
+    private static string Kind(JsonElement schema) =>
+        schema.TryGetProperty("enum", out var choices) && choices.ValueKind == JsonValueKind.Array
+            ? string.Join(" or ", choices.EnumerateArray().Select(choice => choice.GetRawText()))
+            : !schema.TryGetProperty("type", out var type) ? "any"
+            : type.ValueKind == JsonValueKind.Array ? string.Join(" or ", type.EnumerateArray().Select(item => item.GetString())) : type.GetString()!;
 
     private static string? Check(JsonElement value, JsonElement schema, string where)
     {
@@ -135,24 +165,26 @@ internal static class ToolSchema
         return null;
     }
 
-    private static string? CheckObject(JsonElement value, JsonElement schema, string where)
+    private static string? CheckObject(JsonElement value, JsonElement schema, string where) => ObjectProblems(value, schema, where).FirstOrDefault();
+
+    private static IEnumerable<string> ObjectProblems(JsonElement value, JsonElement schema, string where)
     {
         var count = 0;
         foreach (var _ in value.EnumerateObject()) count++;
-        if (Limit(schema, "minProperties") is double minimum && count < minimum) return $"{where} needs at least {minimum} properties";
-        if (Limit(schema, "maxProperties") is double maximum && count > maximum) return $"{where} allows at most {maximum} properties";
+        if (Limit(schema, "minProperties") is double minimum && count < minimum) yield return $"{where} needs at least {minimum} properties";
+        if (Limit(schema, "maxProperties") is double maximum && count > maximum) yield return $"{where} allows at most {maximum} properties";
 
         var properties = schema.TryGetProperty("properties", out var declared) && declared.ValueKind == JsonValueKind.Object ? declared : default;
         if (schema.TryGetProperty("required", out var required) && required.ValueKind == JsonValueKind.Array)
             foreach (var name in required.EnumerateArray())
                 if (name.ValueKind == JsonValueKind.String && !value.TryGetProperty(name.GetString()!, out _))
-                    return $"{Child(where, name.GetString()!)} is required";
+                    yield return Child(where, name.GetString()!) + Missing;
         if (schema.TryGetProperty("dependentRequired", out var dependencies) && dependencies.ValueKind == JsonValueKind.Object)
             foreach (var dependency in dependencies.EnumerateObject())
                 if (value.TryGetProperty(dependency.Name, out _) && dependency.Value.ValueKind == JsonValueKind.Array)
                     foreach (var name in dependency.Value.EnumerateArray())
                         if (name.ValueKind == JsonValueKind.String && !value.TryGetProperty(name.GetString()!, out _))
-                            return $"{Child(where, dependency.Name)} requires {name.GetString()}";
+                            yield return $"{Child(where, dependency.Name)} requires {name.GetString()}";
 
         var additional = schema.TryGetProperty("additionalProperties", out var extra) ? extra : default;
         foreach (var property in value.EnumerateObject())
@@ -160,18 +192,17 @@ internal static class ToolSchema
             var path = Child(where, property.Name);
             if (properties.ValueKind == JsonValueKind.Object && properties.TryGetProperty(property.Name, out var propertySchema))
             {
-                if (Check(property.Value, propertySchema, path) is { } problem) return problem;
+                if (Check(property.Value, propertySchema, path) is { } problem) yield return problem;
             }
             else if (additional.ValueKind == JsonValueKind.False)
             {
-                return $"{path} is not a known property";
+                yield return path + Unknown;
             }
             else if (additional.ValueKind == JsonValueKind.Object && Check(property.Value, additional, path) is { } problem)
             {
-                return problem;
+                yield return problem;
             }
         }
-        return null;
     }
 
     private static string Child(string where, string name) => where == "arguments" ? name : where + "." + name;
