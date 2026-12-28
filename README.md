@@ -1,6 +1,8 @@
 <p align="center">
-  <a href="https://killertools.net/mcp"><img src="installer/Assets/mcp.png" width="150" alt="KillerMCP logo"></a><br>
-  <a href="https://killertools.net/mcp"><img src="docs/wordmark.png" width="520" alt="KillerMCP"></a>
+  <a href="https://killertools.net/mcp"><picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/wordmark-light.png">
+    <img src="docs/wordmark.png" height="180" alt="KillerMCP: One Local MCP Server for Claude, Codex, and Cursor. PDFs, Notes, Network Scans, Screenshots, and More">
+  </picture></a>
 </p>
 
 One local MCP connection for KillerTools and the Killer app family: KillerPDF, KillerNotes, KillerScan, KillerShell, Killendar, KillerBench, and KillerShot.
