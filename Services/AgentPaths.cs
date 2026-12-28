@@ -621,7 +621,7 @@ public static class AgentPaths
         return resolved;
     }
 
-    private static bool IsInside(string target, string folder)
+    internal static bool IsInside(string target, string folder)
     {
         var root = folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         return target.Equals(root, Comparison) || target.StartsWith(root + Path.DirectorySeparatorChar, Comparison)

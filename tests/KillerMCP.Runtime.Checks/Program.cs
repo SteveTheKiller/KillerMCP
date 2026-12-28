@@ -27,6 +27,7 @@ if (args.SequenceEqual(["--review-pdf-without-edge"])) { await PdfWithoutEdgeChe
 if (args is ["--review-pdf-without-edge-real", var contentFile, var contentFormat, var realOutput]) { await PdfWithoutEdgeChecks.RunRealAsync(contentFile, contentFormat, realOutput); return; }
 if (ScanTimeLimitChecks.Serve(args)) return;
 if (args.SequenceEqual(["--review-scan-time-limit"])) { await ScanTimeLimitChecks.RunAsync(); return; }
+if (PdfFromPageChecks.Serve(args)) return;
 if (IntegrationPdfReviewChecks.Serve(args)) return;
 if (PdfOptionReviewChecks.Serve(args)) return;
 if (args.SequenceEqual(["--review-pdf-options"])) { await PdfOptionReviewChecks.RunAsync(); return; }
@@ -43,7 +44,8 @@ if (args.SequenceEqual(["--review-positional-input"]))
     await PositionalInputReviewChecks.RunBenchAsync();
     return;
 }
-if (args.SequenceEqual(["--review-integration-pdf"])) { await IntegrationPdfReviewChecks.RunAsync(); await PdfWithoutEdgeChecks.RunAsync(); return; }
+if (args.SequenceEqual(["--review-pdf-from-page"])) { await PdfFromPageChecks.RunAsync(); return; }
+if (args.SequenceEqual(["--review-integration-pdf"])) { await IntegrationPdfReviewChecks.RunAsync(); await PdfWithoutEdgeChecks.RunAsync(); await PdfFromPageChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-integration-pdf-real"])) { await IntegrationPdfReviewChecks.RunRealAsync(); return; }
 if (args.SequenceEqual(["--review-download-paths"])) { DownloadWriteReviewChecks.Run(); PathPolicyReviewChecks.Run(); ProtectedReadReviewChecks.Run(); return; }
 if (args.SequenceEqual(["--review-linux"])) { LinuxReviewChecks.Run(); return; }

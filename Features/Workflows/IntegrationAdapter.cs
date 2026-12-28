@@ -58,7 +58,7 @@ public static partial class IntegrationAdapter
     {
         var tools = new List<AppAdapter>
         {
-            Tool(ToolSafety.Additive, "killer_create_pdf", "Create a new PDF from HTML or plain text. Use this to turn agent output or data from a Killer app into a PDF.", ContentPdfSchema(), (input, token) => CreatePdf(pdf, input, token, pdfOptions)),
+            Tool(ToolSafety.Additive, "killer_create_pdf", "Create a new PDF from HTML or plain text, given as content or as the path to a local HTML file. Use this to turn agent output or data from a Killer app into a PDF. The network is never used, so web fonts, pictures and style sheets from the web stay out, and scripts don't run. A local file can use the pictures, fonts and CSS files in its own folder. Returns the page count, and warnings that name everything left out.", ContentPdfSchema(), (input, token) => CreatePdf(pdf, input, token, pdfOptions)),
         };
         if (IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killernotes_export_pdf", "Export one KillerNotes note directly to a new PDF.", IdOutputSchema(), (input, token) => NotePdf(notes!, pdf, input, token, pdfOptions)));
         if (IsFile(notes) && IsFile(pdf)) tools.Add(Tool(ToolSafety.Additive, "killernotes_export_notes_pdf", "Export up to 50 KillerNotes notes, in the order given, into one new PDF combined by KillerPDF.", NotesPdfSchema(), (input, token) => NotesPdf(notes!, pdf!, input, token, pdfOptions)));
@@ -82,14 +82,53 @@ public static partial class IntegrationAdapter
 
     private static async Task<AppCallResult> CreatePdf(string? pdf, JsonElement input, CancellationToken token, IntegrationPdfOptions? options)
     {
-        if (!ObjectWith(input, "content", "format", "title", "output") || !RequiredString(input, "content", 1_000_000, out var content) || !RequiredString(input, "output", 1024, out var output) || !NewPdf(output!)) return Error("Provide content and a new absolute PDF output path");
-        var format = input.TryGetProperty("format", out var f) && f.ValueKind == JsonValueKind.String ? f.GetString() : "html";
-        if (format is not ("html" or "text")) return Error("Format must be html or text");
-        var title = input.TryGetProperty("title", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() ?? "Killer Tools Report" : "Killer Tools Report";
-        var body = format == "html" ? content! : $"<pre>{WebUtility.HtmlEncode(content)}</pre>";
+        // Everything wrong is named at once, so the next call can be right.
+        var problems = new List<string>();
+        string? Given(string name, int maximum)
+        {
+            if (!input.TryGetProperty(name, out var value)) return null;
+            if (value.ValueKind == JsonValueKind.String && value.GetString() is { } text && !string.IsNullOrWhiteSpace(text) && text.Length <= maximum) return text;
+            problems.Add($"{name} must be text of up to {maximum.ToString("N0", CultureInfo.InvariantCulture)} characters");
+            return null;
+        }
+        if (!ObjectWith(input, "content", "path", "format", "title", "heading", "styles", "author", "subject", "keywords", "output")) problems.Add("an argument is not known");
+        string? content = Given("content", 1_000_000), path = Given("path", 1024), title = Given("title", 240);
+        string? author = Given("author", 1024), subject = Given("subject", 1024), keywords = Given("keywords", 1024);
+        string format = Given("format", 10) ?? "html", styles = Given("styles", 10) ?? "auto";
+        if (!OptionalBoolean(input, "heading", out var wanted)) problems.Add("heading must be true or false");
+        bool? heading = input.TryGetProperty("heading", out _) ? wanted : null;
+        if (format is not ("html" or "text")) problems.Add("format must be html or text");
+        if (styles is not ("auto" or "default" or "none")) problems.Add("styles must be auto, default or none");
+        bool hasContent = input.TryGetProperty("content", out _), hasPath = input.TryGetProperty("path", out _);
+        if (!hasContent && !hasPath) problems.Add("content or path is needed: the page as text, or the absolute path to a local .html file");
+        if (hasContent && hasPath) problems.Add("give content or path, not both");
+        if (hasPath && format == "text") problems.Add("format is for content only, a file is read as HTML");
+        if (path is not null)
+        {
+            if (!Path.IsPathFullyQualified(path) || Path.GetExtension(path).ToLowerInvariant() is not (".html" or ".htm")) problems.Add("path must be the absolute path to a .html or .htm file");
+            else if (new FileInfo(path) is not { Exists: true } file) problems.Add("the file in path does not exist");
+            else if (file.Length > HtmlPage.MaximumFileBytes) problems.Add("the file in path is larger than 10 MB");
+        }
+        var output = Given("output", 1024);
+        if (output is null || !Path.IsPathFullyQualified(output) || !output.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) problems.Add("output must be an absolute path that ends in .pdf");
+        else if (!Directory.Exists(Path.GetDirectoryName(output))) problems.Add("the folder in output does not exist");
+        else if (File.Exists(output) || Directory.Exists(output)) problems.Add("the file in output already exists, so choose a new name");
+        if (problems.Count > 0) return Error("The PDF was not created: " + string.Join("; ", problems.Distinct()));
+
         var (maker, missing) = await FindPdfMaker(pdf, options, token).ConfigureAwait(false);
         if (maker is null) return missing!;
-        return await RenderPdf(maker, Document(title, body), output!, token, options, format == "html" ? PageStylesLost : null).ConfigureAwait(false);
+        var properties = new PdfProperties(title, author, subject, keywords);
+        if (format == "text")
+            return await RenderPdf(maker, Document(title, $"<pre>{WebUtility.HtmlEncode(content)}</pre>", heading ?? true), output!, token, options, properties: properties).ConfigureAwait(false);
+
+        HtmlPage page;
+        try { page = path is null ? HtmlPage.Read(content!) : HtmlPage.Read(HtmlPage.Decode(await File.ReadAllBytesAsync(path, token).ConfigureAwait(false)), Path.GetDirectoryName(path)); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return Error("The PDF was not created: the file in path can't be opened"); }
+        var usual = styles == "default" || styles == "auto" && !page.HasStyles;
+        // A page with a heading or a look of its own is complete, so only a title the caller gave is printed on it.
+        var printed = heading ?? !page.HasHeading ? title ?? (usual || heading == true ? page.Title : null) : null;
+        var html = usual ? Document(printed ?? title ?? page.Title, page.Html, printed is not null) : printed is null ? page.Html : page.WithHeading(printed);
+        return await RenderPdf(maker, html, output!, token, options, PageStylesLost, properties: properties with { Title = title ?? page.Title ?? page.Heading }, warnings: page.Warnings).ConfigureAwait(false);
     }
 
     // KillerNotes keeps a note's paragraphs 2 pixels apart.
@@ -487,9 +526,12 @@ public static partial class IntegrationAdapter
     }
 
     /// <param name="lost">For KillerPDF's note: what of this page it does not keep, or null when nothing worth mentioning.</param>
-    private static async Task<AppCallResult> RenderPdf(PdfMaker maker, string html, string output, CancellationToken token, IntegrationPdfOptions? options, string? lost = null, int paragraphSpace = HtmlWordDocument.UsualParagraphSpace)
+    /// <param name="properties">What the PDF says about itself, or null to keep the title the page has.</param>
+    /// <param name="warnings">What the page asked for and does not get.</param>
+    private static async Task<AppCallResult> RenderPdf(PdfMaker maker, string html, string output, CancellationToken token, IntegrationPdfOptions? options, string? lost = null, int paragraphSpace = HtmlWordDocument.UsualParagraphSpace,
+        PdfProperties? properties = null, IReadOnlyList<string>? warnings = null)
     {
-        if (!maker.IsEdge) return await RenderPdfWithoutEdge(maker.Path, html, output, token, options, lost, paragraphSpace).ConfigureAwait(false);
+        if (!maker.IsEdge) return await RenderPdfWithoutEdge(maker.Path, html, output, token, options, lost, paragraphSpace, properties, warnings).ConfigureAwait(false);
         var edge = maker.Path;
         return await StagePdf(output, token, options, async (temp, rendered, timeout, deadline) =>
         {
@@ -507,8 +549,18 @@ public static partial class IntegrationAdapter
             ], timeout, 32768, deadline, environment: new Dictionary<string, string?> { ["__COMPAT_LAYER"] = null }).ConfigureAwait(false);
             if (result.ExitCode != 0) return ProcessError("PDF creation", result);
             await WaitForPdf(rendered, deadline).ConfigureAwait(false);
-            return Ok(JsonSerializer.Serialize(new { output }));
+            return Created(new JsonObject { ["output"] = output }, rendered, properties, warnings);
         }).ConfigureAwait(false);
+    }
+
+    /// <summary>Finishes a PDF that was just made: its properties, and an answer with its pages and what it lacks.</summary>
+    private static AppCallResult Created(JsonObject answer, string rendered, PdfProperties? properties, IReadOnlyList<string>? warnings)
+    {
+        var told = (warnings ?? []).ToList();
+        if ((properties is null ? PdfProperties.KeepTitle(rendered) : properties.Write(rendered)) is { } pages) answer["pages"] = pages;
+        else told.Add("The PDF's title and other properties could not be set, and its pages could not be counted");
+        if (told.Count > 0) answer["warnings"] = new JsonArray([.. told.Select(warning => (JsonNode)warning)]);
+        return Ok(answer.ToJsonString(PlainText));
     }
 
     private const string PageStylesLost = " It keeps headings, lists, tables and links, but not the page's own styles.";
@@ -516,7 +568,7 @@ public static partial class IntegrationAdapter
     private static string MadeByKillerPdf(string? lost) => "Microsoft Edge is not installed, so KillerPDF made this PDF." + lost;
 
     /// <summary>Makes the PDF with KillerPDF, which has no HTML input, from a Word document of the same content.</summary>
-    private static async Task<AppCallResult> RenderPdfWithoutEdge(string pdf, string html, string output, CancellationToken token, IntegrationPdfOptions? options, string? lost, int paragraphSpace)
+    private static async Task<AppCallResult> RenderPdfWithoutEdge(string pdf, string html, string output, CancellationToken token, IntegrationPdfOptions? options, string? lost, int paragraphSpace, PdfProperties? properties, IReadOnlyList<string>? warnings)
     {
         return await StagePdf(output, token, options, async (temp, rendered, _, deadline) =>
         {
@@ -541,7 +593,8 @@ public static partial class IntegrationAdapter
                 if (missing.Any(rune => Rune.GetUnicodeCategory(rune) is not (UnicodeCategory.OtherSymbol or UnicodeCategory.ModifierSymbol or UnicodeCategory.PrivateUse or UnicodeCategory.OtherNotAssigned))) return Error("No installed font that KillerPDF can use has these characters: " + shown + ". Install Microsoft Edge to create this PDF");
                 if (missing.Length > 0) note += " These characters are missing, because no installed font has them: " + shown;
             }
-            return Ok(JsonSerializer.Serialize(new { output, createdWith = "KillerPDF", note }, PlainText));
+            // KillerPDF gives such a PDF no title of its own, so the page's is taken.
+            return Created(new JsonObject { ["output"] = output, ["createdWith"] = "KillerPDF", ["note"] = note }, rendered, properties ?? new PdfProperties(HtmlPage.Read(html).Title), warnings);
         }).ConfigureAwait(false);
     }
 
@@ -786,7 +839,7 @@ public static partial class IntegrationAdapter
         return text.ToString();
     }
 
-    private static string Document(string title, string body) => "<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:\"><title>" + WebUtility.HtmlEncode(title) + "</title><style>@page{margin:18mm}body{font:14px Arial,sans-serif;color:#111}h1{font-size:24px}table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #999;padding:5px;text-align:left;vertical-align:top}th{background:#eee}pre{white-space:pre-wrap;word-break:break-word}</style></head><body><h1>" + WebUtility.HtmlEncode(title) + "</h1>" + body + "</body></html>";
+    private static string Document(string? title, string body, bool heading = true) =>"<!doctype html><html><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:\"><title>" + WebUtility.HtmlEncode(title) + "</title><style>@page{margin:18mm}body{font:14px Arial,sans-serif;color:#111}h1{font-size:24px}table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #999;padding:5px;text-align:left;vertical-align:top}th{background:#eee}pre{white-space:pre-wrap;word-break:break-word}</style></head><body>" + (heading && title is not null ? "<h1>" + WebUtility.HtmlEncode(title) + "</h1>" : "") + body + "</body></html>";
     private static string Display(JsonElement value) => value.ValueKind == JsonValueKind.String ? value.GetString() ?? string.Empty : value.GetRawText();
 
     private static Task<ProcessResult> RunApp(string path, IEnumerable<string> arguments, int seconds, CancellationToken token)
@@ -848,7 +901,15 @@ public static partial class IntegrationAdapter
         return false;
     }
 
-    private static JsonObject ContentPdfSchema() => Schema(new() { ["content"] = Text(1_000_000), ["format"] = EnumWithDefault(["html", "text"], "html"), ["title"] = Text(240), ["output"] = PathValue("New absolute PDF path") }, "content", "output");
+    // Exactly one of content and path is needed. The tool checks that itself, because some clients refuse a schema
+    // that says so at its top level.
+    private static JsonObject ContentPdfSchema() => Schema(new()
+    {
+        ["content"] = Text(1_000_000), ["path"] = PathValue("Absolute path to a local .html file of up to 10 MB, instead of content"),
+        ["format"] = EnumWithDefault(["html", "text"], "html"), ["title"] = Text(240), ["heading"] = new JsonObject { ["type"] = "boolean" },
+        ["styles"] = EnumWithDefault(["auto", "default", "none"], "auto"), ["author"] = Text(1024), ["subject"] = Text(1024), ["keywords"] = Text(1024),
+        ["output"] = PathValue("New absolute PDF path"),
+    }, "output");
     private static JsonObject IdOutputSchema() => Schema(new() { ["id"] = Integer(1, int.MaxValue), ["output"] = PathValue("New absolute PDF path") }, "id", "output");
     private static JsonObject ScanTimeoutValue()
     {

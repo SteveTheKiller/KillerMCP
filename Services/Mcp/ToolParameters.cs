@@ -493,8 +493,13 @@ internal static class ToolParameters
         ["killershot_edit_image.quality"] = "JPEG quality, 100 being the best",
 
         // Across apps
-        ["killer_create_pdf.title"] = "Document title",
-        ["killer_create_pdf.content"] = "HTML or plain text for the PDF",
+        ["killer_create_pdf.title"] = "Document title. The HTML's own title or first h1 when omitted.",
+        ["killer_create_pdf.heading"] = "Whether the title is also printed as a heading. When omitted, only if the page has no h1.",
+        ["killer_create_pdf.styles"] = "auto adds plain styles only to a page that has none of its own. default always adds them and none never does.",
+        ["killer_create_pdf.author"] = "Author in the PDF's properties",
+        ["killer_create_pdf.subject"] = "Subject in the PDF's properties",
+        ["killer_create_pdf.keywords"] = "Keywords in the PDF's properties, separated by commas",
+        ["killer_create_pdf.content"] = "HTML or plain text for the PDF. Give this or path.",
         ["killer_create_pdf.format"] = "Whether content is HTML or plain text",
     };
 }

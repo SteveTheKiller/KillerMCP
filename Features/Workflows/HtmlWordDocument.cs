@@ -25,7 +25,7 @@ internal sealed class HtmlWordDocument
     private const int MaximumNesting = 200, MaximumTables = 8, MaximumColumns = 200, MaximumCells = 50_000;
 
     // Elements whose content is not text for the reader.
-    private static readonly HashSet<string> RawElements = new(StringComparer.Ordinal) { "script", "style", "title", "textarea", "xmp", "iframe", "noembed", "noframes", "noscript" };
+    internal static readonly HashSet<string> RawElements = new(StringComparer.Ordinal) { "script", "style", "title", "textarea", "xmp", "iframe", "noembed", "noframes", "noscript" };
     private static readonly HashSet<string> SkippedElements = new(StringComparer.Ordinal) { "svg", "canvas", "video", "audio", "object", "template" };
     private static readonly HashSet<string> VoidElements = new(StringComparer.Ordinal) { "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr" };
 
@@ -147,9 +147,9 @@ internal sealed class HtmlWordDocument
         }
     }
 
-    private static int After(string html, string mark, int from) => html.IndexOf(mark, from, StringComparison.Ordinal) is >= 0 and var found ? found + mark.Length : html.Length;
+    internal static int After(string html, string mark, int from) => html.IndexOf(mark, from, StringComparison.Ordinal) is >= 0 and var found ? found + mark.Length : html.Length;
 
-    private static string Name(string html, int from)
+    internal static string Name(string html, int from)
     {
         var end = from;
         while (end < html.Length && !IsSpace(html[end]) && html[end] is not ('/' or '>')) end++;
@@ -198,7 +198,7 @@ internal sealed class HtmlWordDocument
     }
 
     /// <summary>Reads a tag's attributes and returns where the tag ends, or null when the page ends first.</summary>
-    private static int? Attributes(string html, int position, out Dictionary<string, string> attributes, out bool closed)
+    internal static int? Attributes(string html, int position, out Dictionary<string, string> attributes, out bool closed)
     {
         attributes = new Dictionary<string, string>(StringComparer.Ordinal);
         closed = false;
@@ -268,7 +268,7 @@ internal sealed class HtmlWordDocument
     /// Turns character references into characters, as browsers do. An address with "&amp;copy=2" in it keeps its text,
     /// because in an attribute a name without a semicolon only counts when no letter, digit or equals sign follows.
     /// </summary>
-    private static string Decode(string text, bool attribute = false)
+    internal static string Decode(string text, bool attribute = false)
     {
         var from = text.IndexOf('&');
         if (from < 0) return text;
@@ -348,7 +348,7 @@ internal sealed class HtmlWordDocument
         else if (chosen < entries.Count) AddText(entries[chosen]);
     }
 
-    private static int SkipElement(string html, string name, int position)
+    internal static int SkipElement(string html, string name, int position)
     {
         for (var depth = 1; depth > 0;)
         {
