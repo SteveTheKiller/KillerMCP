@@ -269,7 +269,8 @@ internal static partial class BuiltInTools
                     OptionalBoolean(arguments, "dayOfWeekStartIndexZero", true))
             };
         }
-        catch (Exception) { throw new ToolCallException("Invalid cron expression"); }
+        // The engine says which field can't hold what it was given.
+        catch (FormatException exception) { throw new ToolCallException(exception.Message); }
     }
     private static int? BcryptCost(string hash) =>
         hash.Length == 60 && hash[0] == '$' && hash[1] == '2' && hash[2] is 'a' or 'b' or 'x' or 'y' && hash[3] == '$' && hash[6] == '$'
