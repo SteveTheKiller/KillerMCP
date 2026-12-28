@@ -90,11 +90,15 @@ internal static class UacConsentReviewChecks
         Console.WriteLine("PASS LIVE: consent-only helper " + consent.Output + "; original-user operation " + user.StandardOutput);
     }
 
-    // The approval fixtures stay off this PC, so a check that needs them says it was skipped here.
+    // A computer that is there for tests has this empty file. Nobody's own computer gets it.
+    private static readonly bool TestMachine = File.Exists(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "killer-test-machine"));
+    private static readonly bool Workflow = Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true";
+
+    // The approval fixtures stay off everybody's own computer, so a check that needs them says it was skipped here.
     public static bool SkipHere(string checks)
     {
-        if (!string.Equals(Environment.MachineName, "SHREDDER", StringComparison.OrdinalIgnoreCase)) return false;
-        Console.WriteLine("SKIP on SHREDDER: " + checks + ". Run them on SN01 or in the Checks workflow.");
+        if (TestMachine || Workflow) return false;
+        Console.WriteLine("SKIP on a computer that isn't for tests: " + checks + ". Run them on a test computer or in the Checks workflow.");
         return true;
     }
 
@@ -219,9 +223,8 @@ internal static class UacConsentReviewChecks
 
     private static void RequireGuest(bool live = false)
     {
-        if (!OperatingSystem.IsWindows() || string.Equals(Environment.MachineName, "SHREDDER", StringComparison.OrdinalIgnoreCase)
-            || (live && !string.Equals(Environment.MachineName, "SN01", StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidOperationException("Run automated UAC fixtures in a Windows lab or CI. Live administrator approval is restricted to SN01.");
+        if (!OperatingSystem.IsWindows() || !(TestMachine || Workflow && !live))
+            throw new InvalidOperationException("Run automated UAC fixtures on a Windows test computer or in the Checks workflow. Live administrator approval needs a test computer.");
     }
 
     private static async Task Write<T>(Stream pipe, T value, CancellationToken token)

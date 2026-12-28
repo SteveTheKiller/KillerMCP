@@ -5,9 +5,9 @@
 #
 # These are the same checks the Checks workflow runs, with isolated fixtures in a temp folder,
 # plus the Linux checks and the .deb, .rpm and .tar.gz packages, which need WSL and are skipped without it.
-# The administrator approval tests are skipped on SHREDDER; SN01 and the Checks workflow run them.
+# The administrator approval tests run where %ProgramData%\killer-test-machine exists and in the Checks workflow, and are skipped elsewhere.
 # The approval window render, the configurator lifetime test and the executable installer reviews
-# refuse to run on SHREDDER; they stay on the disposable lab with scripts\Test-All.ps1.
+# refuse to run without that file; they stay on the disposable lab with scripts\Test-All.ps1.
 
 Set-Location -Path $PSScriptRoot
 
@@ -90,8 +90,8 @@ try {
 
 Save-TestPass $pass
 Write-Host ""
-if ($env:COMPUTERNAME -eq 'SHREDDER') {
-    Write-Host "SKIPPED HERE: the administrator approval tests. SN01 and the Checks workflow run them." -ForegroundColor Yellow
+if ($env:GITHUB_ACTIONS -ne 'true' -and -not (Test-Path -LiteralPath (Join-Path $env:ProgramData 'killer-test-machine') -PathType Leaf)) {
+    Write-Host "SKIPPED HERE: the administrator approval tests. A test computer and the Checks workflow run them." -ForegroundColor Yellow
 }
 Write-Host "GREEN: release.ps1 is clear to run." -ForegroundColor Green
 exit 0

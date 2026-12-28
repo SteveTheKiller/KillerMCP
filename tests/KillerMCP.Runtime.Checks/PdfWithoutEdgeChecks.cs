@@ -45,7 +45,7 @@ internal static class PdfWithoutEdgeChecks
             case "agenda": Console.Write(Agenda); return true;
             case "list": Console.Write(mode switch { "arabic name" => "{\"entries\":[{\"name\":\"\\u0645\\u0631\\u062D\\u0628\\u0627.txt\"}]}", "long names" => LongNames, "long Russian name" => LongRussianName, _ => "{\"entries\":[{\"name\":\"a & b.txt\",\"length\":12}]}" }); return true;
             case "/help": Console.Write("killerscan network killerscan locations /scan [targets] /probe <IPv4>"); return true;
-            case "/scan": Console.Write("[{\"IpAddress\":\"192.168.8.10\",\"Hostname\":\"printer\"}]"); return true;
+            case "/scan": Console.Write("[{\"IpAddress\":\"10.20.0.10\",\"Hostname\":\"printer\"}]"); return true;
             case "--merge": File.Copy(args[2], args[1]); return true;
             case "--headless":
                 // Microsoft Edge, which keeps the page it was given.
@@ -288,8 +288,8 @@ internal static class PdfWithoutEdgeChecks
             Require(unreadable.IsError && unreadable.Text.StartsWith("Note 3: ", StringComparison.Ordinal) && unreadable.Text.Contains("Microsoft Edge", StringComparison.Ordinal), "The answer does not say which note was refused: " + unreadable.Text);
             Console.WriteLine("PASS notes become a PDF without Edge");
 
-            (body, said, _) = await Exported("killerscan_export_report_pdf", new { target = "192.168.8.10" });
-            Require(said.GetProperty("devices").GetInt32() == 1 && !said.GetProperty("timedOut").GetBoolean() && Lines(body)[0] == "KillerScan Network Report" && Text(body.Elements(W + "tbl").Single()).Contains("192.168.8.10printer", StringComparison.Ordinal), "The scan report changed: " + said + Text(body));
+            (body, said, _) = await Exported("killerscan_export_report_pdf", new { target = "10.20.0.10" });
+            Require(said.GetProperty("devices").GetInt32() == 1 && !said.GetProperty("timedOut").GetBoolean() && Lines(body)[0] == "KillerScan Network Report" && Text(body.Elements(W + "tbl").Single()).Contains("10.20.0.10printer", StringComparison.Ordinal), "The scan report changed: " + said + Text(body));
             (body, _, _) = await Exported("killendar_export_agenda_pdf", new { date = "2026-12-24" });
             Require(Lines(body)[0] == "Killendar Agenda: 2026-12-24" && Text(body.Elements(W + "tbl").Single()).Contains("Office <2>", StringComparison.Ordinal), "The agenda changed: " + Text(body));
             (body, said, _) = await Exported("killershell_export_directory_pdf", new { path = root });
@@ -329,7 +329,7 @@ internal static class PdfWithoutEdgeChecks
             Console.WriteLine("PASS wide tables stay on the page and keep short words whole");
 
             // Nobody waits for a scan that cannot become a PDF.
-            foreach (var (name, input) in new (string, object)[] { ("killernotes_export_pdf", new { id = 1 }), ("killernotes_export_notes_pdf", new { ids = new[] { 1 } }), ("killerscan_export_report_pdf", new { target = "192.168.8.10" }), ("killendar_export_agenda_pdf", new { date = "2026-12-24" }), ("killershell_export_directory_pdf", new { path = root }) })
+            foreach (var (name, input) in new (string, object)[] { ("killernotes_export_pdf", new { id = 1 }), ("killernotes_export_notes_pdf", new { ids = new[] { 1 } }), ("killerscan_export_report_pdf", new { target = "10.20.0.10" }), ("killendar_export_agenda_pdf", new { date = "2026-12-24" }), ("killershell_export_directory_pdf", new { path = root }) })
             {
                 var (outdated, first, _) = await Export(name, input, "old");
                 Require(outdated.IsError && outdated.Text.Contains("KillerPDF 1.9", StringComparison.Ordinal) && first.SequenceEqual(["--help"]), $"{name} did not stop at an old KillerPDF: {outdated.Text} after {string.Join(" ", first)}");

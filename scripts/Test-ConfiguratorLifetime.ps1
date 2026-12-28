@@ -6,7 +6,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-if ($env:COMPUTERNAME -eq 'SHREDDER' -or ($env:COMPUTERNAME -ne $LabMachine -and $env:CI -ne 'true')) { throw 'Run this process test on the explicitly selected lab machine or CI.' }
+# A computer that is there for tests has this empty file. Nobody's own computer gets it.
+$testMachine = Test-Path -LiteralPath (Join-Path $env:ProgramData 'killer-test-machine') -PathType Leaf
+if ($env:GITHUB_ACTIONS -ne 'true' -and (!$testMachine -or $env:COMPUTERNAME -ne $LabMachine)) { throw 'Run this process test on the explicitly selected test computer or in the Checks workflow.' }
 $configurator = (Resolve-Path -LiteralPath $ConfiguratorPath).Path
 $scratch = [IO.Path]::GetFullPath($ScratchPath)
 if (Test-Path -LiteralPath $scratch) { throw 'Use a new owned scratch directory for each run.' }

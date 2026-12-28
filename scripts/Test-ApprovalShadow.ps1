@@ -4,7 +4,9 @@ param(
     [string]$LabMachine = ''
 )
 $ErrorActionPreference = 'Stop'
-if ($env:COMPUTERNAME -eq 'SHREDDER' -or ($env:CI -ne 'true' -and (!$LabMachine -or $LabMachine -ine $env:COMPUTERNAME))) { throw 'Run this rendered UI check in the explicitly selected Windows lab or CI.' }
+# A computer that is there for tests has this empty file. Nobody's own computer gets it.
+$testMachine = Test-Path -LiteralPath (Join-Path $env:ProgramData 'killer-test-machine') -PathType Leaf
+if ($env:GITHUB_ACTIONS -ne 'true' -and (!$testMachine -or !$LabMachine -or $LabMachine -ine $env:COMPUTERNAME)) { throw 'Run this rendered UI check on the explicitly selected Windows test computer or in the Checks workflow.' }
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Drawing
 $assembly = [Reflection.Assembly]::LoadFrom((Resolve-Path -LiteralPath $AssemblyPath))
 $app = [Activator]::CreateInstance($assembly.GetType('KillerMCP.Notify.App', $true))
