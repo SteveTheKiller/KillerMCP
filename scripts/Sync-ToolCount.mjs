@@ -12,9 +12,12 @@ const read = file => readFileSync(path(file), 'utf8');
 
 // A utility is a tool of the website with at least one operation in KillerMCP's own registry.
 const registered = new Set([...read('Features/Tools/BuiltInTools.Definitions.cs').matchAll(/Tool\((?:ToolSafety\.\w+, )?"([a-z0-9_]+)"/g)].map(match => match[1]));
-const website = Object.values(JSON.parse(readFileSync(resolve(site, 'mcp/coverage.json'), 'utf8')));
+const website = Object.entries(JSON.parse(readFileSync(resolve(site, 'mcp/coverage.json'), 'utf8')))
+  // The website's own server has no speed test, so its list can't name KillerMCP's.
+  .map(([tool, operations]) => tool === 'speed-test' ? ['test_internet_speed'] : operations);
 const utilities = website.filter(operations => operations.some(name => registered.has(name))).length;
-const operations = new Set(website.flat().filter(name => registered.has(name))).size;
+// The browser companion belongs to several utilities, and the website counts it too.
+const operations = new Set([...website.flat(), 'open_browser_companion_local'].filter(name => registered.has(name))).size;
 assert.ok(utilities > 50 && operations >= utilities, 'The registry could not be read.');
 
 const bengali = number => String(number).replace(/\d/g, digit => String.fromCodePoint(0x09E6 + Number(digit)));
