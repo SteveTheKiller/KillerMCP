@@ -7,6 +7,8 @@ internal static class PdfReviewChecks
     {
         await OptimizeVersionGate(executable, root);
         await ConvertBook(executable, root);
+        await FormDataVersionGate(executable, root);
+        await ToolWords(executable, root);
         Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_HELP_STYLE", "modern");
         try
         {
@@ -93,6 +95,86 @@ internal static class PdfReviewChecks
         }
         finally { Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_VERSION", previousVersion); }
         Console.WriteLine("PASS PDF optimize version gates");
+    }
+
+    // KillerPDF 2.0.3 fills a form from JSON and CSV too. An older one would only answer with its usage text, so the
+    // call stops before it starts and names the version that can.
+    private static async Task FormDataVersionGate(string executable, string root)
+    {
+        string source = Path.Combine(root, "form-data-source.pdf");
+        File.WriteAllText(source, "fixture");
+        string? previousVersion = Environment.GetEnvironmentVariable("KILLERMCP_FAKE_PDF_VERSION");
+        string? previousLog = Environment.GetEnvironmentVariable("KILLERMCP_FAKE_PDF_ARGS_LOG");
+        string argumentsLog = Path.Combine(root, "form-data-arguments.json");
+        try
+        {
+            Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_ARGS_LOG", argumentsLog);
+            foreach (var (version, supported) in new[] { ("2.0.2", false), ("unknown", false), ("1.9.5", false), ("2.0.3", true), ("2.1.0", true) })
+            {
+                Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_VERSION", version);
+                var tool = (await KillerPdfAdapter.CreateAsync(executable)).Single(item => item.Tool.Name == "killerpdf_import_form_data");
+                string words = tool.Tool.Description + tool.Tool.InputSchema["properties"]!["data"]!["description"]!.GetValue<string>();
+                Require(supported ? !words.Contains("2.0.3", StringComparison.Ordinal) && words.Contains(".csv", StringComparison.Ordinal) : words.Contains("KillerPDF 2.0.3 or later", StringComparison.Ordinal),
+                    "The form data tool must say which files this KillerPDF reads: " + version + ": " + words);
+                foreach (var extension in new[] { ".fdf", ".XFDF", ".json", ".CSV", ".xlsx" })
+                {
+                    string data = Path.Combine(root, "form-data-" + version + extension);
+                    File.WriteAllText(data, "fixture");
+                    if (File.Exists(argumentsLog)) File.Delete(argumentsLog);
+                    using var input = JsonDocument.Parse(JsonSerializer.Serialize(new { path = source, data, output = Path.Combine(root, "filled-" + version + extension + ".pdf") }));
+                    var result = await tool.CallAsync(input.RootElement, CancellationToken.None);
+                    bool newer = extension is ".json" or ".CSV";
+                    bool accepted = extension != ".xlsx" && (supported || !newer);
+                    Require(result.IsError != accepted, $"Form data {extension} with KillerPDF {version}: {result.Text}");
+                    Require(File.Exists(argumentsLog) == accepted, $"A refused {extension} must stop before KillerPDF starts: {version}");
+                    if (accepted) continue;
+                    Require(result.Text.Contains(newer ? "KillerPDF 2.0.3 or later" : supported ? ".csv" : ".xfdf", StringComparison.Ordinal), $"The refusal of {extension} with KillerPDF {version} must say what works: {result.Text}");
+                }
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_VERSION", previousVersion);
+            Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_ARGS_LOG", previousLog);
+        }
+        Console.WriteLine("PASS PDF form data version gates");
+    }
+
+    // An agent has parameters and no command line, so KillerPDF's options come back under the parameter's name. The
+    // descriptions say what a tool leaves out where its name promises more.
+    private static async Task ToolWords(string executable, string root)
+    {
+        string source = Path.Combine(root, "tool-words.pdf");
+        File.WriteAllText(source, "fixture");
+        string? previousVersion = Environment.GetEnvironmentVariable("KILLERMCP_FAKE_PDF_VERSION");
+        try
+        {
+            Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_VERSION", "2.0.2");
+            var tools = (await KillerPdfAdapter.CreateAsync(executable)).ToDictionary(item => item.Tool.Name);
+            Require(tools["killerpdf_compare_structure"].Tool.Description.Contains("rotation", StringComparison.Ordinal), "The structure comparison must say that it leaves out page rotation");
+            Require(tools["killerpdf_redact"].Tool.InputSchema["properties"]!["allowMissing"]!["description"]!.GetValue<string>().Contains("not found", StringComparison.Ordinal), "allowMissing must say that it is not about words that are not found");
+
+            foreach (var (tool, arguments, printed, expected) in new (string, object, string, string)[]
+            {
+                ("killerpdf_redact", new { path = source, output = Path.Combine(root, "words-redacted.pdf"), text = "x" }, "2 pages could not be read; add --allow-missing to save anyway.", "2 pages could not be read; add the allowMissing parameter to save anyway."),
+                ("killerpdf_extract_attachments", new { path = source, outputFolder = Path.Combine(root, "words-attachments") }, "It takes the owner password. Give it with --password.", "It takes the owner password. Give it with the password parameter."),
+                ("killerpdf_extract_attachments", new { path = source, outputFolder = Path.Combine(root, "words-attachments") }, "Could not decrypt - pass --password if it needs one.", "Could not decrypt - pass the password parameter if it needs one."),
+                // An option this tool doesn't have, the usage text and a file name stay as they are.
+                ("killerpdf_extract_attachments", new { path = source, outputFolder = Path.Combine(root, "words-attachments") }, "Use --overwrite. Usage: --signatures <in.pdf> [--password <p>] a--password.pdf", "Use --overwrite. Usage: --signatures <in.pdf> [--password <p>] a--password.pdf"),
+            })
+            {
+                Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_USAGE_ERROR", printed);
+                try
+                {
+                    using var input = JsonDocument.Parse(JsonSerializer.Serialize(arguments));
+                    var result = await tools[tool].CallAsync(input.RootElement, CancellationToken.None);
+                    Require(result.IsError && result.Text == expected, tool + " answered: " + result.Text);
+                }
+                finally { Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_USAGE_ERROR", null); }
+            }
+        }
+        finally { Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_VERSION", previousVersion); }
+        Console.WriteLine("PASS PDF tool words");
     }
 
     // killerpdf_convert_book runs KillerPDF 1.9.3's --convert-book. Older versions do not have the command, so the

@@ -81,6 +81,7 @@ public static partial class KillerPdfAdapter
         return adapters;
     }
 
+    private const string NewerFormData = "JSON and CSV files need KillerPDF 2.0.3 or later.";
     private const string OldPropertiesStay = "The old values can still be read in the new file. KillerPDF 2.0.2 or later takes them out.";
 
     // KillerPDF 1.9 takes passwords on standard input (--secrets-stdin) and added the split rules and the flatten
@@ -151,6 +152,16 @@ public static partial class KillerPdfAdapter
         if (version is null || version < new Version(2, 0, 0)) operation = Without(operation, "allowMissing");
         if ((version is null || version < new Version(1, 9, 5)) && Release195Passwords.Contains(operation.Tool.Name)) operation = Without(operation, "password");
         if ((version is null || version < new Version(2, 0, 2)) && Release202Passwords.Contains(operation.Tool.Name)) operation = Without(operation, "password");
+        if ((version is null || version < new Version(2, 0, 3)) && operation.Tool.Name == "killerpdf_import_form_data")
+        {
+            var formSchema = operation.Tool.InputSchema.DeepClone().AsObject();
+            formSchema["properties"]!["data"]!["description"] = "Absolute path to a local .fdf or .xfdf file";
+            operation = operation with
+            {
+                DataExtensions = [".fdf", ".xfdf"],
+                Tool = operation.Tool with { InputSchema = formSchema, Description = "Fill the form fields of a local PDF from a local FDF or XFDF file, in a new PDF. Never changes the sources. " + NewerFormData },
+            };
+        }
         if (version is null || version < new Version(1, 9, 5))
         {
             if (operation.Tool.Name is "killerpdf_redact" or "killerpdf_preview_redaction") return null;
@@ -266,7 +277,7 @@ public static partial class KillerPdfAdapter
         Append(args, input, "password", PasswordOption);
         var response = await Run(path, args, 45, 262144, token).ConfigureAwait(false);
         if (response.OutputExceeded) return Error("KillerPDF command output exceeded limit");
-        if (response.ExitCode is not 0 and not 3) return ProcessError(response);
+        if (response.ExitCode is not 0 and not 3) return ProcessError(response, schema);
         try
         {
             using var document = JsonDocument.Parse(response.StandardOutput);
@@ -354,7 +365,7 @@ public static partial class KillerPdfAdapter
                 if (definition.NeedsFolder) UserFolders.CreatePrivate(temporary);
                 var action = await Run(path, definition.Arguments(input, definition.NeedsFolder ? Path.Combine(temporary, "output.pdf") : string.Empty), definition.TimeoutSeconds, 262144, token).ConfigureAwait(false);
                 if (action.OutputExceeded) return Error("KillerPDF command output exceeded limit");
-                if (!definition.SuccessCodes.Contains(action.ExitCode)) return ProcessError(action);
+                if (!definition.SuccessCodes.Contains(action.ExitCode)) return ProcessError(action, definition.Tool.InputSchema);
                 // A JSON answer is returned whole as data. Text is returned up to a bound, and says when it was cut.
                 var text = action.StandardOutput.Trim();
                 try
@@ -372,7 +383,7 @@ public static partial class KillerPdfAdapter
             {
                 var report = await Run(path, definition.Arguments(input, string.Empty), definition.TimeoutSeconds, 262144, token).ConfigureAwait(false);
                 if (report.OutputExceeded) return Error("KillerPDF command output exceeded limit");
-                if (!definition.SuccessCodes.Contains(report.ExitCode)) return ProcessError(report);
+                if (!definition.SuccessCodes.Contains(report.ExitCode)) return ProcessError(report, definition.Tool.InputSchema);
                 try
                 {
                     using var document = JsonDocument.Parse(report.StandardOutput);
@@ -389,7 +400,7 @@ public static partial class KillerPdfAdapter
                 return Error(SignDeclined);
             var response = await Run(path, arguments, definition.TimeoutSeconds, 262144, token).ConfigureAwait(false);
             if (response.OutputExceeded) return Error("KillerPDF command output exceeded limit");
-            if (!definition.SuccessCodes.Contains(response.ExitCode)) return ProcessError(response);
+            if (!definition.SuccessCodes.Contains(response.ExitCode)) return ProcessError(response, definition.Tool.InputSchema);
             if (definition.Tool.Name == "killerpdf_run_macro" && !File.Exists(staged))
             {
                 var renamed = Directory.GetFiles(temporary, "*.pdf", SearchOption.TopDirectoryOnly);
@@ -480,6 +491,9 @@ public static partial class KillerPdfAdapter
         }
         var fileProblem = ValidateFiles(input, definition.ExtraFiles) ?? ValidateNewFolders(input, definition.NewFolders);
         if (fileProblem is not null) return fileProblem;
+        if (definition.DataExtensions.Length > 0 && Path.GetExtension(String(input, "data")) is var dataKind && !definition.DataExtensions.Contains(dataKind, StringComparer.OrdinalIgnoreCase))
+            return "The data file must end with " + string.Join(", ", definition.DataExtensions)
+                + (dataKind.ToLowerInvariant() is ".json" or ".csv" ? ". " + NewerFormData : string.Empty);
         var valueProblem = ValidateValues(input, definition.Tool.InputSchema);
         if (valueProblem is not null) return valueProblem;
         if (definition.Tool.Name == "killerpdf_bates")
@@ -580,7 +594,7 @@ public static partial class KillerPdfAdapter
     private static JsonObject PageRange() => new() { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 256, ["pattern"] = "^[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*$", ["description"] = "One-based pages such as 1-3,5,9-12" };
     private static JsonObject Password(string description = "Password that opens the PDF, when it has one") => new() { ["type"] = "string", ["maxLength"] = 1024, ["description"] = description };
     private static JsonObject Incomplete() => new() { ["type"] = "boolean", ["default"] = false, ["description"] = "Keep a page whose content cannot be drawn exactly, and name it, instead of failing" };
-    private static JsonObject Missing() => new() { ["type"] = "boolean", ["default"] = false, ["description"] = "Save even when some content on a changed page could not be read and would be lost" };
+    private static JsonObject Missing() => new() { ["type"] = "boolean", ["default"] = false, ["description"] = "Save even when some content on a changed page could not be read and would be lost. It has nothing to do with search words that are not found, which never stop the save" };
     // For a setting that stays as the PDF has it when left out, so there is no default to state.
     private static JsonObject Switch() => new() { ["type"] = "boolean" };
     private static JsonObject NumberSchema(double exclusiveMin, double max, double defaultValue) => new() { ["type"] = "number", ["exclusiveMinimum"] = exclusiveMin, ["maximum"] = max, ["default"] = defaultValue };
@@ -600,7 +614,16 @@ public static partial class KillerPdfAdapter
         return ProcessRunner.RunAsync(path, arguments, TimeSpan.FromSeconds(seconds), maximum, token, secrets);
     }
     // KillerPDF writes some refusals to standard output, so those are passed on too.
-    private static AppCallResult ProcessError(ProcessResult response) { var text = string.IsNullOrWhiteSpace(response.StandardError) ? string.IsNullOrWhiteSpace(response.StandardOutput) ? "KillerPDF command failed" : response.StandardOutput : response.StandardError; return Error(Limit(text.Trim())); }
+    private static AppCallResult ProcessError(ProcessResult response, JsonObject? schema = null) { var text = string.IsNullOrWhiteSpace(response.StandardError) ? string.IsNullOrWhiteSpace(response.StandardOutput) ? "KillerPDF command failed" : response.StandardOutput : response.StandardError; return Error(Limit(ParameterNames(text.Trim(), schema))); }
+
+    // KillerPDF tells people which option to add. An agent has the tool's parameters instead, so an option that is
+    // one of them comes back under that name. Usage text, such as [--password <p>], stays as KillerPDF wrote it.
+    private static string ParameterNames(string text, JsonObject? schema) => schema?["properties"] is not JsonObject properties ? text
+        : OptionPattern().Replace(text, option =>
+        {
+            var name = option.Value == "--no-sanitize" ? "keepHidden" : JsonNamingPolicy.CamelCase.ConvertName(string.Concat(option.Value[2..].Split('-').Select(word => char.ToUpperInvariant(word[0]) + word[1..])));
+            return properties.ContainsKey(name) ? $"the {name} parameter" : option.Value;
+        });
     private static void TryDelete(string path) { try { if (System.IO.Directory.Exists(path)) System.IO.Directory.Delete(path, true); } catch { } }
 
     private sealed record Operation(string Marker, OutputKind Kind, RuntimeTool Tool, Func<JsonElement, string, List<string>> Arguments, int TimeoutSeconds)
@@ -610,6 +633,8 @@ public static partial class KillerPdfAdapter
         public string[] OutputExtensions { get; init; } = [".pdf"];
         // Properties holding absolute paths to other local files the command reads.
         public string[] ExtraFiles { get; init; } = [];
+        // Extensions accepted for "data"; empty when KillerPDF says itself what it reads.
+        public string[] DataExtensions { get; init; } = [];
         // Properties holding absolute paths for extra new folders the command writes.
         public string[] NewFolders { get; init; } = [];
         // Exit codes that mean the command ran; reports exit 3 when they have findings.
@@ -622,6 +647,7 @@ public static partial class KillerPdfAdapter
     private enum OutputKind { File, Directory, Action, Report }
 
     [GeneratedRegex("^[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*\\z", RegexOptions.CultureInvariant)] private static partial Regex PageRangePattern();
+    [GeneratedRegex(@"(?<![\w\[-])--[a-z]+(?:-[a-z]+)*(?![\w-]|\.\w| <)", RegexOptions.CultureInvariant)] private static partial Regex OptionPattern();
     [GeneratedRegex("^[A-Za-z0-9_]+\\z", RegexOptions.CultureInvariant)] private static partial Regex LanguagePattern();
     [GeneratedRegex("^[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}", RegexOptions.CultureInvariant)] private static partial Regex VersionPattern();
 }

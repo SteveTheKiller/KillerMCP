@@ -43,6 +43,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - Colors and MAC addresses can have capital letters, fixed words can be in any case, and `tags` can be a list.
 - Tools accept the name a related tool uses for the same argument, such as `path` and `root`.
 - `killerpdf_export` lists what could not carry over exactly, and `killerpdf_set_bookmarks` describes the file it reads.
+- When KillerPDF asks for a password or another setting, the answer names the tool's own parameter instead of an option such as `--password`.
+- `killerpdf_compare_structure` says that it doesn't compare page rotation, comments or form fields.
 
 ### Changed
 
@@ -61,6 +63,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - `killer_create_pdf` can make the PDF from a local HTML file, with the pictures, fonts and CSS files from that file's own folder.
 - `killer_create_pdf` takes an author, subject and keywords, has settings for the heading and the plain styles, and answers with the page count.
 - With KillerPDF 2.0.2 or later, `killerpdf_set_metadata` also sets the producer.
+- With KillerPDF 2.0.3 or later, `killerpdf_import_form_data` also fills a form from a JSON or CSV file.
 - With KillerBench 2.0.1 or later, `killerbench_knowledge` names the makers of network, PCI, USB, Bluetooth and UEFI devices without a knowledge pack.
 - With KillerScan 2.0.3 or later, `killerscan_mac_vendor` says when a MAC address is a made-up one.
 

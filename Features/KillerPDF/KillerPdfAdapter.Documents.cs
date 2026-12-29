@@ -87,7 +87,7 @@ public static partial class KillerPdfAdapter
         yield return DirectoryOperation(ToolSafety.Additive, "killerpdf_render_separations", "--separations <in.pdf>", "Write each page's ink plates of a local PDF as images into a new folder. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["outputFolder"] = NewFolder(), ["pages"] = PageRange(), ["dpi"] = Integer(36, 1200, 150), ["password"] = Password() }, "path", "outputFolder"),
             (input, output) => Append(Options(["--separations", String(input, "path"), output, "--dpi", Number(input, "dpi", 150)], input, ("pages", "--pages")), input, "password", PasswordOption), 600);
-        yield return new Operation("--compare-structure <original.pdf>", OutputKind.Report, new RuntimeTool(ToolSafety.ReadOnly, "killerpdf_compare_structure", "Compare the content, resources and page geometry of two local PDFs and report what changed. Changes neither file.",
+        yield return new Operation("--compare-structure <original.pdf>", OutputKind.Report, new RuntimeTool(ToolSafety.ReadOnly, "killerpdf_compare_structure", "Compare what the pages of two local PDFs draw, their resources and their page size, and report what changed. It does not compare page rotation, comments, form fields, bookmarks or document properties. Changes neither file.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["changed"] = PdfPath() }, "path", "changed")),
             (input, _) => ["--compare-structure", String(input, "path"), String(input, "changed"), "--json"], 120)
             with { ExtraFiles = ["changed"], SuccessCodes = [0, 3] };
@@ -188,10 +188,10 @@ public static partial class KillerPdfAdapter
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewFile("Absolute path for a new .fdf, .xfdf or .json file"), ["noComments"] = Boolean(false) }, "path", "output"),
             (input, output) => Options(["--export-form-data", String(input, "path"), output], input, ("noComments", "--no-comments")))
             with { OutputExtensions = FormDataOutputs };
-        yield return FileOperation(ToolSafety.Additive, "killerpdf_import_form_data", "--import-form-data <in.pdf>", "Fill the form fields of a local PDF from a local FDF or XFDF file, in a new PDF. Never changes the sources.",
-            Schema(new JsonObject { ["path"] = PdfPath(), ["data"] = FilePath("Absolute path to a local .fdf or .xfdf file"), ["output"] = NewPdf(), ["flatten"] = Boolean(false) }, "path", "data", "output"),
+        yield return FileOperation(ToolSafety.Additive, "killerpdf_import_form_data", "--import-form-data <in.pdf>", "Fill the form fields of a local PDF from a local FDF, XFDF, JSON or CSV file, in a new PDF. Never changes the sources.",
+            Schema(new JsonObject { ["path"] = PdfPath(), ["data"] = FilePath("Absolute path to a local .fdf, .xfdf, .json or .csv file. A .csv has a row of field names and one row of values. A .json looks like {\"Fields\":[{\"Name\":\"City\",\"Values\":[\"Rome\"]}]}, as killerpdf_export_form_data writes it"), ["output"] = NewPdf(), ["flatten"] = Boolean(false) }, "path", "data", "output"),
             (input, output) => Options(["--import-form-data", String(input, "path"), String(input, "data"), output], input, ("flatten", "--flatten")))
-            with { ExtraFiles = ["data"] };
+            with { ExtraFiles = ["data"], DataExtensions = [".fdf", ".xfdf", ".json", ".csv"] };
         yield return FileOperation(ToolSafety.Additive, "killerpdf_xfa_to_acroform", "--xfa-to-acroform <in.pdf>", "Convert the XFA form of a local PDF to standard form fields, in a new PDF. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["flatten"] = Boolean(false) }, "path", "output"),
             (input, output) => Options(["--xfa-to-acroform", String(input, "path"), output], input, ("flatten", "--flatten")));

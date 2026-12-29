@@ -25,7 +25,7 @@
   {"name":"killerpdf_search_text","description":"Search text in a local PDF and return the matching page numbers without changing it. Pages it could not read are listed in unreadablePages."},
   {"name":"killerpdf_optimize","description":"Reduce a local PDF's file size into a new PDF, optionally removing named content and downsampling images drawn above a resolution. Never changes the source."},
   {"name":"killerpdf_measurements","description":"Report the distance, perimeter, area and angle measurements saved in a local PDF without changing it."},
-  {"name":"killerpdf_compare_structure","description":"Compare the content, resources and page geometry of two local PDFs and report what changed. Changes neither file."},
+  {"name":"killerpdf_compare_structure","description":"Compare what the pages of two local PDFs draw, their resources and their page size, and report what changed. It does not compare page rotation, comments, form fields, bookmarks or document properties. Changes neither file."},
   {"name":"killerpdf_protect","description":"Write an AES-256 encrypted copy of a local PDF protected by passwords with print, copy and edit permissions, or for certificate recipients. Never changes the source."},
   {"name":"killerpdf_export","description":"Export a local PDF to Word, Excel, PowerPoint, HTML, Markdown, plain text, JSON or a reflowable EPUB 3 book, chosen by the output extension. Never changes the source."},
   {"name":"killerpdf_convert_office","description":"Convert a local Word or Excel file to a new PDF. Never changes the source."},
