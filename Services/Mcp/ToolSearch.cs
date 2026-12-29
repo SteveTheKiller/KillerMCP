@@ -2,11 +2,12 @@ namespace KillerMCP.Services.Mcp;
 
 /// <summary>
 /// Ranks tools against a request worded the way a person words it. A word counts for more the fewer tools use it, and
-/// for more in a tool's name or first sentence, which say what the tool does, than in the details after them.
+/// for more in a tool's name or first sentence, which say what the tool does, than in the details after them. The fixed
+/// values a tool takes count too, since some tools do many things and name them only there.
 /// </summary>
 internal static class ToolSearch
 {
-    private const double NameWeight = 3, SummaryWeight = 2, DetailWeight = 0.5;
+    private const double NameWeight = 3, SummaryWeight = 2, ValueWeight = 1.5, DetailWeight = 0.5, GroupWeight = 0.3;
     private const double PrefixMatch = 0.6, SynonymMatch = 0.8;
 
     // Words that say nothing about which tool is wanted.
@@ -41,17 +42,18 @@ internal static class ToolSearch
         (["program", "app"], ["process"]),
         (["checksum"], ["hash"]),
         (["manufacturer", "maker"], ["vendor"]),
+        (["failed", "failure", "broken"], ["error"]),
     }.SelectMany(pair => pair.said.Select(word => (said: Stem(word), used: pair.used.Select(Stem).ToArray())))
         .ToDictionary(pair => pair.said, pair => pair.used, StringComparer.Ordinal);
 
     /// <summary>The tools that match any word of the query, best first. Ties keep name order.</summary>
-    public static string[] Rank(string query, IReadOnlyList<(string Name, string Description)> tools)
+    public static string[] Rank(string query, IReadOnlyList<Searched> tools)
     {
         var asked = Words(query).ToArray();
         // A query of nothing but filler still searches for what was typed.
         var telling = asked.Where(word => !Filler.Contains(word)).ToArray();
         var terms = (telling.Length > 0 ? telling : asked).Select(Stem).Distinct(StringComparer.Ordinal).ToArray();
-        var indexed = tools.Select(tool => new Entry(tool.Name, tool.Description)).ToArray();
+        var indexed = tools.Select(tool => new Entry(tool, terms)).ToArray();
         var rarity = new Dictionary<string, double>(StringComparer.Ordinal);
         double Rarity(string term)
         {
@@ -69,22 +71,37 @@ internal static class ToolSearch
             .OrderByDescending(item => item.score).ThenBy(item => item.Name, StringComparer.Ordinal).Select(item => item.Name)];
     }
 
+    /// <summary>What a search looks at. Values are the fixed words a tool takes, such as the names of its checks.</summary>
+    internal sealed record Searched(string Name, string Purpose, IReadOnlyList<string> Values, string Groups);
+
     private sealed class Entry
     {
-        private readonly HashSet<string> name, summary, detail;
+        private readonly HashSet<string> name, summary, detail, values = new(StringComparer.Ordinal), named = new(StringComparer.Ordinal), groups;
 
-        public Entry(string toolName, string description)
+        public Entry(Searched tool, string[] terms)
         {
-            Name = toolName;
-            name = Stems(toolName);
-            var end = description.IndexOf(". ", StringComparison.Ordinal);
-            summary = Stems(end < 0 ? description : description[..end]);
-            detail = end < 0 ? [] : Stems(description[end..]);
+            Name = tool.Name;
+            name = Stems(tool.Name);
+            var end = tool.Purpose.IndexOf(". ", StringComparison.Ordinal);
+            summary = Stems(end < 0 ? tool.Purpose : tool.Purpose[..end]);
+            detail = end < 0 ? [] : Stems(tool.Purpose[end..]);
+            groups = Stems(tool.Groups);
+            foreach (var value in tool.Values)
+            {
+                var words = Stems(value);
+                values.UnionWith(words);
+                // Two words of the request in one value, such as large_files, name the job as well as a tool's name does.
+                var asked = terms.Where(words.Contains).ToArray();
+                if (asked.Length > 1) named.UnionWith(asked);
+            }
         }
 
         public string Name { get; }
 
-        public double Match(string term) => Math.Max(NameWeight * In(name, term), Math.Max(SummaryWeight * In(summary, term), DetailWeight * In(detail, term)));
+        public double Match(string term) => named.Contains(term) ? NameWeight : new[]
+        {
+            NameWeight * In(name, term), SummaryWeight * In(summary, term), ValueWeight * In(values, term), DetailWeight * In(detail, term), GroupWeight * In(groups, term),
+        }.Max();
 
         private static double In(HashSet<string> words, string term) =>
             words.Contains(term) ? 1 : term.Length >= 3 && words.Any(word => word.StartsWith(term, StringComparison.Ordinal)) ? PrefixMatch : 0;

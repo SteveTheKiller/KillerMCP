@@ -23,6 +23,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - Tools that save a report as a note ask for KillerNotes before they scan or read anything.
 - The `storage` check of `killerbench_check` works again. It failed for every drive.
 - KillerBench results that only need attention are no longer called failed, and a check that didn't run is not saved as a note.
+- `killermcp_find_tools` also searches a tool's group and the values it takes, so "windows update failed" finds the KillerBench checks.
 - KillerBench tools name the option they don't take and the ones they do.
 - Colors and MAC addresses can have capital letters, fixed words can be in any case, and `tags` can be a list.
 - Tools accept the name a related tool uses for the same argument, such as `path` and `root`.

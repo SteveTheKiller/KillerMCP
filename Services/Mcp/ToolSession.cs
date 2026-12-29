@@ -22,10 +22,10 @@ internal sealed class ToolSession(bool allTools)
     [
         Tool(ToolSafety.ReadOnly, "killermcp_list_groups", "List the KillerMCP tool groups on this computer with how many tools each has and how many are loaded. Load a group with killermcp_load_tools.",
             new { }, []),
-        Tool(ToolSafety.ReadOnly, "killermcp_find_tools", "Search every installed KillerMCP tool by words in its name or description, optionally inside one group. Returns names, groups and descriptions.",
+        Tool(ToolSafety.ReadOnly, "killermcp_find_tools", "Search every installed KillerMCP tool by words in its name, description, group or the values it takes, optionally inside one group. Returns names, groups and descriptions.",
             new
             {
-                query = new { type = "string", minLength = 1, maxLength = 200, description = "Words to look for in tool names and descriptions" },
+                query = new { type = "string", minLength = 1, maxLength = 200, description = "What you want to do, in plain words" },
                 group = new { type = "string", maxLength = 64, description = "Only search this group, as killermcp_list_groups names it" },
                 limit = new { type = "integer", minimum = 1, maximum = 50, @default = 15, description = "Most results to return" },
             }, ["query"]),
@@ -191,12 +191,26 @@ internal sealed class ToolSession(bool allTools)
                 list.Add(id);
             }
         var descriptions = catalog.ToDictionary(NameOf, tool => (string?)tool.GetType().GetProperty("description")?.GetValue(tool) ?? "", StringComparer.Ordinal);
-        var matches = ToolSearch.Rank(query, [.. descriptions.Select(tool => (tool.Key, tool.Value))])
+        var titles = ToolGroups.Definitions.ToDictionary(info => info.Id, info => info.Title + " " + info.Description, StringComparer.Ordinal);
+        var matches = ToolSearch.Rank(query, [.. catalog.Select(tool => new ToolSearch.Searched(NameOf(tool), descriptions[NameOf(tool)], FixedValues(tool),
+                string.Join(' ', groupsOf.GetValueOrDefault(NameOf(tool), []).Select(id => titles.GetValueOrDefault(id, "")))))])
             .Where(name => groupsOf.TryGetValue(name, out var ids) && (group is null || ids.Contains(group)))
             .Take(limit)
             .Select(name => new { name, groups = groupsOf[name], description = descriptions[name] })
             .ToArray();
         return new { tools = matches, note = "Call any of these directly, or load them with killermcp_load_tools to list them. killermcp_describe_tool shows what one takes." };
+    }
+
+    /// <summary>The words a tool's own arguments are limited to, such as the checks of killerbench_check.</summary>
+    private static string[] FixedValues(object tool)
+    {
+        if (tool.GetType().GetProperty("inputSchema")?.GetValue(tool) is not { } given) return [];
+        var schema = JsonSerializer.SerializeToElement(given);
+        if (schema.ValueKind != JsonValueKind.Object || !schema.TryGetProperty("properties", out var properties) || properties.ValueKind != JsonValueKind.Object) return [];
+        return [.. properties.EnumerateObject()
+            .Where(property => property.Value.ValueKind == JsonValueKind.Object && property.Value.TryGetProperty("enum", out var words) && words.ValueKind == JsonValueKind.Array)
+            .SelectMany(property => property.Value.GetProperty("enum").EnumerateArray())
+            .Where(word => word.ValueKind == JsonValueKind.String).Select(word => word.GetString()!)];
     }
 
     private object Load(JsonElement arguments, Dictionary<string, List<string>> members, out bool changed)

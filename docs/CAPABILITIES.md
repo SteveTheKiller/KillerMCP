@@ -22,7 +22,7 @@ The installed native .NET 10 host includes 81 KillerTools website utilities from
 
 KillerMCP starts each connection with seven tools listed: `killermcp_list_groups`, `killermcp_find_tools`, `killermcp_describe_tool`, `killermcp_load_tools`, `killermcp_run_readonly`, `killermcp_run_tool` and `killermcp_update_status`. The rest are grouped the way killertools.net groups them (`windows`, `network`, `conversion`, `web`, `text`, `crypto`, `development`, `photography` and `images_and_videos`), plus one group for each installed Killer app and `workflows` for cross app exports.
 
-- `killermcp_find_tools` searches every installed tool by words in its name or description.
+- `killermcp_find_tools` searches every installed tool by words in its name, description, group or the values it takes.
 - `killermcp_describe_tool` shows one tool in full, with every argument it takes and which of the two run tools runs it.
 - `killermcp_load_tools` adds groups or single tools to the list, or takes them off with `unload`, and `replace` starts the list over. The client is told the list changed. Past 90 listed tools it warns, because some clients slow down or refuse long lists.
 - `killermcp_run_readonly` runs any read-only tool by name without loading it, and refuses tools that change files, settings or apps. `killermcp_run_tool` runs any tool by name and is marked destructive, so clients ask before using it.

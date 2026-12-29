@@ -327,9 +327,29 @@ internal static class ProgressiveDiscoveryChecks
         var failures = new List<string>();
         var apps = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "app-tools.json"))).RootElement.EnumerateArray()
             .Select(tool => (object)new { name = tool.GetProperty("name").GetString()!, description = tool.GetProperty("description").GetString()! });
-        object[] catalog = [.. BuiltInTools.Definitions, .. apps];
+        // These two name what they check only among the values they take.
+        static object Bench(string name, string description, string argument, params string[] values) => new
+        {
+            name,
+            description,
+            inputSchema = JsonSerializer.SerializeToElement(new { type = "object", properties = new Dictionary<string, object> { [argument] = new { type = "string", @enum = values } } }),
+        };
+        object[] bench =
+        [
+            Bench("killerbench_check", "Run one read-only KillerBench check on this PC and return its JSON evidence. Nothing is changed.", "check",
+                "vitals", "restart", "printers", "print_jobs", "dns", "volume_capacity", "storage", "crash_review", "update_history", "update_search", "defender", "firewall", "services",
+                "update_events", "windows_update_task", "storage_events", "service_events", "crash_dumps", "file_history", "dhcp_leases", "smb_shares", "startup_apps", "disk_quotas"),
+            Bench("killerbench_review", "Read-only KillerBench review. No repair, export or activation.", "operation",
+                "duplicates", "large_files", "applications", "applications_compare", "browser_extensions", "device", "profiles", "services", "msi_product", "time_plan"),
+        ];
+        object[] catalog = [.. BuiltInTools.Definitions, .. apps, .. bench];
         foreach (var (query, right) in new (string, string[])[]
         {
+            ("windows update failed", ["killerbench_check"]),
+            ("windows update failed", ["lookup_windows_error"]),
+            ("find large duplicate files", ["killerbench_review"]),
+            ("printer stuck", ["killerbench_check"]),
+            ("why did my pc crash", ["killerbench_check"]),
             ("merge these PDFs", ["killerpdf_merge"]),
             ("what's on my LAN", ["killerscan_scan_network"]),
             ("take a screenshot of my second monitor", ["killershot_capture_monitor"]),
