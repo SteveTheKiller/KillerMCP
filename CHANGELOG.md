@@ -28,6 +28,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - With KillerPDF 2.0.2 or later, document details, text search, accessibility and the other PDF reports open password-protected files.
 - Tools that save a report as a note ask for KillerNotes before they scan or read anything.
 - The `storage` check of `killerbench_check` works again. It failed for every drive.
+- `killerbench_review` can review a scheduled task again. It took the task's folder for a file path and refused every call.
 - When KillerBench crashes, runs out of time or can't do a check, scan or review, the call comes back as an error instead of a finished job.
 - With KillerBench 2.0.1 or later, an answer names the checks that need administrator rights.
 - `killerbench_evidence` can open the workflow journals, task journals and problem records that KillerBench saves in its own folder.

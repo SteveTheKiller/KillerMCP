@@ -59,6 +59,7 @@ internal static class BenchReadOnlyChecks
             if (root.TryGetProperty("result", out var result)) return result.Clone();
             return root;
         }
+        var served = new HashSet<string>(StringComparer.Ordinal);
         async Task Forward(string tool, object input, params string[] expected)
         {
             using var arguments = JsonDocument.Parse(JsonSerializer.Serialize(input));
@@ -68,6 +69,16 @@ internal static class BenchReadOnlyChecks
             Require(schemaError is null);
             var result = await Call(tool, input);
             Require(result.GetProperty("data").GetProperty("forwarded").EnumerateArray().Select(value => value.GetString()).SequenceEqual(expected));
+            // An agent's call passes the server's own checks first, and a call that works here has to pass them, too.
+            // They depend on which arguments there are, so one call with the same ones is enough.
+            if (!served.Add(tool + string.Join(' ', arguments.RootElement.EnumerateObject().Select(item => item.Name == "operation" ? item.Value.GetString() : item.Name)))) return;
+            KillerMCP.Services.Mcp.ToolRegistry.SetAdapters(tools.Values);
+            try
+            {
+                var answer = JsonSerializer.SerializeToElement(await KillerMCP.Services.Mcp.ToolRegistry.CallAsync(JsonSerializer.SerializeToElement(new { name = tool, arguments = input }), new JsonSerializerOptions()));
+                if (answer.GetProperty("isError").GetBoolean()) throw new InvalidOperationException($"The server refused {tool} {JsonSerializer.Serialize(input)}: {answer}");
+            }
+            finally { KillerMCP.Services.Mcp.ToolRegistry.SetAdapters([]); }
         }
         // Some model services refuse every tool in a request when one schema has oneOf, anyOf or allOf at its top level.
         foreach (var (name, tool) in tools)

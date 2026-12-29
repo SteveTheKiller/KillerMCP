@@ -50,7 +50,8 @@ internal static class ToolRegistry
         if (!Adapters.ContainsKey(name) && !LocalFileTools.Contains(name)) return null;
         foreach (var property in arguments.EnumerateObject())
         {
-            if (name == "killershell_read_registry_key" && property.Name == "path") continue;
+            // A registry key and a Task Scheduler folder are no files. Their tools check them.
+            if (name == "killershell_read_registry_key" && property.Name == "path" || name == "killerbench_review" && property.Name == "folder") continue;
             if (!PathArguments.Contains(property.Name)) continue;
             var values = property.Value.ValueKind == JsonValueKind.Array ? property.Value.EnumerateArray().ToArray() : [property.Value];
             foreach (var value in values)
