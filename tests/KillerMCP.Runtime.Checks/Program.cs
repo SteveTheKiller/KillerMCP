@@ -58,7 +58,8 @@ if (args.SequenceEqual(["--review-data-moves"])) { DataMoveLimitReviewChecks.Run
 if (args.SequenceEqual(["--review-repair-trust"])) { ApprovalTextReviewChecks.Run(); RepairTrustReviewChecks.Run(); await ElevatedOutputReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-elevated-request"])) { await ElevatedRequestReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-async"])) { await McpAsyncReviewChecks.RunAsync(); return; }
-if (args.SequenceEqual(["--review-progressive-discovery"])) { await ProgressiveDiscoveryChecks.RunAsync(); return; }
+if (args.SequenceEqual(["--review-ai-apps"])) { await AiAppChecks.RunAsync(); return; }
+if (args.SequenceEqual(["--review-progressive-discovery"])) { await ProgressiveDiscoveryChecks.RunAsync(); await AiAppChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-tool-safety"])) { ToolSafetyChecks.Run(); return; }
 if (args.SequenceEqual(["--review-wrong-input"])) { WrongInputChecks.RunBlockedLog(); WrongInputChecks.Run(); return; }
 

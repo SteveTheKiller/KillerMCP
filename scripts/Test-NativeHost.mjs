@@ -205,7 +205,7 @@ assert.deepEqual(listed.tools.map(tool => tool.name), [
   'evaluate_math',
   'list_film_stocks', 'calculate_reciprocity',
   'list_film_development_options', 'calculate_film_development',
-  'killermcp_update_status',
+  'killermcp_update_status', 'killermcp_list_ai_apps', 'killermcp_connect_ai_app',
   'killernotes_search', 'killernotes_list', 'killernotes_get', 'killernotes_groups',
   'killernotes_tags', 'killernotes_backlinks', 'killernotes_links', 'killernotes_history',
   'killernotes_stats', 'killernotes_create', 'killernotes_update', 'killernotes_create_group',

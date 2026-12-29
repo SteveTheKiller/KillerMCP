@@ -202,6 +202,7 @@ internal static class ConnectionChecks
         var settings = new Dictionary<string, string>();
         foreach (var client in new[] { "CLAUDE", "CURSOR", "COPILOT", "GEMINI", "ANTIGRAVITY", "WINDSURF", "CLAUDE_DESKTOP" })
             settings[$"KILLERMCP_TEST_{client}_CONFIG"] = Path.Combine(root, client + ".json");
+        settings["PATH"] = string.Empty;
         settings["CODEX_CLI_PATH"] = Path.Combine(root, "no-codex");
         settings["KILLERMCP_TEST_AI_APPS"] = Path.Combine(root, "choices", "ai-apps.json");
         (int Code, string Output, string Error) Run(params string[] arguments)

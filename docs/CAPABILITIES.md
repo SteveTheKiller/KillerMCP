@@ -20,7 +20,7 @@ The installed native .NET 10 host includes 81 KillerTools website utilities from
 
 ### Finding tools
 
-KillerMCP starts each connection with seven tools listed: `killermcp_list_groups`, `killermcp_find_tools`, `killermcp_describe_tool`, `killermcp_load_tools`, `killermcp_run_readonly`, `killermcp_run_tool` and `killermcp_update_status`. The rest are grouped the way killertools.net groups them (`windows`, `network`, `conversion`, `web`, `text`, `crypto`, `development`, `photography` and `images_and_videos`), plus one group for each installed Killer app and `workflows` for cross app exports.
+KillerMCP starts each connection with nine tools listed: `killermcp_list_groups`, `killermcp_find_tools`, `killermcp_describe_tool`, `killermcp_load_tools`, `killermcp_run_readonly`, `killermcp_run_tool`, `killermcp_update_status`, `killermcp_list_ai_apps` and `killermcp_connect_ai_app`. The rest are grouped the way killertools.net groups them (`windows`, `network`, `conversion`, `web`, `text`, `crypto`, `development`, `photography` and `images_and_videos`), plus one group for each installed Killer app and `workflows` for cross app exports.
 
 - `killermcp_find_tools` searches every installed tool by words in its name, description, group or the values it takes.
 - `killermcp_describe_tool` shows one tool in full, with every argument it takes and which of the two run tools runs it.
@@ -52,6 +52,17 @@ Opening a file on a network server sends your Windows sign-in to that server. Fi
 ### Tool call history
 
 KillerMCP writes a local JSON Lines log at `%LOCALAPPDATA%\KillerMCP\tool-calls.jsonl`, or normally `~/.local/share/KillerMCP/tool-calls.jsonl` on Linux. Each entry records the UTC time, tool name, whether the call started, completed, or returned an error, and how long a finished call took. Arguments and results are not logged, so passwords, note content, and other tool data are not copied into this file. A call interrupted by a crash may have only a `started` entry. The file is stored under the current user's profile. KillerMCP does not upload it. When the log reaches 5 MB, it is renamed to `tool-calls.1.jsonl`, replacing any earlier copy, and a new log begins.
+
+### Connecting AI apps
+
+KillerMCP connects to Claude Code, Claude Desktop, Codex, Cursor, GitHub Copilot, Gemini CLI, Antigravity and Windsurf. Setup connects the ones it finds. An app you installed later can be connected by asking an agent that already has KillerMCP.
+
+- `killermcp_list_ai_apps` shows which of the eight are on this computer and which are connected.
+- `killermcp_connect_ai_app` connects or disconnects one app. It changes that app's MCP settings, so clients ask before using it, and the app has to be restarted afterwards.
+- Setup and updates leave an app alone that you disconnected.
+- An entry that isn't KillerMCP's own, or a settings file with comments, is never changed. The answer says what to add by hand.
+
+In a Linux terminal, `killermcp-configure status` shows the same list, and `killermcp-configure connect Cursor` and `killermcp-configure disconnect Cursor` change one app.
 
 ### Linux
 

@@ -44,7 +44,7 @@ Tool calls retain cancellation by request ID. App and network calls run asynchro
 | Project | Output | Responsibility |
 | --- | --- | --- |
 | `KillerMCP.csproj` | `KillerMCP` | Cross-platform MCP host |
-| `Configuration/KillerMCP.Configure.csproj` | `KillerMCP.Configure` | Register or unregister the host with agent clients |
+| `Configuration/KillerMCP.Configure.csproj` | `KillerMCP.Configure` | Show which AI apps are connected, and connect or disconnect one or all of them |
 | `Shell/KillerMCP.Notify.csproj` | `KillerMCP.Notify.exe` | Independent Windows tray, update and repair approval process |
 | `installer/KillerMCP.Setup.csproj` | `KillerMCP-Setup.exe` | Install, repair, update and remove the Windows package |
 

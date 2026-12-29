@@ -15,6 +15,8 @@ internal static class WrongInputChecks
     {
         "lookup_domain_dns", "lookup_domain_rdap", "lookup_cve", "search_gifs", "list_killer_scripts", "open_browser_companion_local",
         "decode_file_base64_local", "write_text_file_local",
+        // These read and change the settings of the AI apps on this computer. AiAppChecks calls them with every file redirected.
+        "killermcp_list_ai_apps", "killermcp_connect_ai_app",
     };
 
     // Hashing a password and making a key take their time by design, so these get every sixth case.

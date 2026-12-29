@@ -39,6 +39,8 @@ internal static class ToolGroups
         "killermcp_run_readonly",
         "killermcp_run_tool",
         "killermcp_update_status",
+        "killermcp_list_ai_apps",
+        "killermcp_connect_ai_app",
     };
 
     private static readonly HashSet<string> WorkflowTools = new(StringComparer.Ordinal)
@@ -176,6 +178,9 @@ internal static class ToolGroups
     };
 
     public static bool IsCore(string name) => CoreTools.Contains(name);
+
+    /// <summary>How many tools every session lists from the start.</summary>
+    public static int CoreCount => CoreTools.Count;
 
     public static IReadOnlyList<string> GroupsFor(string name)
     {

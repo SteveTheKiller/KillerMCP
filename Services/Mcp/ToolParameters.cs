@@ -34,6 +34,8 @@ internal static class ToolParameters
     private static readonly Dictionary<string, string> Descriptions = new(StringComparer.Ordinal)
     {
         // The same meaning in every tool that has them
+        ["killermcp_connect_ai_app.app"] = "The AI app to connect or disconnect",
+        ["killermcp_connect_ai_app.action"] = "connect unless given. never leaves the app alone and stops offering it",
         ["limit"] = "Most results to return",
         ["text"] = "Text to work on",
         ["query"] = "Words, a name or a code to search for",

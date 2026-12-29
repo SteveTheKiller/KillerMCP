@@ -24,7 +24,7 @@ internal static class ProgressiveDiscoveryChecks
     private static readonly string[] CoreTools =
     [
         "killermcp_list_groups", "killermcp_find_tools", "killermcp_describe_tool", "killermcp_load_tools",
-        "killermcp_run_readonly", "killermcp_run_tool", "killermcp_update_status",
+        "killermcp_run_readonly", "killermcp_run_tool", "killermcp_update_status", "killermcp_list_ai_apps", "killermcp_connect_ai_app",
     ];
 
     // Drives the real KillerMCP.exe over stdio, isolated from installed apps and the network.
@@ -451,6 +451,8 @@ internal static class ProgressiveDiscoveryChecks
         AssertSafety("killermcp_run_readonly", readOnly: true, destructive: false, openWorld: true, failures);
         AssertSafety("killermcp_run_tool", readOnly: false, destructive: true, openWorld: true, failures);
         AssertSafety("killermcp_update_status", readOnly: true, destructive: false, openWorld: true, failures);
+        AssertSafety("killermcp_list_ai_apps", readOnly: true, destructive: false, openWorld: false, failures);
+        AssertSafety("killermcp_connect_ai_app", readOnly: false, destructive: true, openWorld: false, failures);
 
         if (failures.Count > 0) throw new Exception(string.Join(Environment.NewLine, failures));
     }

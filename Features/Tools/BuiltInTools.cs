@@ -40,6 +40,8 @@ internal static partial class BuiltInTools
         HttpClient? client = null, TimeSpan? networkTimeout = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (name == "killermcp_list_ai_apps") return await ListAiAppsAsync(cancellationToken).ConfigureAwait(false);
+        if (name == "killermcp_connect_ai_app") return await ConnectAiAppAsync(arguments, cancellationToken).ConfigureAwait(false);
         if (name is not ("lookup_domain_dns" or "lookup_domain_rdap" or "lookup_cve" or "search_gifs" or "list_killer_scripts"))
             return CallLocal(name, arguments);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

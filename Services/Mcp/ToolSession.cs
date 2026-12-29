@@ -257,7 +257,7 @@ internal sealed class ToolSession(bool allTools)
         " Only the discovery tools are listed at first. Groups: windows, network, conversion, web, text, crypto, development, photography, images_and_videos, one per installed Killer app, and workflows; killermcp_list_groups shows which are on this computer."
         + " Use killermcp_find_tools or killermcp_list_groups to look, killermcp_load_tools to list a group, or killermcp_run_readonly and killermcp_run_tool to run any tool by name.";
 
-    private int ListedCountLocked() => DiscoveryDefinitions.Length + 1 + loaded.Count;
+    private int ListedCountLocked() => ToolGroups.CoreCount + loaded.Count;
 
     private static string[] Strings(JsonElement arguments, string property) =>
         arguments.TryGetProperty(property, out var list) ? [.. list.EnumerateArray().Select(item => item.GetString()!).Distinct(StringComparer.Ordinal)] : [];
@@ -275,7 +275,7 @@ internal sealed class ToolSession(bool allTools)
             return [.. DiscoveryDefinitions, .. catalog.Where(tool =>
             {
                 var name = NameOf(tool);
-                return name == "killermcp_update_status" || loaded.Contains(name);
+                return ToolGroups.IsCore(name) || loaded.Contains(name);
             })];
         }
     }

@@ -30,6 +30,7 @@ KillerMCP is a free, open-source MCP server for Windows and Linux. One local con
 - Finds your installed Killer apps and offers what each version can do
 - Loads tools when the agent needs them, or all at once
 - Connects Claude Code, Claude Desktop, Codex, Cursor, GitHub Copilot, Gemini CLI, Antigravity, and Windsurf
+- Connects an AI app you installed later when you ask your agent for it
 - Updates itself on Windows, or asks you first
 - Checks every update's checksum and signature before it runs
 

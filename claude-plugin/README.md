@@ -33,7 +33,7 @@ Each tool carries read-only, destructive and open-world annotations, so review a
 
 ## What it sends over the network
 
-KillerMCP has no account and no analytics. It contacts these services only when a tool needs them:
+KillerMCP contacts these services only when a tool needs them:
 
 - GitHub, to check for KillerMCP updates and to list KillerScripts and Killer modules.
 - Cloudflare DNS over HTTPS and public RDAP registries, for domain lookups.
