@@ -157,12 +157,12 @@ public static partial class KillerBenchAdapter
             var check = KillerBenchRepairs.Optional(input, "check");
             if (check is not null && DiagnosticChecks.TryGetValue(check, out var diagnostic))
             {
-                if (!ObjectWith(input, "check")) return Error("This check accepts only check.");
+                if (OptionRefusal(input, "check", check, []) is { } extra) return Error(extra);
                 return await ReadJob(diagnostic, [diagnostic], token, "check").ConfigureAwait(false);
             }
             if (check is null || !Checks.Contains(check)) return Error("check must be one of: " + string.Join(", ", Checks));
-            string[] used = check switch { "dns" => ["check", "host"], "tcp" => ["check", "host", "port"], "volume_capacity" or "storage" => ["check", "drive"], "printer_queue" => ["check", "queues"], _ => ["check"] };
-            if (!ObjectWith(input, used)) return Error("Unused option for this check.");
+            string[] used = check switch { "dns" => ["host"], "tcp" => ["host", "port"], "volume_capacity" or "storage" => ["drive"], "printer_queue" => ["queues"], _ => [] };
+            if (OptionRefusal(input, "check", check, used) is { } refused) return Error(refused);
             string[]? args = check switch
             {
                 "vitals" => ["vitals-check"],
@@ -201,7 +201,7 @@ public static partial class KillerBenchAdapter
                         break;
                     case "storage":
                         if (!KillerBenchRepairs.Drive(input, "drive", out var drive)) return Error("storage needs drive, such as C:");
-                        args = ["storage-check", drive![..1]];
+                        args = ["storage-check", drive!];
                         break;
                     case "printer_queue":
                         if (!input.TryGetProperty("queues", out var queues) || queues.ValueKind != JsonValueKind.Array || queues.GetArrayLength() is < 1 or > 8) return Error("printer_queue needs 1 to 8 queue names");
@@ -520,11 +520,13 @@ public static partial class KillerBenchAdapter
             if (id is null || !jobs.TryGetValue(id, out var job) || job.Kind is not ("scan" or "check")) return Error("jobId must name a scan or check job");
             if (!job.Work.IsCompletedSuccessfully) return Error("That job has not finished");
             if (job.Status != "completed") return Error(Limit($"That job is {job.Status}, so there is no report to save. {job.Work.Result["error"]?.GetValue<string>()}", MaximumMessage));
+            var report = job.Work.Result["data"] ?? job.Work.Result["text"];
+            if (report is null || job.Work.Result["exitCode"]?.GetValue<int>() == 2) return Error(Limit($"KillerBench didn't run that job, so there is no report to save. {job.Work.Result["error"]?.GetValue<string>()}".Trim(), MaximumMessage));
             var title = KillerBenchRepairs.Optional(input, "title") ?? "KillerBench report " + job.Started.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
             var group = KillerBenchRepairs.Optional(input, "group");
             if (title.Length > 120 || group?.Length > 240) return Error("title or group is too long");
             if (NotesContent.AvailabilityRefusal(notes!) is { } unavailable) return Error(unavailable);
-            var content = Markdown(job.Work.Result["data"] ?? job.Work.Result["text"]);
+            var content = Markdown(report);
             // A full scan report can run past what a command line holds; NotesContent sends it in a file then.
             var args = new List<string> { "create", "--title", title };
             if (!string.IsNullOrWhiteSpace(group)) args.AddRange(["--group", group]);
@@ -667,7 +669,7 @@ public static partial class KillerBenchAdapter
         var result = new JsonObject
         {
             ["exitCode"] = run.ExitCode,
-            ["meaning"] = run.ExitCode switch { 0 => "ok", 2 => "invalid arguments", 3 => "blocked, failed or unverified", 130 => "stopped", _ => "unexpected exit code" },
+            ["meaning"] = run.ExitCode switch { 0 => "ok", 2 => "invalid arguments", 3 => "needs attention, incomplete, blocked or failed", 130 => "stopped", _ => "unexpected exit code" },
         };
         var text = run.Output.Replace("\r\n", "\n", StringComparison.Ordinal);
         var start = -1;
@@ -695,9 +697,28 @@ public static partial class KillerBenchAdapter
         {
             result["text"] = Limit(text.Trim(), 65536);
         }
+        // KillerBench ends with 3 for everything that isn't all clear, so what it found says which it was.
+        if (run.ExitCode == 3 && Finding(result["data"]) is { } finding) result["meaning"] = finding;
         if (run.Truncated) result["truncated"] = true;
         if (run.Error.Trim().Length > 0) result["error"] = Limit(run.Error.Trim(), MaximumMessage);
         return result;
+    }
+
+    private static string? Finding(JsonNode? data) => data is JsonObject value && value["partial"] is JsonValue partial && partial.TryGetValue<bool>(out var cut) && cut
+        ? "finished without a clear result"
+        : OutcomeOf(data) switch
+        {
+            "Attention" or "Repairable" => "finished, and something needs attention",
+            "Unknown" => "finished without a clear result",
+            _ => null,
+        };
+
+    /// <summary>Names the options a check or operation doesn't take, and the ones it does, or null when all fit.</summary>
+    private static string? OptionRefusal(JsonElement input, string chosenBy, string chosen, string[] takes)
+    {
+        var wrong = input.EnumerateObject().Select(option => option.Name).Where(option => option != chosenBy && !takes.Contains(option, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).ToArray();
+        return wrong.Length == 0 ? null : Limit($"{chosen} doesn't take {Listed(wrong, "or")}. It takes {(takes.Length == 0 ? "no other options" : Listed(takes, "and"))}.", MaximumMessage);
+        static string Listed(string[] names, string last) => names.Length == 1 ? names[0] : string.Join(", ", names[..^1]) + " " + last + " " + names[^1];
     }
 
     private static string? OutcomeOf(JsonNode? data) => data is JsonObject value
@@ -771,7 +792,7 @@ public static partial class KillerBenchAdapter
 
     private static string TierName(KillerBenchTier tier) => tier == KillerBenchTier.A ? "safe" : "disruptive";
     private static AppAdapter Tool(ToolSafety safety, string name, string description, JsonObject schema, Func<JsonElement, CancellationToken, Task<AppCallResult>> call) => new(new RuntimeTool(safety, name, description, schema), call);
-    // KillerBench exits with 3 when something was blocked, failed or unverified, and still says what it found.
+    // KillerBench exits with 3 when something needs attention or wasn't completed, and still says what it found.
     private static AppCallResult Outcome(JsonObject result) => new(result.ToJsonString(), result["exitCode"]?.GetValue<int>() is int code && code is not (0 or 3));
 
     private static JsonObject CheckSchema(string[] checks) => Schema(new JsonObject

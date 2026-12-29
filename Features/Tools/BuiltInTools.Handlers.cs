@@ -420,8 +420,8 @@ internal static partial class BuiltInTools
     {
         var svg = SvgPlaceholder.Build(arguments.GetProperty("width").GetInt32(), arguments.GetProperty("height").GetInt32(),
             arguments.TryGetProperty("fontSize", out var fontSize) ? fontSize.GetInt32() : 26,
-            arguments.TryGetProperty("bgColor", out var background) ? background.GetString()! : "#cccccc",
-            arguments.TryGetProperty("fgColor", out var foreground) ? foreground.GetString()! : "#333333",
+            arguments.TryGetProperty("bgColor", out var background) ? background.GetString()!.ToLowerInvariant() : "#cccccc",
+            arguments.TryGetProperty("fgColor", out var foreground) ? foreground.GetString()!.ToLowerInvariant() : "#333333",
             !arguments.TryGetProperty("useExactSize", out var exact) || exact.GetBoolean(),
             arguments.TryGetProperty("customText", out var text) ? text.GetString()! : "");
         return new { svg, dataUrl = $"data:image/svg+xml;base64,{Base64Text.Encode(svg)}" };

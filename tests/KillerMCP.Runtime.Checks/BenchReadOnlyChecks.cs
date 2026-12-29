@@ -19,6 +19,9 @@ internal static class BenchReadOnlyChecks
         }
         if (Environment.GetEnvironmentVariable("KILLERMCP_BENCH_CALL_LOG") is { } log) File.AppendAllText(log, JsonSerializer.Serialize(args) + "\n");
         if (args.Contains("truncated-fixture")) { Console.Write(new string('X', 4 * 1024 * 1024 + 1000)); return true; }
+        if (args.Contains("attention-fixture")) { Environment.ExitCode = 3; Console.Write("{\"state\":\"Attention\"}"); return true; }
+        if (args.Contains("unclear-fixture")) { Environment.ExitCode = 3; Console.Write("{\"state\":\"Unknown\"}"); return true; }
+        if (args.Contains("refused.example")) { Environment.ExitCode = 2; Console.Error.Write("Invalid host"); return true; }
         if (args.Contains("partial-fixture")) { Environment.ExitCode = 3; Console.Write("{\"partial\":true,\"state\":\"Unknown\"}"); return true; }
         if (args[0] == "investigate-batch") { foreach (var path in args.Skip(1)) Console.WriteLine(JsonSerializer.Serialize(new { path, error = "Fixture incomplete evidence" })); Environment.ExitCode = 3; return true; }
         Console.Write(JsonSerializer.Serialize(new { forwarded = args }));
@@ -119,6 +122,37 @@ internal static class BenchReadOnlyChecks
         await Forward("killerbench_check", new { check = "task_inventory" }, "task-inventory");
         foreach (var command in new[] { "gateway-check", "update-service-events", "winsock-readiness" })
             await Forward("killerbench_check", new { check = command.Replace('-', '_') }, command);
+        await Forward("killerbench_check", new { check = "volume_capacity", drive = "c:" }, "volume-capacity", "C:");
+        await Forward("killerbench_check", new { check = "storage", drive = "c:" }, "storage-check", "C:");
+
+        // Exit code 3 also stands for a check that worked and found something.
+        foreach (var (query, meaning) in new[] { ("attention-fixture", "finished, and something needs attention"), ("unclear-fixture", "finished without a clear result"), ("partial-fixture", "finished without a clear result") })
+        {
+            var found = await Call("killerbench_knowledge", new { operation = "search", pack = file, context = "fixture", query });
+            if (found.GetProperty("meaning").GetString() != meaning) throw new InvalidOperationException($"{query} must mean \"{meaning}\": {found.GetRawText()}");
+        }
+
+        // A refusal names the option that doesn't belong and the ones that do.
+        async Task Refusal(string tool, object input, string expected)
+        {
+            var refused = await tools[tool].CallAsync(JsonSerializer.SerializeToElement(input), CancellationToken.None);
+            if (!refused.IsError || refused.Text != expected) throw new InvalidOperationException($"{tool} must say \"{expected}\", not: {refused.Text}");
+        }
+        await Refusal("killerbench_review", new { operation = "applications", limit = 20 }, "applications doesn't take limit. It takes no other options.");
+        await Refusal("killerbench_review", new { operation = "duplicates", root = scratch, minBytes = 1024, limit = 20 }, "duplicates doesn't take limit. It takes root, minBytes and maxFiles.");
+        await Refusal("killerbench_check", new { check = "vitals", host = "unused.example", port = 1 }, "vitals doesn't take host or port. It takes no other options.");
+        await Refusal("killerbench_check", new { check = "task_inventory", drive = "C:" }, "task_inventory doesn't take drive. It takes no other options.");
+        var noPack = await tools["killerbench_knowledge"].CallAsync(JsonSerializer.SerializeToElement(new { operation = "pci", identity = "8086:15B8" }), CancellationToken.None);
+        if (!noPack.IsError || !noPack.Text.Contains("knowledge pack file", StringComparison.Ordinal) || !noPack.Text.Contains("2.0.1", StringComparison.Ordinal))
+            throw new InvalidOperationException("A lookup without a pack must say where the data comes from: " + noPack.Text);
+
+        // A check that KillerBench refused has nothing to save.
+        var saving = (await KillerBenchAdapter.CreateAsync(Environment.ProcessPath, Environment.ProcessPath)).ToDictionary(item => item.Tool.Name);
+        var failed = await saving["killerbench_check"].CallAsync(JsonSerializer.SerializeToElement(new { check = "dns", host = "refused.example" }), CancellationToken.None);
+        var unsaved = await saving["killerbench_save_scan_note"].CallAsync(JsonSerializer.SerializeToElement(new { jobId = JsonDocument.Parse(failed.Text).RootElement.GetProperty("jobId").GetString() }), CancellationToken.None);
+        if (!unsaved.IsError || !unsaved.Text.Contains("Invalid host", StringComparison.Ordinal) || File.ReadAllText(log).Contains("\"create\"", StringComparison.Ordinal))
+            throw new InvalidOperationException("A refused check must not become a note: " + unsaved.Text);
+
         // A command without its own help line is not offered, and neither is one this KillerBench lacks.
         await Call("killerbench_check", new { check = "third_party_updates" }, true);
         await Call("killerbench_check", new { check = "uac_policy" }, true);

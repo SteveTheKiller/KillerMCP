@@ -138,7 +138,7 @@ internal static partial class BuiltInTools
         "calculate_chmod" => Chmod(arguments),
         "expand_ipv4_range" => Ipv4Range(arguments),
         "calculate_ipv4_subnet" => Ipv4Subnet(arguments),
-        "generate_ipv6_ula" => Ipv6Ula.Generate(arguments.GetProperty("macAddress").GetString()!, arguments.TryGetProperty("timestampMs", out var timestamp) ? timestamp.GetInt64() : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()),
+        "generate_ipv6_ula" => Ipv6Ula.Generate(arguments.GetProperty("macAddress").GetString()!.ToLowerInvariant(), arguments.TryGetProperty("timestampMs", out var timestamp) ? timestamp.GetInt64() : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()),
         "json_to_csv" => new { csv = JsonCsv.Convert(arguments.GetProperty("rows")) },
         "parse_url" => Url(arguments),
         "parse_user_agent" => UserAgent(arguments),

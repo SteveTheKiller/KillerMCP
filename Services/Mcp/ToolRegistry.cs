@@ -87,11 +87,13 @@ internal static class ToolRegistry
         })]);
     }
 
+    private static JsonElement SchemaOf(string name) => AdapterSchemas.TryGetValue(name, out var adapterSchema) ? adapterSchema
+        : CoreSchemas.TryGetValue(name, out var coreSchema) ? coreSchema : default;
+
     private static string? SchemaRefusal(string? name, JsonElement arguments)
     {
         if (name is null) return null;
-        var schema = AdapterSchemas.TryGetValue(name, out var adapterSchema) ? adapterSchema
-            : CoreSchemas.TryGetValue(name, out var coreSchema) ? coreSchema : default;
+        var schema = SchemaOf(name);
         return schema.ValueKind == JsonValueKind.Undefined ? null : ToolSchema.Validate(arguments, schema) is { } problem ? "Invalid arguments: " + problem : null;
     }
 
@@ -113,7 +115,7 @@ internal static class ToolRegistry
         // that are given must be an object.
         var hasArguments = parameters.TryGetProperty("arguments", out var given) && given.ValueKind != JsonValueKind.Null;
         if (hasArguments && given.ValueKind != JsonValueKind.Object) throw new McpRequestException(-32602, "tools/call arguments must be an object.");
-        var arguments = ToolAliases.Apply(name, hasArguments ? given : EmptyArguments);
+        var arguments = ToolAliases.Fit(ToolAliases.Apply(name, hasArguments ? given : EmptyArguments), SchemaOf(name));
         var loggedName = name is not null && (CoreToolNames.Contains(name) || Adapters.ContainsKey(name))
             ? name : "(unknown)";
         ToolCallLog.Record(loggedName, "started");

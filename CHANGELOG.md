@@ -21,6 +21,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - `killerpdf_set_metadata` can empty a property, such as the author's name.
 - With KillerPDF 2.0.2 or later, document details, text search, accessibility and the other PDF reports open password-protected files.
 - Tools that save a report as a note ask for KillerNotes before they scan or read anything.
+- The `storage` check of `killerbench_check` works again. It failed for every drive.
+- KillerBench results that only need attention are no longer called failed, and a check that didn't run is not saved as a note.
+- KillerBench tools name the option they don't take and the ones they do.
+- Colors and MAC addresses can have capital letters, fixed words can be in any case, and `tags` can be a list.
 - Tools accept the name a related tool uses for the same argument, such as `path` and `root`.
 - `killerpdf_export` lists what could not carry over exactly, and `killerpdf_set_bookmarks` describes the file it reads.
 

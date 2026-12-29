@@ -157,7 +157,7 @@ public static partial class KillerBenchAdapter
                     string.Join(", ", operation.Fields.Select(field => field.Name + (field.Optional ? "?" : ""))) + ")"));
                 var captured = domain;
                 yield return Tool(ToolSafety.ReadOnly, "killerbench_" + domain,
-                    "Read-only KillerBench " + domain + ". Each operation accepts only its own fields, and ? marks an optional one: " + takes + ". No repair, export or activation. Historical records do not establish current health. Evidence may contain private paths, identities or raw contents; share only as intended. Long reads return a jobId for killerbench_job.",
+                    "Read-only KillerBench " + domain + ". Each operation accepts only its own fields, and ? marks an optional one: " + takes + "." + (domain == "knowledge" ? " pack is the path of a knowledge pack file. KillerBench 2.0.0 comes without one." : "") + " No repair, export or activation. Historical records do not establish current health. Evidence may contain private paths, identities or raw contents; share only as intended. Long reads return a jobId for killerbench_job.",
                     schema, (input, token) => ReadOnly(captured, input, token));
             }
         }
@@ -169,9 +169,8 @@ public static partial class KillerBenchAdapter
             var operation = ReadCatalog[domain].SingleOrDefault(item => item.Name == name);
             if (operation is null) return Error("Unknown read-only operation.");
             if (!commands.Contains(operation.Command)) return Error("The installed KillerBench CLI does not advertise this operation. Update KillerBench.");
-            var allowed = operation.Fields.Select(field => field.Name).Append("operation").ToArray();
-            if (!ObjectWith(input, allowed) || input.EnumerateObject().Select(property => property.Name).Distinct(StringComparer.Ordinal).Count() != input.EnumerateObject().Count())
-                return Error("Unknown, duplicate or unused option for this operation.");
+            if (OptionRefusal(input, "operation", operation.Name, [.. operation.Fields.Select(field => field.Name)]) is { } refused) return Error(refused);
+            if (input.EnumerateObject().Select(property => property.Name).Distinct(StringComparer.Ordinal).Count() != input.EnumerateObject().Count()) return Error("An option is given twice.");
             var args = new List<string> { operation.Command };
             if (operation.Prefix is not null) args.AddRange(operation.Prefix);
             foreach (var field in operation.Fields)
@@ -179,7 +178,9 @@ public static partial class KillerBenchAdapter
                 if (!input.TryGetProperty(field.Name, out var value))
                 {
                     if (field.Optional) continue;
-                    return Error("Missing " + field.Name + ".");
+                    return Error(field.Name == "pack"
+                        ? "pack is missing. KillerBench 2.0.0 has no hardware database of its own. Install KillerBench 2.0.1 or later, or give the path of a knowledge pack file."
+                        : "Missing " + field.Name + ".");
                 }
                 var (values, error) = ValidateReadField(field, value);
                 if (error is not null) return Error(field.Name + ": " + error);
