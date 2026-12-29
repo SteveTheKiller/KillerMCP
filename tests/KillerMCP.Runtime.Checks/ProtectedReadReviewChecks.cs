@@ -140,6 +140,38 @@ internal static class ProtectedReadReviewChecks
             if (!encoded.GetProperty("isError").GetBoolean()) throw new Exception("A tool read a project's .npmrc.");
             foreach (var name in new[] { "npmrc", ".npmrc.md", "netrc.txt", ".gitattributes" }) Readable(Write(name, "notes"), name);
 
+            // SSH's own names for private keys are enough, too. The public halves and lists of hosts are ordinary files.
+            foreach (var name in new[] { "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "id_ecdsa_sk", "id_ed25519_sk", "ID_RSA", Path.Combine("sub", "id_rsa") })
+                Refused(Write(name, "notes"), name);
+            foreach (var name in new[] { "id_rsa.pub", "id_ed25519.pub", "id_rsa_notes.md", "known_hosts" }) Readable(Write(name, "ssh-ed25519 AAAA fixture"), name);
+
+            // Any other name is refused when a private key is in the file. A certificate or a public key is not one. The
+            // fixtures are put together here, because a whole header would look like a real key to a secret scanner.
+            string Block(string kind) => $"-----BEGIN {kind}-----\nZml4dHVyZQ==\n-----END {kind}-----\n";
+            const string Private = "PRIVATE" + " KEY";
+            foreach (var kind in new[] { Private, "RSA " + Private, "EC " + Private, "DSA " + Private, "ENCRYPTED " + Private, "OPENSSH " + Private, "PGP " + Private + " BLOCK" })
+                Refused(Write("server.pem", Block(kind)), "a file with " + kind);
+            foreach (var (name, text) in new[]
+            {
+                ("notes.txt", Block(Private)), ("deploy", Block(Private)), ("spaces.key", "\r\n \t" + Block(Private)),
+                ("bag.pem", "Bag Attributes\n    friendlyName: fixture\nKey Attributes: <No Attributes>\n" + Block(Private)),
+                ("chain.pem", string.Concat(Enumerable.Repeat(Block("CERTIFICATE"), 200)) + Block(Private)),
+                ("account.json", "{ \"type\": \"service_account\", \"private_key\": \"" + Block(Private).Replace("\n", "\\n") + "\" }"),
+                ("secret.yaml", "data:\n  key: |\n    " + Block("RSA " + Private).Replace("\n", "\n    ")),
+                ("old.pem", "-----BEGIN RSA " + Private + "-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,00\n\nZml4\n"),
+                ("fixture.ppk","PuTTY-User-Key-File-3: ssh-ed25519\nEncryption: none\n"),
+            })
+                Refused(Write(name, text), name);
+            Refused(Write("windows.pem", Block(Private), System.Text.Encoding.Unicode), "a UTF-16 private key");
+            Refused(Write("bom.pem", Block(Private), new System.Text.UTF8Encoding(true)), "a private key after a byte order mark");
+            foreach (var (name, text) in new[]
+            {
+                ("cert.pem", Block("CERTIFICATE")), ("public.pem", Block("PUBLIC KEY")), ("empty.pem", ""),
+                ("howto.md", "# Certificates\nA key file starts with `-----BEGIN " + Private + "-----`, and nobody else may read it.\n"),
+                ("source.cs", "var header = \"-----BEGIN " + Private + "-----\";\n"),
+            })
+                Readable(Write(name, text), name);
+
             // These are mostly ordinary settings, so what is in them decides.
             foreach (var (name, text) in new[]
             {

@@ -251,6 +251,8 @@ public static class AgentPaths
 
     public const string SignInMessage = "Agents cannot read this file because it holds a token, password or other sign-in. Without one it can be read.";
 
+    public const string PrivateKeyMessage = "Agents cannot read this file because it holds a private key.";
+
     // Credential stores no tool may read. There is deliberately no setting to allow them: an agent that
     // needs a secret should be given it, not sent to find it.
     private static IEnumerable<string> CredentialFolders()
@@ -346,7 +348,7 @@ public static class AgentPaths
         if (name.Equals(".env", StringComparison.OrdinalIgnoreCase)
             || name.StartsWith(".env.", StringComparison.OrdinalIgnoreCase) && !(name.EndsWith(".example", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".sample", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".template", StringComparison.OrdinalIgnoreCase)))
             return true;
-        if (SignInNames.Contains(name)) return true;
+        if (SignInNames.Contains(name) || PrivateKeyNames.Contains(name)) return true;
         if (CredentialFiles().Any(file => full.Equals(file, StringComparison.OrdinalIgnoreCase)) || IsClaudeConfigCopy(full)) return true;
         // Registration leaves a recovery copy beside a client config it changed; the copy holds the same tokens.
         const string Recovery = ".killermcp-recovery";
@@ -370,6 +372,9 @@ public static class AgentPaths
     // what they are for, so the name is enough wherever the file is.
     private static readonly HashSet<string> SignInNames = new(StringComparer.OrdinalIgnoreCase) { ".npmrc", ".pypirc", ".netrc", "_netrc", ".git-credentials" };
 
+    // The names SSH gives its private keys, which people copy into project folders. The public half ends in .pub.
+    private static readonly HashSet<string> PrivateKeyNames = new(StringComparer.OrdinalIgnoreCase) { "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "id_ecdsa_sk", "id_ed25519_sk" };
+
     // In a project these are mostly ordinary settings, so only one that holds a sign-in is refused.
     private static readonly HashSet<string> MixedNames = new(StringComparer.OrdinalIgnoreCase) { ".yarnrc.yml", "NuGet.Config" };
 
@@ -384,6 +389,28 @@ public static class AgentPaths
         if (!MixedNames.Contains(Path.GetFileName(path)) && !MixedNames.Contains(Path.GetFileName(target))) return false;
         var file = new FileInfo(target);
         return file.Exists && (file.Length > MixedFileLimit || SignInSetting.IsMatch(File.ReadAllText(target)));
+    }
+
+    // A private key with its data after the header, also inside JSON or YAML, where the line breaks can be written as \n.
+    // Text that only mentions the header has no data there. PuTTY has a format of its own.
+    private static readonly Regex PrivateKeyData = new(@"-----BEGIN [A-Z0-9 ]{0,40}PRIVATE KEY(?: BLOCK)?-----(?:\\[rn]|\s)+(?:[A-Za-z-]{1,40}: |[A-Za-z0-9+/=]{8})|^PuTTY-User-Key-File-\d", RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+    private const int PrivateKeyScan = 262_144;
+
+    // Looks at the start of a file, whatever its name. A file that can't be opened can't be read by a tool either, so
+    // the tool answers for it. A search row for a file that is only in the cloud must not download it.
+    private static bool HoldsPrivateKey(string target, bool download)
+    {
+        const FileAttributes Remote = FileAttributes.Offline | (FileAttributes)0x440000;
+        try
+        {
+            var file = new FileInfo(target);
+            if (!file.Exists || file.Length < 32 || !download && (file.Attributes & Remote) != 0) return false;
+            using var stream = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            var text = new char[(int)Math.Min(file.Length, PrivateKeyScan)];
+            return PrivateKeyData.IsMatch(text.AsSpan(0, reader.ReadBlock(text, 0, text.Length)));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return false; }
     }
 
     // The full path without the \\?\ or \\?\UNC\ prefix, which names the same file but defeats prefix comparisons.
@@ -404,7 +431,7 @@ public static class AgentPaths
             // A row can name a link, junction or short name that leads into a store, so its real target is checked too.
             var plain = Plain(path);
             var target = Resolve(plain);
-            return IsCredentialLocation(plain) || IsCredentialLocation(target) || HoldsSignIn(plain, target)
+            return IsCredentialLocation(plain) || IsCredentialLocation(target) || HoldsSignIn(plain, target) || HoldsPrivateKey(target, download: false)
                 || ProtectedFolders.Any(folder => IsInside(plain, Path.GetFullPath(folder)) || IsInside(target, Path.GetFullPath(folder)));
         }
         // Resolving the real target can fail on a row Windows will not open; that row is dropped, not the whole result.
@@ -421,7 +448,8 @@ public static class AgentPaths
                 if (IsInside(target, Path.GetFullPath(folder)) || IsInside(target, Resolve(folder)))
                     return "Agents cannot read the KillerMCP or KillerBench settings folders.";
             if (IsCredentialLocation(Path.GetFullPath(path)) || IsCredentialLocation(target)) return CredentialMessage;
-            return HoldsSignIn(Path.GetFullPath(path), target) ? SignInMessage : null;
+            if (HoldsSignIn(Path.GetFullPath(path), target)) return SignInMessage;
+            return HoldsPrivateKey(target, download: true) ? PrivateKeyMessage : null;
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
         {

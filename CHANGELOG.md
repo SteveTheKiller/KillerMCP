@@ -11,6 +11,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 ### Security
 
 - File reads and searches refuse `.npmrc`, `.pypirc`, `.netrc` and `.git-credentials` in every folder, and a project's `.yarnrc.yml` or `NuGet.Config` when it holds a sign-in.
+- They also refuse private keys in every folder: SSH key files such as `id_rsa`, and any other file with a private key in it.
 
 ### Fixed
 
