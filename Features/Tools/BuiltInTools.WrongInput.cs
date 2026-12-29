@@ -122,7 +122,7 @@ internal static partial class BuiltInTools
         try
         {
             return SafeRegex.Test(Text(arguments, "pattern"), Text(arguments, "text"), OptionalBoolean(arguments, "global", true),
-                OptionalBoolean(arguments, "ignoreCase"), OptionalBoolean(arguments, "multiline"), OptionalBoolean(arguments, "dotAll", true));
+                OptionalBoolean(arguments, "ignoreCase"), OptionalBoolean(arguments, "multiline"), OptionalBoolean(arguments, "dotAll"));
         }
         catch (RegexParseException exception)
         {

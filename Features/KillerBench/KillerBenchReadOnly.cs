@@ -7,9 +7,12 @@ namespace KillerMCP;
 
 public static partial class KillerBenchAdapter
 {
-    private static async Task<HashSet<string>> ReadCapabilities(string path, CancellationToken token)
+    // From this version KillerBench brings its own lists of device makers, so those lookups work without a pack.
+    private static readonly Version OwnListsSince = new(2, 0, 1);
+
+    private static async Task<(HashSet<string> Commands, bool OwnLists)> ReadCapabilities(string path, CancellationToken token)
     {
-        var result = new HashSet<string>(StringComparer.Ordinal);
+        var result = (Commands: new HashSet<string>(StringComparer.Ordinal), OwnLists: false);
         try
         {
             var run = await ProcessRunner.RunAsync(path, ["capabilities"], TimeSpan.FromSeconds(15), 262144, token).ConfigureAwait(false);
@@ -23,9 +26,10 @@ public static partial class KillerBenchAdapter
             foreach (var name in names.EnumerateArray())
             {
                 if (name.ValueKind != JsonValueKind.String || name.GetString() is not { Length: > 0 and <= 80 } text ||
-                    text.Any(character => !char.IsAsciiLetterLower(character) && !char.IsAsciiDigit(character) && character != '-')) return [];
-                result.Add(text);
+                    text.Any(character => !char.IsAsciiLetterLower(character) && !char.IsAsciiDigit(character) && character != '-')) return ([], false);
+                result.Commands.Add(text);
             }
+            result.OwnLists = Version.TryParse(appVersion.GetString(), out var installed) && installed >= OwnListsSince;
         }
         catch (Exception error) when (error is JsonException or TimeoutException or InvalidOperationException or Win32Exception or IOException) { }
         return result;
@@ -81,32 +85,32 @@ public static partial class KillerBenchAdapter
     };
 
     private sealed record ReadField(string Name, string Kind = "text", int Maximum = 256, string? Flag = null,
-        bool Optional = false, string[]? Values = null, int Minimum = 0);
+        bool Optional = false, string[]? Values = null, int Minimum = 0, bool Journals = false, bool OwnList = false);
     private sealed record ReadOperation(string Name, string Command, ReadField[] Fields, string[]? Prefix = null, string[]? Suffix = null);
 
     private static readonly Dictionary<string, ReadOperation[]> ReadCatalog = new(StringComparer.Ordinal)
     {
         ["evidence"] =
         [
-            new("investigate", "investigate", [new("path", "file")], Suffix: ["--json"]),
-            new("batch", "investigate-batch", [new("paths", "files", 12)]),
-            new("workflow_journal", "workflow-journal", [new("path", "file")]),
+            new("investigate", "investigate", [new("path", "file", Journals: true)], Suffix: ["--json"]),
+            new("batch", "investigate-batch", [new("paths", "files", 12, Journals: true)]),
+            new("workflow_journal", "workflow-journal", [new("path", "file", Journals: true)]),
             new("task_journal", "task-journal", [new("path", "file"), new("completion", "file", Flag: "--completion", Optional: true)]),
             new("capture", "open", [new("path", "file")], Suffix: ["--json"]),
         ],
         ["knowledge"] =
         [
-            new("info", "knowledge-info", [new("pack", "file")]),
+            new("info", "knowledge-info", [new("pack", "file", OwnList: true)]),
             new("lookup", "knowledge", [new("pack", "file"), new("context"), new("query", Maximum: 1024)]),
             new("search", "knowledge-search", [new("pack", "file"), new("context"), new("query", Maximum: 1024)]),
             new("log", "knowledge-log", [new("pack", "file"), new("context"), new("path", "file")]),
             new("compare", "knowledge-compare", [new("before", "file"), new("after", "file")]),
             new("active_status", "knowledge-active", [new("root", "activeDirectory"), new("publicKey", "file"), new("packId", "key", 128), new("minimumRevision", "number", int.MaxValue, Minimum: 1)]),
-            new("mac", "mac-vendor", [new("pack", "file"), new("identity", Maximum: 64)]),
-            new("pci", "pci-vendor", [new("pack", "file"), new("identity", Maximum: 256)]),
-            new("usb", "usb-vendor", [new("pack", "file"), new("identity", Maximum: 256)]),
-            new("bluetooth", "bluetooth-company", [new("pack", "file"), new("identity", "number", 65535)]),
-            new("uefi", "uefi-vendor", [new("pack", "file"), new("registry", Values: ["PNP", "ACPI"]), new("identity", Maximum: 16)]),
+            new("mac", "mac-vendor", [new("pack", "file", OwnList: true), new("identity", Maximum: 64)]),
+            new("pci", "pci-vendor", [new("pack", "file", OwnList: true), new("identity", Maximum: 256)]),
+            new("usb", "usb-vendor", [new("pack", "file", OwnList: true), new("identity", Maximum: 256)]),
+            new("bluetooth", "bluetooth-company", [new("pack", "file", OwnList: true), new("identity", "number", 65535)]),
+            new("uefi", "uefi-vendor", [new("pack", "file", OwnList: true), new("registry", Values: ["PNP", "ACPI"]), new("identity", Maximum: 16)]),
             new("driver", "driver-reference", [new("pack", "file"), new("identity", Maximum: 256), new("architecture", Values: ["x86", "x64", "arm64"]), new("platform", Values: ["client", "server"]), new("build", "number", 1000000, Minimum: 1)]),
         ],
         ["review"] =
@@ -154,13 +158,15 @@ public static partial class KillerBenchAdapter
                 // fields go with which operation, and ReadOnly checks them.
                 var schema = Schema(fields, "operation");
                 var takes = string.Join("; ", available.Select(operation => operation.Name + "(" +
-                    string.Join(", ", operation.Fields.Select(field => field.Name + (field.Optional ? "?" : ""))) + ")"));
+                    string.Join(", ", operation.Fields.Select(field => field.Name + (MayLeaveOut(field) ? "?" : ""))) + ")"));
                 var captured = domain;
                 yield return Tool(ToolSafety.ReadOnly, "killerbench_" + domain,
-                    "Read-only KillerBench " + domain + ". Each operation accepts only its own fields, and ? marks an optional one: " + takes + "." + (domain == "knowledge" ? " pack is the path of a knowledge pack file. KillerBench 2.0.0 comes without one." : "") + " No repair, export or activation. Historical records do not establish current health. Evidence may contain private paths, identities or raw contents; share only as intended. Long reads return a jobId for killerbench_job.",
+                    "Read-only KillerBench " + domain + ". Each operation accepts only its own fields, and ? marks an optional one: " + takes + "." + (domain == "knowledge" ? " pack is the path of a knowledge pack file. " + (ownLists ? "Without it, the lists that come with KillerBench are used." : "KillerBench 2.0.0 comes without one.") : domain == "evidence" ? @" KillerBench's own records are %LOCALAPPDATA%\KillerBench\Workflows\workflow-*.json for workflow_journal, and %LOCALAPPDATA%\KillerBench\Triage\*.jsonl for investigate and batch. Give their absolute paths." : "") + " No repair, export or activation. Historical records do not establish current health. Evidence may contain private paths, identities or raw contents; share only as intended. Long reads return a jobId for killerbench_job.",
                     schema, (input, token) => ReadOnly(captured, input, token));
             }
         }
+
+        private bool MayLeaveOut(ReadField field) => field.Optional || field.OwnList && ownLists;
 
         private async Task<AppCallResult> ReadOnly(string domain, JsonElement input, CancellationToken token)
         {
@@ -177,9 +183,10 @@ public static partial class KillerBenchAdapter
             {
                 if (!input.TryGetProperty(field.Name, out var value))
                 {
-                    if (field.Optional) continue;
-                    return Error(field.Name == "pack"
+                    if (MayLeaveOut(field)) continue;
+                    return Error(field.OwnList
                         ? "pack is missing. KillerBench 2.0.0 has no hardware database of its own. Install KillerBench 2.0.1 or later, or give the path of a knowledge pack file."
+                        : field.Name == "pack" ? $"pack is missing. {operation.Name} needs the path of a knowledge pack file in every version of KillerBench."
                         : "Missing " + field.Name + ".");
                 }
                 var (values, error) = ValidateReadField(field, value);
@@ -204,6 +211,8 @@ public static partial class KillerBenchAdapter
             {
                 var run = await Direct(args, 180, token).ConfigureAwait(false);
                 var result = Parse(run);
+                // These end with 3 only when the list or pack has no such number, which is an answer.
+                if (run.ExitCode == 3 && command is "mac-vendor" or "pci-vendor" or "usb-vendor" or "bluetooth-company" or "uefi-vendor") result["meaning"] = "finished, and the list doesn't have it";
                 if (command == "investigate-batch" && !run.Truncated)
                 {
                     try
@@ -240,7 +249,7 @@ public static partial class KillerBenchAdapter
             var list = new List<string>();
             foreach (var item in value.EnumerateArray())
             {
-                var (part, error) = ValidateReadField(new(field.Name, field.Kind == "serviceNames" ? "service" : "file", 128), item);
+                var (part, error) = ValidateReadField(new(field.Name, field.Kind == "serviceNames" ? "service" : "file", 128, Journals: field.Journals), item);
                 if (error is not null) return (null, error);
                 if (field.Kind == "validationFiles" && ValidateNestedRecord(part![0]) is { } nestedError) return (null, nestedError);
                 list.AddRange(part!);
@@ -256,7 +265,7 @@ public static partial class KillerBenchAdapter
             if (!Path.IsPathFullyQualified(text)) return (null, "use a fully qualified path");
             // The KillerBench CLI opens these paths, so they get the full read guard, and folders it walks
             // may not contain the settings folders either.
-            var refusal = field.Kind == "file" ? AgentPaths.ReadRefusal(text) : AgentPaths.RecursiveReadRefusal(text);
+            var refusal = field.Journals ? KillerBenchSettings.EvidenceRefusal(text) : field.Kind == "file" ? AgentPaths.ReadRefusal(text) : AgentPaths.RecursiveReadRefusal(text);
             if (refusal is not null) return (null, refusal);
             try
             {

@@ -28,7 +28,14 @@ internal static class ToolResultReviewChecks
                 return true;
             case "version-get": Console.Write(JsonSerializer.Serialize(new { content = new string('\u00fc', Value("--version-id")) })); return true;
             case "help": Console.Write("full-scan"); return true;
-            case "capabilities": Console.Write("{\"schemaVersion\":1,\"version\":\"fixture\",\"commands\":[\"winrm-listeners\",\"task-inventory\"]}"); return true;
+            case "capabilities": Console.Write("{\"schemaVersion\":1,\"version\":\"fixture\",\"commands\":[\"winrm-listeners\",\"task-inventory\",\"device-check\"]}"); return true;
+            // KillerBench ends like this when an exception stops it: part of an answer at most, and an exit code of Windows' own.
+            case "device-check" or "dhcp-renew" or "vitals-check":
+                Thread.Sleep(300);
+                Console.Write("{\"state\":\"Clear\"}");
+                Console.Error.Write("Unhandled exception. System.NullReferenceException");
+                Environment.ExitCode = -532462766;
+                return true;
             // A check whose app never finishes is stopped with the job, which then holds no report.
             case "task-inventory": Thread.Sleep(Timeout.Infinite); return true;
             case "winrm-listeners": Console.Write("{\"state\":\"Clear\"}"); return true;
@@ -104,6 +111,26 @@ internal static class ToolResultReviewChecks
                 File.Delete(note);
                 var refused = await Call(quick, "killerbench_save_scan_note", new { jobId = id });
                 return refused.IsError && refused.Text.Contains("cancelled", StringComparison.Ordinal) && !File.Exists(note) ? null : "cancelled job: " + refused.Text;
+            });
+            await Check("a KillerBench that crashed is an error, in every tool that ran it", async () =>
+            {
+                string? Problem(string what, AppCallResult answer) => answer.IsError && answer.Text.Contains("crashed", StringComparison.Ordinal) && answer.Text.Contains("NullReferenceException", StringComparison.Ordinal) ? null : what + ": " + answer.Text;
+                var bench = await KillerBenchAdapter.CreateAsync(app, app, new KillerBenchOptions { Wait = TimeSpan.FromSeconds(20) });
+                if (Problem("review", await Call(bench, "killerbench_review", new { operation = "device", category = "audio" })) is { } review) return review;
+                if (Problem("preview", await Call(bench, "killerbench_repair_preview", new { action = "dhcp_renew" })) is { } preview) return preview;
+                var check = await Call(bench, "killerbench_check", new { check = "vitals" });
+                if (Problem("check", check) is { } direct) return direct;
+                File.Delete(note);
+                var saved = await Call(bench, "killerbench_save_scan_note", new { jobId = JsonDocument.Parse(check.Text).RootElement.GetProperty("jobId").GetString() });
+                if (!saved.IsError || File.Exists(note)) return "saved: " + saved.Text;
+                // The job tool says the same about one that was still running when its call came back.
+                var quick = await KillerBenchAdapter.CreateAsync(app, app, new KillerBenchOptions { Wait = TimeSpan.FromMilliseconds(1) });
+                var started = Json(await Call(quick, "killerbench_check", new { check = "vitals" }));
+                AppCallResult polled;
+                var attempt = 0;
+                do { await Task.Delay(50); polled = await Call(quick, "killerbench_job", new { jobId = started.GetProperty("jobId").GetString() }); }
+                while (!polled.IsError && attempt++ < 100 && Json(polled).GetProperty("status").GetString() == "running");
+                return Problem("job", polled);
             });
             await Check("a timed out app call says what that means", async () =>
             {

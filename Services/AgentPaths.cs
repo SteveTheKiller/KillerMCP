@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Win32.SafeHandles;
 
 namespace KillerMCP;
@@ -248,6 +249,8 @@ public static class AgentPaths
 
     public const string CredentialMessage = "Agents cannot read SSH keys, cloud and developer credentials, browser, mail and FTP profiles, shell history, Windows credential stores, agent sign-in files, repository configs, KillerNotes and Killendar data or .env files.";
 
+    public const string SignInMessage = "Agents cannot read this file because it holds a token, password or other sign-in. Without one it can be read.";
+
     // Credential stores no tool may read. There is deliberately no setting to allow them: an agent that
     // needs a secret should be given it, not sent to find it.
     private static IEnumerable<string> CredentialFolders()
@@ -343,6 +346,7 @@ public static class AgentPaths
         if (name.Equals(".env", StringComparison.OrdinalIgnoreCase)
             || name.StartsWith(".env.", StringComparison.OrdinalIgnoreCase) && !(name.EndsWith(".example", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".sample", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".template", StringComparison.OrdinalIgnoreCase)))
             return true;
+        if (SignInNames.Contains(name)) return true;
         if (CredentialFiles().Any(file => full.Equals(file, StringComparison.OrdinalIgnoreCase)) || IsClaudeConfigCopy(full)) return true;
         // Registration leaves a recovery copy beside a client config it changed; the copy holds the same tokens.
         const string Recovery = ".killermcp-recovery";
@@ -360,6 +364,26 @@ public static class AgentPaths
         if ((name.Equals("config", StringComparison.OrdinalIgnoreCase) || name.Equals("config.worktree", StringComparison.OrdinalIgnoreCase))
             && Path.GetDirectoryName(full) is { } parent && parent.Split(Path.DirectorySeparatorChar).Contains(".git", StringComparer.OrdinalIgnoreCase)) return true;
         return CredentialFolders().Any(folder => IsInside(full, folder));
+    }
+
+    // Package managers and git read these from a project folder as well as from the home folder, and a sign-in is
+    // what they are for, so the name is enough wherever the file is.
+    private static readonly HashSet<string> SignInNames = new(StringComparer.OrdinalIgnoreCase) { ".npmrc", ".pypirc", ".netrc", "_netrc", ".git-credentials" };
+
+    // In a project these are mostly ordinary settings, so only one that holds a sign-in is refused.
+    private static readonly HashSet<string> MixedNames = new(StringComparer.OrdinalIgnoreCase) { ".yarnrc.yml", "NuGet.Config" };
+
+    // A token, password or key setting, or an address with a user name and password in it.
+    private static readonly Regex SignInSetting = new(@"token|passw|secret|credential|api_?key|auth_?ident|://[^\s/""'<>]*@", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
+    private const int MixedFileLimit = 1_048_576;
+
+    // A file too large to look through counts as holding a sign-in. One that can't be opened throws, which the callers
+    // take for a refusal.
+    private static bool HoldsSignIn(string path, string target)
+    {
+        if (!MixedNames.Contains(Path.GetFileName(path)) && !MixedNames.Contains(Path.GetFileName(target))) return false;
+        var file = new FileInfo(target);
+        return file.Exists && (file.Length > MixedFileLimit || SignInSetting.IsMatch(File.ReadAllText(target)));
     }
 
     // The full path without the \\?\ or \\?\UNC\ prefix, which names the same file but defeats prefix comparisons.
@@ -380,7 +404,7 @@ public static class AgentPaths
             // A row can name a link, junction or short name that leads into a store, so its real target is checked too.
             var plain = Plain(path);
             var target = Resolve(plain);
-            return IsCredentialLocation(plain) || IsCredentialLocation(target)
+            return IsCredentialLocation(plain) || IsCredentialLocation(target) || HoldsSignIn(plain, target)
                 || ProtectedFolders.Any(folder => IsInside(plain, Path.GetFullPath(folder)) || IsInside(target, Path.GetFullPath(folder)));
         }
         // Resolving the real target can fail on a row Windows will not open; that row is dropped, not the whole result.
@@ -397,7 +421,7 @@ public static class AgentPaths
                 if (IsInside(target, Path.GetFullPath(folder)) || IsInside(target, Resolve(folder)))
                     return "Agents cannot read the KillerMCP or KillerBench settings folders.";
             if (IsCredentialLocation(Path.GetFullPath(path)) || IsCredentialLocation(target)) return CredentialMessage;
-            return null;
+            return HoldsSignIn(Path.GetFullPath(path), target) ? SignInMessage : null;
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
         {

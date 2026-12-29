@@ -475,6 +475,7 @@ public static partial class KillerShellAdapter
         if (!ValidatePathInput(input, false, false, out var target, out _))
             return Task.FromResult(new AppCallResult("Expected one absolute file path", true));
         if (AgentPaths.ReadRefusal(target!) is { } refusal) return Task.FromResult(new AppCallResult(refusal, true));
+        if (Directory.Exists(target)) return Task.FromResult(new AppCallResult("path is a directory, not a file. Give the path of one file.", true));
         try
         {
             // Allow eight MiB per second plus startup time, within one five-minute ceiling.

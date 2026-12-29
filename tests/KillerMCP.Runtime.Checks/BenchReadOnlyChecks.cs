@@ -14,13 +14,14 @@ internal static class BenchReadOnlyChecks
             string? mode = Environment.GetEnvironmentVariable("KILLERMCP_BENCH_CAPABILITIES");
             if (mode == "legacy") { Environment.ExitCode = 2; return true; }
             if (mode == "malformed") { Console.Write("{\"schemaVersion\":1,\"version\":\"fixture\",\"commands\":[null]}"); return true; }
-            Console.Write(JsonSerializer.Serialize(new { schemaVersion = 1, version = "fixture", commands = mode == "limited" ? new[] { "workflows" } : [.. Commands, "device-check"] }));
+            Console.Write(JsonSerializer.Serialize(new { schemaVersion = 1, version = Version.TryParse(mode, out _) ? mode : "fixture", commands = mode == "limited" ? new[] { "workflows" } : [.. Commands, "device-check"] }));
             return true;
         }
         if (Environment.GetEnvironmentVariable("KILLERMCP_BENCH_CALL_LOG") is { } log) File.AppendAllText(log, JsonSerializer.Serialize(args) + "\n");
         if (args.Contains("truncated-fixture")) { Console.Write(new string('X', 4 * 1024 * 1024 + 1000)); return true; }
         if (args.Contains("attention-fixture")) { Environment.ExitCode = 3; Console.Write("{\"state\":\"Attention\"}"); return true; }
         if (args.Contains("unclear-fixture")) { Environment.ExitCode = 3; Console.Write("{\"state\":\"Unknown\"}"); return true; }
+        if (args[^1] is "FF:FF:FF:00:11:22" or "FFFF" or "65535") { Environment.ExitCode = 3; Console.Write("{\"match\":null,\"note\":\"No matching vendor\"}"); return true; }
         if (args.Contains("refused.example")) { Environment.ExitCode = 2; Console.Error.Write("Invalid host"); return true; }
         if (args.Contains("partial-fixture")) { Environment.ExitCode = 3; Console.Write("{\"partial\":true,\"state\":\"Unknown\"}"); return true; }
         if (args[0] == "investigate-batch") { foreach (var path in args.Skip(1)) Console.WriteLine(JsonSerializer.Serialize(new { path, error = "Fixture incomplete evidence" })); Environment.ExitCode = 3; return true; }
@@ -174,6 +175,47 @@ internal static class BenchReadOnlyChecks
             await Call("killerbench_evidence", new { operation = "task_journal", path = file, completion = settingsFile }, true);
             await Call("killerbench_review", new { operation = "large_files", root = guarded }, true);
             await Call("killerbench_review", new { operation = "large_files", root = KillerBenchSettings.Folder }, true);
+
+            // KillerBench keeps its journals beside its settings. The evidence tool reads those and nothing else there.
+            string Bench(params string[] parts)
+            {
+                var path = Path.Combine([KillerBenchSettings.BenchFolder, .. parts]);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                if (!File.Exists(path)) File.WriteAllText(path, "{}");
+                return path;
+            }
+            string workflow = Bench("Workflows", "workflow-0123456789abcdef0123456789abcdef.json"), triage = Bench("Triage", "triage-20261228-120000-01234567.jsonl");
+            await Forward("killerbench_evidence", new { operation = "workflow_journal", path = workflow }, "workflow-journal", workflow);
+            await Forward("killerbench_evidence", new { operation = "investigate", path = triage }, "investigate", triage, "--json");
+            await Call("killerbench_evidence", new { operation = "batch", paths = new[] { workflow, triage } });
+            string[] closed =
+            [
+                Bench("agent-repairs.json"), Bench("agent-repair-lock.json"), Bench("appearance.json"), Bench("Workflows", "orca-cache-reset.lock"), Bench("Workflows", "other.json"),
+                Bench("Workflows", "sub", "workflow-1.json"), Bench("Triage", "agent-repairs.json"), Bench("Profiles", "profile-plan-1.json"), Bench("workflow-1.json"),
+                Path.Combine(KillerBenchSettings.BenchFolder, "Workflows", "..", "agent-repairs.json"), settingsFile,
+            ];
+            foreach (var path in closed)
+            {
+                await Call("killerbench_evidence", new { operation = "workflow_journal", path }, true);
+                await Call("killerbench_evidence", new { operation = "batch", paths = new[] { workflow, path } }, true);
+            }
+            await Call("killerbench_evidence", new { operation = "task_journal", path = workflow }, true);
+            await Call("killerbench_knowledge", new { operation = "log", pack = file, context = "fixture", path = workflow }, true);
+            await Call("killerbench_review", new { operation = "task_plan", path = workflow }, true);
+            // An agent's call passes the server's own path check first.
+            KillerMCP.Services.Mcp.ToolRegistry.SetAdapters(tools.Values);
+            try
+            {
+                async Task<bool> Refused(string name, object arguments) => JsonSerializer.SerializeToElement(await KillerMCP.Services.Mcp.ToolRegistry.CallAsync(
+                    JsonSerializer.SerializeToElement(new { name, arguments }), new JsonSerializerOptions())).GetProperty("isError").GetBoolean();
+                Require(!await Refused("killerbench_evidence", new { operation = "workflow_journal", path = workflow }));
+                Require(!await Refused("killerbench_evidence", new { operation = "investigate", path = triage }));
+                foreach (var path in closed) Require(await Refused("killerbench_evidence", new { operation = "investigate", path }));
+                Require(await Refused("killerbench_knowledge", new { operation = "log", pack = file, context = "fixture", path = workflow }));
+                Require(await Refused("encode_file_base64_local", new { path = workflow }));
+            }
+            finally { KillerMCP.Services.Mcp.ToolRegistry.SetAdapters([]); }
+            Require(AgentPaths.ReadRefusal(workflow) is not null && AgentPaths.WriteRefusal(workflow) is not null && AgentPaths.IsProtectedLocation(triage));
         }
         Directory.Delete(guarded, true);
         await Call("killerbench_review", new { operation = "task_plan", path = file, inspectExecutable = true }, true);
@@ -215,6 +257,49 @@ internal static class BenchReadOnlyChecks
         await Call("killerbench_knowledge", new { operation = "active_status", root = scratch, publicKey = file, packId = "example", minimumRevision = 1 }, true);
         File.WriteAllText(record, new string('X', 1048577));
         await Call("killerbench_catalog", new { operation = "validation_coverage", paths = new[] { record } }, true);
+
+        // From 2.0.1 the lists of makers come with KillerBench, so only the lookups in a pack of one's own need the pack.
+        foreach (var version in new[] { "2.0.0.0", "2.0.1.0", "2.1.0.0" })
+        {
+            Environment.SetEnvironmentVariable("KILLERMCP_BENCH_CAPABILITIES", version);
+            tools = (await KillerBenchAdapter.CreateAsync(Environment.ProcessPath, null)).ToDictionary(item => item.Tool.Name);
+            var description = tools["killerbench_knowledge"].Tool.Description;
+            foreach (var (input, expected) in new (object, string[])[]
+            {
+                (new { operation = "mac", identity = "AA:BB:CC:00:11:22" }, ["mac-vendor", "AA:BB:CC:00:11:22"]),
+                (new { operation = "pci", identity = "PCI\\VEN_1234" }, ["pci-vendor", "PCI\\VEN_1234"]),
+                (new { operation = "usb", identity = "USB\\VID_1234" }, ["usb-vendor", "USB\\VID_1234"]),
+                (new { operation = "bluetooth", identity = 76 }, ["bluetooth-company", "76"]),
+                (new { operation = "uefi", registry = "PNP", identity = "ABC" }, ["uefi-vendor", "PNP", "ABC"]),
+                (new { operation = "info" }, ["knowledge-info"]),
+            })
+            {
+                var name = JsonSerializer.SerializeToElement(input).GetProperty("operation").GetString()!;
+                if (version == "2.0.0.0")
+                {
+                    await Refusal("killerbench_knowledge", input, "pack is missing. KillerBench 2.0.0 has no hardware database of its own. Install KillerBench 2.0.1 or later, or give the path of a knowledge pack file.");
+                    if (!description.Contains(name + "(pack", StringComparison.Ordinal) || description.Contains("pack?", StringComparison.Ordinal)) throw new InvalidOperationException("2.0.0 needs a pack for " + name + ": " + description);
+                    continue;
+                }
+                await Forward("killerbench_knowledge", input, expected);
+                if (!description.Contains(name + "(pack?", StringComparison.Ordinal)) throw new InvalidOperationException(version + " needs no pack for " + name + ": " + description);
+            }
+            // A pack that is given is used in every version.
+            await Forward("killerbench_knowledge", new { operation = "mac", pack = file, identity = "AA:BB:CC:00:11:22" }, "mac-vendor", file, "AA:BB:CC:00:11:22");
+            foreach (var (name, input) in new (string, object)[]
+            {
+                ("lookup", new { operation = "lookup", context = "fixture", query = "001" }), ("search", new { operation = "search", context = "fixture", query = "synthetic" }), ("log", new { operation = "log", context = "fixture", path = file }),
+                ("driver", new { operation = "driver", identity = "PCI\\VEN_1234", architecture = "x64", platform = "client", build = 26100 }),
+            })
+                await Refusal("killerbench_knowledge", input, $"pack is missing. {name} needs the path of a knowledge pack file in every version of KillerBench.");
+            await Call("killerbench_knowledge", new { operation = "uefi", identity = "ABC" }, true);
+        }
+        // For a lookup, exit code 3 means that the list doesn't have the number.
+        foreach (var input in new object[] { new { operation = "mac", identity = "FF:FF:FF:00:11:22" }, new { operation = "pci", identity = "FFFF" }, new { operation = "usb", pack = file, identity = "FFFF" }, new { operation = "bluetooth", identity = 65535 }, new { operation = "uefi", registry = "ACPI", identity = "FFFF" } })
+        {
+            var missing = await Call("killerbench_knowledge", input);
+            if (missing.GetProperty("meaning").GetString() != "finished, and the list doesn't have it") throw new InvalidOperationException("A number the list doesn't have is not a fault: " + missing.GetRawText());
+        }
 
         foreach (var mode in new[] { "legacy", "malformed", "limited" })
         {

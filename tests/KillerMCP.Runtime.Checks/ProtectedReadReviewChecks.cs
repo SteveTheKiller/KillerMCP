@@ -97,6 +97,7 @@ internal static class ProtectedReadReviewChecks
                 Directory.Delete(scratch, true);
             }
         }
+        ProjectSignIns();
         // A folder walk that would pass through a credential store is refused at its root, so listings such as
         // KillerBench's large files and duplicates never name or hash what is inside one.
         foreach (var root in new[] { roaming, Path.Combine(roaming, "Microsoft"), Path.Combine(home, ".config"),
@@ -104,5 +105,62 @@ internal static class ProtectedReadReviewChecks
             if (AgentPaths.RecursiveReadRefusal(root) is null) throw new Exception("Folder walk through a credential store accepted: " + root);
         if (AgentPaths.RecursiveReadRefusal(Path.GetTempPath()) is not null) throw new Exception("Ordinary folder walk refused.");
         Console.WriteLine("PASS: MCP and Bench settings and credential store reads blocked, ordinary reads allowed.");
+    }
+
+    /// <summary>Package manager sign-ins that sit in a project folder instead of the home folder.</summary>
+    private static void ProjectSignIns()
+    {
+        var project = Path.Combine(Path.GetTempPath(), "killermcp-project-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(project, "sub"));
+        try
+        {
+            string Write(string name, string text, System.Text.Encoding? encoding = null)
+            {
+                var path = Path.Combine(project, name);
+                File.WriteAllText(path, text, encoding ?? new System.Text.UTF8Encoding(false));
+                return path;
+            }
+            void Refused(string path, string what)
+            {
+                if (AgentPaths.ReadRefusal(path) is null) throw new Exception("Credential read accepted: " + what);
+                // A content search may walk the folder, so the rows that would quote the file are left out.
+                if (!AgentPaths.IsProtectedLocation(path)) throw new Exception("Search results name " + what);
+            }
+            void Readable(string path, string what)
+            {
+                if (AgentPaths.ReadRefusal(path) is { } refusal) throw new Exception($"{what} was refused: {refusal}");
+                if (AgentPaths.IsProtectedLocation(path)) throw new Exception("Search results leave out " + what);
+            }
+
+            // These hold a sign-in wherever they are, so the name is enough.
+            foreach (var name in new[] { ".npmrc", ".pypirc", ".netrc", "_netrc", ".git-credentials", ".NPMRC", Path.Combine("sub", ".npmrc") })
+                Refused(Write(name, "registry=https://registry.example.com/"), name);
+            var encoded = System.Text.Json.JsonSerializer.SerializeToElement(KillerMCP.Services.Mcp.ToolRegistry.Call(
+                System.Text.Json.JsonSerializer.SerializeToElement(new { name = "encode_file_base64_local", arguments = new { path = Path.Combine(project, "sub", ".npmrc") } }), new System.Text.Json.JsonSerializerOptions()));
+            if (!encoded.GetProperty("isError").GetBoolean()) throw new Exception("A tool read a project's .npmrc.");
+            foreach (var name in new[] { "npmrc", ".npmrc.md", "netrc.txt", ".gitattributes" }) Readable(Write(name, "notes"), name);
+
+            // These are mostly ordinary settings, so what is in them decides.
+            foreach (var (name, text) in new[]
+            {
+                (".yarnrc.yml", "nodeLinker: node-modules\nnpmAuthToken: fixture\n"),
+                (".yarnrc.yml", "npmScopes:\n  example:\n    npmAuthIdent: \"user:fixture\"\n"),
+                (".yarnrc.yml", "httpProxy: \"http://user:fixture@proxy.example.com:8080\"\n"),
+                ("NuGet.Config", "<configuration><packageSourceCredentials><example><add key=\"Username\" value=\"user\" /></example></packageSourceCredentials></configuration>"),
+                ("nuget.config", "<configuration><apikeys><add key=\"https://example.com\" value=\"fixture\" /></apikeys></configuration>"),
+                ("NuGet.Config", "<configuration><config><add key=\"http_proxy.password\" value=\"fixture\" /></config></configuration>"),
+                ("NuGet.Config", "<configuration><packageSources><add key=\"a\" value=\"https://user:fixture@example.com/index.json\" /></packageSources></configuration>"),
+            })
+                Refused(Write(name, text), name + " with " + text);
+            Refused(Write("NuGet.Config", "<configuration><apikeys /></configuration>", System.Text.Encoding.Unicode), "a UTF-16 NuGet.Config");
+            Refused(Write(".yarnrc.yml", new string('#', 1_100_000)), "a .yarnrc.yml too large to check");
+            if (OperatingSystem.IsWindows())
+                using (new FileStream(Write(".yarnrc.yml", "nodeLinker: node-modules"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                    Refused(Path.Combine(project, ".yarnrc.yml"), "a .yarnrc.yml that can't be checked");
+            Readable(Write(".yarnrc.yml", "nodeLinker: node-modules\nnpmRegistryServer: \"https://registry.example.com\"\nnpmAlwaysAuth: false\nyarnPath: .yarn/releases/yarn-4.0.0.cjs\n"), "a .yarnrc.yml without a sign-in");
+            Readable(Write("NuGet.Config", "<configuration><packageSources><clear /><add key=\"nuget.org\" value=\"https://api.nuget.org/v3/index.json\" /></packageSources></configuration>"), "a NuGet.Config without a sign-in");
+            if (AgentPaths.ReadRefusal(Path.Combine(project, "missing", "NuGet.Config")) is not null) throw new Exception("A NuGet.Config that doesn't exist was refused.");
+        }
+        finally { Directory.Delete(project, true); }
     }
 }

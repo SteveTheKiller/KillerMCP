@@ -8,6 +8,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 2.0.3 makes PDFs from HTML look the way the page was written, and shows Claude Code the tools it loads.
 
+### Security
+
+- File reads and searches refuse `.npmrc`, `.pypirc`, `.netrc` and `.git-credentials` in every folder, and a project's `.yarnrc.yml` or `NuGet.Config` when it holds a sign-in.
+
 ### Fixed
 
 - `killer_create_pdf` leaves a page's own styles alone, prints no second heading, and takes the title from the page when none is given.
@@ -22,9 +26,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - With KillerPDF 2.0.2 or later, document details, text search, accessibility and the other PDF reports open password-protected files.
 - Tools that save a report as a note ask for KillerNotes before they scan or read anything.
 - The `storage` check of `killerbench_check` works again. It failed for every drive.
+- When KillerBench crashes during a check, scan or review, the call comes back as an error instead of a finished job.
+- `killerbench_evidence` can open the workflow journals and problem records that KillerBench saves in its own folder.
 - KillerBench results that only need attention are no longer called failed, and a check that didn't run is not saved as a note.
 - `killermcp_find_tools` also searches a tool's group and the values it takes, so "windows update failed" finds the KillerBench checks.
 - KillerBench tools name the option they don't take and the ones they do.
+- `killershell_hash_file` says when the path is a folder, and the PDF crop and region tools explain the four numbers of their `box`.
 - Colors and MAC addresses can have capital letters, fixed words can be in any case, and `tags` can be a list.
 - Tools accept the name a related tool uses for the same argument, such as `path` and `root`.
 - `killerpdf_export` lists what could not carry over exactly, and `killerpdf_set_bookmarks` describes the file it reads.
@@ -32,6 +39,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 ### Changed
 
 - Every name in a KillerScan answer starts with a small letter, such as `ipAddress` and `latencyMs`. Before, some started with a capital.
+- In `test_regex`, a dot stops at the end of a line unless `dotAll` is set, as in most other regex tools.
 - `killerscan_list_history` lists the newest 50 scans, or up to 500 with `limit`.
 - `killernotes_list` leaves out the text of the notes unless `previews` asks for it.
 - With a KillerPDF older than 2.0.2, `killerpdf_set_metadata` says that the old values can still be read in the new file.
@@ -44,6 +52,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - `killer_create_pdf` can make the PDF from a local HTML file, with the pictures, fonts and CSS files from that file's own folder.
 - `killer_create_pdf` takes an author, subject and keywords, has settings for the heading and the plain styles, and answers with the page count.
 - With KillerPDF 2.0.2 or later, `killerpdf_set_metadata` also sets the producer.
+- With KillerBench 2.0.1 or later, `killerbench_knowledge` names the makers of network, PCI, USB, Bluetooth and UEFI devices without a knowledge pack.
 - With KillerScan 2.0.3 or later, `killerscan_mac_vendor` says when a MAC address is a made-up one.
 
 ## [2.0.2] - 2026-12-27

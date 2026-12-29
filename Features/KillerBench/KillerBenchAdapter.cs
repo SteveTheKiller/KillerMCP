@@ -78,8 +78,8 @@ public static partial class KillerBenchAdapter
         {
             return [];
         }
-        var commands = await ReadCapabilities(path!, cancellationToken).ConfigureAwait(false);
-        return new Session(path!, IsFile(notes) ? notes : null, options ?? new KillerBenchOptions(), commands).Adapters();
+        var (commands, ownLists) = await ReadCapabilities(path!, cancellationToken).ConfigureAwait(false);
+        return new Session(path!, IsFile(notes) ? notes : null, options ?? new KillerBenchOptions(), commands, ownLists).Adapters();
     }
 
     private sealed class Job
@@ -90,11 +90,12 @@ public static partial class KillerBenchAdapter
         public required DateTimeOffset Started { get; init; }
         public Task<JsonObject> Work { get; set; } = null!;
         public volatile string Status = "running";
+        public volatile bool Crashed;
     }
 
     private sealed record Ticket(KillerBenchRepairPlan Plan, DateTimeOffset Issued);
 
-    private sealed partial class Session(string path, string? notes, KillerBenchOptions options, HashSet<string> commands)
+    private sealed partial class Session(string path, string? notes, KillerBenchOptions options, HashSet<string> commands, bool ownLists)
     {
         private readonly ConcurrentDictionary<string, Job> jobs = new(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, Ticket> tickets = new(StringComparer.Ordinal);
@@ -239,7 +240,7 @@ public static partial class KillerBenchAdapter
         {
             var id = KillerBenchRepairs.Optional(input, "jobId");
             if (!ObjectWith(input, "jobId") || id is null || !jobs.TryGetValue(id, out var job)) return Task.FromResult(Error("Unknown or expired jobId"));
-            return Task.FromResult(Ok(Describe(job)));
+            return Task.FromResult(Answer(job));
         }
 
         private async Task<AppCallResult> Actions(JsonElement input, CancellationToken token)
@@ -588,7 +589,8 @@ public static partial class KillerBenchAdapter
                 try
                 {
                     var result = await work(job).ConfigureAwait(false);
-                    job.Status = "completed";
+                    job.Crashed = Crashed(result);
+                    job.Status = job.Crashed ? "failed" : "completed";
                     return result;
                 }
                 catch (Exception exception) when (exception is TimeoutException or IOException or InvalidOperationException or Win32Exception or UnauthorizedAccessException)
@@ -609,7 +611,14 @@ public static partial class KillerBenchAdapter
             jobs[job.Id] = job;
             if (kind == "repair") KillerBenchRepairJobs.Track(job.Work);
             await Task.WhenAny(job.Work, Task.Delay(options.Wait, token)).ConfigureAwait(false);
-            return Ok(Describe(job));
+            return Answer(job);
+        }
+
+        // What a crashed KillerBench left behind is still shown, but never as an answer.
+        private AppCallResult Answer(Job job)
+        {
+            var text = Describe(job);
+            return new AppCallResult(text, job.Work.IsCompletedSuccessfully && job.Crashed);
         }
 
         private string Describe(Job job)
@@ -669,7 +678,7 @@ public static partial class KillerBenchAdapter
         var result = new JsonObject
         {
             ["exitCode"] = run.ExitCode,
-            ["meaning"] = run.ExitCode switch { 0 => "ok", 2 => "invalid arguments", 3 => "needs attention, incomplete, blocked or failed", 130 => "stopped", _ => "unexpected exit code" },
+            ["meaning"] = run.ExitCode switch { 0 => "ok", 2 => "invalid arguments", 3 => "needs attention, incomplete, blocked or failed", 130 => "stopped", 1 => "unexpected exit code", _ => "KillerBench crashed, so this is not a result" },
         };
         var text = run.Output.Replace("\r\n", "\n", StringComparison.Ordinal);
         var start = -1;
@@ -792,6 +801,10 @@ public static partial class KillerBenchAdapter
 
     private static string TierName(KillerBenchTier tier) => tier == KillerBenchTier.A ? "safe" : "disruptive";
     private static AppAdapter Tool(ToolSafety safety, string name, string description, JsonObject schema, Func<JsonElement, CancellationToken, Task<AppCallResult>> call) => new(new RuntimeTool(safety, name, description, schema), call);
+    // KillerBench itself ends with one of these. Anything else, such as Windows' negative codes, comes from the system
+    // after a crash. A preview and a repair keep the command's own result one level down.
+    private static bool Crashed(JsonObject result) => new[] { result, result["preview"] as JsonObject, result["result"] as JsonObject }
+        .Any(run => run?["exitCode"]?.GetValue<int>() is int code && code is not (0 or 1 or 2 or 3 or 130));
     // KillerBench exits with 3 when something needs attention or wasn't completed, and still says what it found.
     private static AppCallResult Outcome(JsonObject result) => new(result.ToJsonString(), result["exitCode"]?.GetValue<int>() is int code && code is not (0 or 3));
 

@@ -40,6 +40,9 @@ internal static class WrongInputChecks
         ("test_regex", new { pattern = "[unclosed", text = "a" }, "pattern"),
         ("roman_to_arabic", new { roman = "IIII" }, "roman"),
         ("test_regex", new { pattern = "(?=a)b", text = "b" }, "lookarounds"),
+        // A dot stops at the end of a line unless dotAll is set, so this finds both lines.
+        ("test_regex", new { pattern = "^error:\\s+(.+)$", text = "ok\nERROR: disk full\nerror: timeout", ignoreCase = true, multiline = true }, "\"ERROR: disk full\""),
+        ("test_regex", new { pattern = "a.b", text = "a\nb", dotAll = true }, "\"a\\nb\""),
         ("draw_ascii_text", new { text = "a", font = "No such font" }, "font"),
         // What the refusals tell people to use has to work.
         ("draw_ascii_text", new { text = "a", font = "Slant" }, "\"art\""),

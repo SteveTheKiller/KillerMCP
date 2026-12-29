@@ -11,7 +11,7 @@ internal static class ReleaseGapReviewChecks
         if (Environment.GetEnvironmentVariable(Mode) is not { } mode) return false;
         if (args.SequenceEqual(["--help"]))
         {
-            Console.Write("search <folder> [--max-seconds]\ncreate --title title --content-file path\n" + (mode == "closed" ? "app-pipe-v1" : ""));
+            Console.Write("search <folder> [--max-seconds]\nhash <file>\ncreate --title title --content-file path\n" + (mode == "closed" ? "app-pipe-v1" : ""));
             return true;
         }
         if (args.SequenceEqual(["help"])) { Console.Write("full-scan"); return true; }
@@ -70,6 +70,9 @@ internal static class ReleaseGapReviewChecks
             var allowed = await search.CallAsync(JsonSerializer.SerializeToElement(new { root = ordinary, content = "ordinary-marker" }), CancellationToken.None);
             if (allowed.IsError || !allowed.Text.Contains("visible.json")) throw new InvalidOperationException("Ordinary content search was refused: " + allowed.Text);
             Console.WriteLine("PASS ordinary recursive content search stays available (1 selected regression)");
+            var folderHash = await tools.Single(item => item.Tool.Name == "killershell_hash_file").CallAsync(JsonSerializer.SerializeToElement(new { path = ordinary }), CancellationToken.None);
+            if (!folderHash.IsError || !folderHash.Text.Contains("is a directory", StringComparison.Ordinal)) throw new InvalidOperationException("The hash of a folder must say that it is one: " + folderHash.Text);
+            Console.WriteLine("PASS hashing a folder says that the path is a directory (1 selected regression)");
 
             Environment.SetEnvironmentVariable(Mode, "write");
             NotesContent.Remember(Environment.ProcessPath!, "create --content-file");

@@ -60,7 +60,7 @@ internal static class ToolRegistry
                 if (AgentPaths.AccessRefusal(path) is { } network) return network;
                 var writes = OutputArguments.Contains(property.Name) || name is "decode_file_base64_local" or "write_text_file_local" && property.Name == "path";
                 if (writes && AgentPaths.WriteRefusal(path) is { } refusal) return refusal;
-                if (!writes && AgentPaths.ReadRefusal(path) is { } readRefusal) return readRefusal;
+                if (!writes && (name == "killerbench_evidence" ? KillerBenchSettings.EvidenceRefusal(path) : AgentPaths.ReadRefusal(path)) is { } readRefusal) return readRefusal;
             }
         }
         return null;
