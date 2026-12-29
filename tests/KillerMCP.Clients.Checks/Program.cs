@@ -49,7 +49,9 @@ Directory.CreateDirectory(root);
 try
 {
     if (OperatingSystem.IsWindows() && args.SequenceEqual(["--review-release-signature"])) { ReleaseSignatureChecks.Run(root); return 0; }
+    if (args.SequenceEqual(["--review-connections"])) { ConnectionChecks.Run(root); Console.WriteLine("PASS: AI app connection checks."); return 0; }
     ClientAccessChecks.Run();
+    ConnectionChecks.Run(Path.Combine(root, "connections"));
     var executable = Path.Combine(root, OperatingSystem.IsWindows() ? "KillerMCP.exe" : "KillerMCP");
     var configuration = Path.Combine(root, "client", "mcp.json");
     Directory.CreateDirectory(Path.GetDirectoryName(configuration)!);

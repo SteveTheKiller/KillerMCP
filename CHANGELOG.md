@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - `killer_create_pdf` leaves a page's own styles alone, prints no second heading, and takes the title from the page when none is given.
 - When `killer_create_pdf` leaves out web fonts, pictures or scripts, its answer names them instead of only saying that it worked.
 - In Claude Code, tools loaded with `killermcp_load_tools` show up under their own names. For apps that don't show them, the answer tells the agent how to run them.
+- Setup recognizes the KillerMCP entry that Antigravity writes itself, and no longer calls it a different connection.
 - A refused tool call names every wrong or missing argument at once, with the ones the tool accepts.
 - Tools that can't use what they were given, such as a date that doesn't exist, broken Base64 or a reversed address range, say what is wrong and what they take instead of failing.
 - When a filter for the event log or for process details finds nothing, the answer no longer claims that there are more matches. It says when some entries weren't looked at.

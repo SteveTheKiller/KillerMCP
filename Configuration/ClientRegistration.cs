@@ -122,8 +122,8 @@ public static class ClientRegistration
     {
         if (value is not JsonObject registration
             || registration["command"]?.GetValue<string>() is not string command
-            || registration["args"] is not JsonArray args
-            || args.Count != 0
+            // KillerMCP takes no arguments, and an app that writes the entry itself can leave args out.
+            || !(registration["args"] is null or JsonArray { Count: 0 })
             || !PathEquals(command, executablePath)
             || HasExtraKeys(registration))
         {
