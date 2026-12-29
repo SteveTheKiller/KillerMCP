@@ -28,7 +28,7 @@ public static partial class KillerScanAdapter
         Add(help, ["/scan [targets]", "killerscan scan [targets]"], adapters, Tool(ToolSafety.AdditiveOpenWorld, "killerscan_scan_network", "Scan the active local IPv4 network, an IPv4 host, or a CIDR of at most 1,024 addresses with KillerScan and return the scanned range, its address count and the discovered devices as JSON. Omit target for requests such as \"killerscan my network\"; a local network larger than 1,024 addresses needs a target inside it. Runs quick discovery by default; set full for fingerprinting and port checks. Scanning sends network probes." + options.ScanText, ScanSchema(options)), (input, token) => Scan(path!, options, input, token));
         Add(help, ["/probe <IPv4>", "killerscan probe <IPv4>"], adapters, Tool(ToolSafety.AdditiveOpenWorld, "killerscan_probe_host", "Deep probe one IPv4 host with KillerScan, including ports 1 through 1024, and return its device details as JSON. Probing sends network traffic to the selected host." + options.ProbeText, ProbeSchema(options)), (input, token) => Probe(path!, options, input, token));
         Add(help, ["/vendor <MAC>", "killerscan vendor <MAC>"], adapters, Tool(ToolSafety.ReadOnly, "killerscan_mac_vendor", "Look up the manufacturer of a MAC address in KillerScan's bundled offline OUI database.", VendorSchema()), (input, token) => Vendor(path!, input, jsonVendor, token));
-        Add(help, ["killerscan history [run]"], adapters, Tool(ToolSafety.ReadOnly, "killerscan_list_history", "List the scans saved in KillerScan's History as JSON, newest first, from every Location or from one given by name or ID. Each run has a number, which shifts when a new scan is saved, and a scannedAt, which does not. Reads only and sends no network traffic.", HistoryListSchema()), (input, token) => HistoryList(path!, input, token));
+        Add(help, ["killerscan history [run]"], adapters, Tool(ToolSafety.ReadOnly, "killerscan_list_history", "List the scans saved in KillerScan's History as JSON, newest first, from every Location or from one given by name or ID. Lists the newest 50 unless limit says otherwise. Each run has a number, which shifts when a new scan is saved, and a scannedAt, which does not. Reads only and sends no network traffic.", HistoryListSchema()), (input, token) => HistoryList(path!, input, token));
         Add(help, ["killerscan history [run]"], adapters, Tool(ToolSafety.ReadOnly, "killerscan_history_run", "Return one saved KillerScan run's devices as JSON, or with compare, what was added, removed or changed since its baseline, the last complete run like it. run is the scannedAt from killerscan_list_history, or its number as text. Reads only and sends no network traffic.", HistoryRunSchema()), (input, token) => HistoryRun(path!, input, token));
         Add(help, ["/ping <target>", "killerscan ping <target>"], adapters, Tool(ToolSafety.AdditiveOpenWorld, "killerscan_ping", "Send a bounded set of ICMP checks to one IPv4 address or hostname with KillerScan and return latency and packet loss as JSON. Public hosts are contacted directly from this PC.", TargetIntegerSchema("count", 1, 20, 4)), (input, token) => Ping(path!, input, token));
         Add(help, ["/trace <target>", "killerscan trace <target>"], adapters, Tool(ToolSafety.AdditiveOpenWorld, "killerscan_trace_route", "Trace the network path to one IPv4 address or hostname with KillerScan and return up to 64 hops as JSON. Public hosts are contacted directly from this PC.", TargetIntegerSchema("maxHops", 1, 64, 30)), (input, token) => Trace(path!, input, token));
@@ -72,11 +72,12 @@ public static partial class KillerScanAdapter
 
     private static Task<AppCallResult> HistoryList(string path, JsonElement input, CancellationToken token)
     {
-        if (!ObjectWith(input, "location")) return Task.FromResult(Error("This tool takes only location"));
+        if (!ObjectWith(input, "location", "limit")) return Task.FromResult(Error("This tool takes only location and limit"));
+        if (!OptionalInteger(input, "limit", 1, 500, 50, out var limit)) return Task.FromResult(Error("Limit must be between 1 and 500"));
         var args = new List<string> { "/history" };
         if (HistoryLocation(input, args) is { } refused) return Task.FromResult(Error(refused));
         args.Add("/json");
-        return JsonCommand(path, input, ["location"], args, 30, _ => null, token);
+        return JsonCommand(path, input, ["location", "limit"], args, 30, _ => null, token, first: limit);
     }
 
     private static Task<AppCallResult> HistoryRun(string path, JsonElement input, CancellationToken token)
@@ -342,7 +343,7 @@ public static partial class KillerScanAdapter
         catch (Exception exception) when (exception is TimeoutException or InvalidOperationException) { return Error("KillerScan could not look up the vendor: " + exception.Message); }
         if (json)
         {
-            // Exit 3 is an unknown maker, answered the same way as before: vendor "Unknown".
+            // Exit 3 is an unknown maker. KillerScan 2.0.3 says when that is because the address is made up.
             if (response.OutputExceeded || response.ExitCode is not (0 or 3)) return ProcessError("KillerScan", response);
             try
             {
@@ -351,7 +352,7 @@ public static partial class KillerScanAdapter
                 if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("known", out var known) || known.ValueKind is not (JsonValueKind.True or JsonValueKind.False)
                     || !root.TryGetProperty("vendor", out var name) || name.ValueKind != JsonValueKind.String || known.GetBoolean() != (response.ExitCode == 0))
                     return Error("KillerScan returned an invalid vendor response");
-                return Ok(JsonSerializer.Serialize(new { mac, vendor = known.GetBoolean() ? name.GetString() : "Unknown", known = known.GetBoolean() }));
+                return Ok(JsonSerializer.Serialize(new { mac, vendor = string.IsNullOrWhiteSpace(name.GetString()) ? "Unknown" : name.GetString(), known = known.GetBoolean() }));
             }
             catch (JsonException) { return Error("KillerScan returned an invalid vendor response"); }
         }
@@ -417,13 +418,13 @@ public static partial class KillerScanAdapter
         {
             using var document = JsonDocument.Parse(response.StandardOutput);
             return !response.OutputExceeded && document.RootElement.ValueKind == JsonValueKind.Array && document.RootElement.GetArrayLength() <= maximum
-                ? Ok(document.RootElement.GetRawText())
+                ? Ok(OneSpelling(document.RootElement))
                 : Error($"KillerScan returned an invalid {label} response");
         }
         catch (JsonException) { return Error($"KillerScan returned an invalid {label} response"); }
     }
 
-    private static async Task<AppCallResult> JsonCommand(string path, JsonElement input, string[] allowed, IEnumerable<string> args, int timeout, Func<JsonElement, string?> validate, CancellationToken token, IReadOnlySet<int>? successCodes = null)
+    private static async Task<AppCallResult> JsonCommand(string path, JsonElement input, string[] allowed, IEnumerable<string> args, int timeout, Func<JsonElement, string?> validate, CancellationToken token, IReadOnlySet<int>? successCodes = null, int first = int.MaxValue)
     {
         if (!ObjectWith(input, allowed)) return Error("Invalid arguments");
         var problem = validate(input);
@@ -433,9 +434,28 @@ public static partial class KillerScanAdapter
         try
         {
             using var document = JsonDocument.Parse(response.StandardOutput);
-            return response.OutputExceeded ? Error("KillerScan returned invalid JSON") : Ok(document.RootElement.GetRawText());
+            return response.OutputExceeded ? Error("KillerScan returned invalid JSON") : Ok(OneSpelling(document.RootElement, first));
         }
         catch (JsonException) { return Error("KillerScan returned invalid JSON"); }
+    }
+
+    private static readonly JsonSerializerOptions Readable = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// <summary>
+    /// KillerScan writes ipAddress as IpAddress inside devices, replies, hops and samples, and has to keep doing that for
+    /// the scripts that read it. Here every name starts with a small letter. A list can be cut to its first entries.
+    /// </summary>
+    private static string OneSpelling(JsonElement answer, int first = int.MaxValue)
+    {
+        static JsonNode? Renamed(JsonElement value) => value.ValueKind switch
+        {
+            JsonValueKind.Object => new JsonObject(value.EnumerateObject().Select(item => KeyValuePair.Create(JsonNamingPolicy.CamelCase.ConvertName(item.Name), Renamed(item.Value)))),
+            JsonValueKind.Array => new JsonArray([.. value.EnumerateArray().Select(Renamed)]),
+            JsonValueKind.Null => null,
+            _ => JsonValue.Create(value.Clone()),
+        };
+        var node = answer.ValueKind == JsonValueKind.Array ? new JsonArray([.. answer.EnumerateArray().Take(first).Select(Renamed)]) : Renamed(answer);
+        return node?.ToJsonString(Readable) ?? "null";
     }
 
     private static Task<ProcessResult> Run(string path, IEnumerable<string> args, int seconds, int maximum, CancellationToken token) => ProcessRunner.RunAsync(path, args, TimeSpan.FromSeconds(seconds), maximum, token);
@@ -449,7 +469,7 @@ public static partial class KillerScanAdapter
     private static bool ValidTarget(string value) => value.Length is > 0 and <= 253 && (IsIpv4(value) || Hostname().IsMatch(value));
 
     private static JsonObject ScanSchema(ScanOptions options) => Schema(WithOptions(new JsonObject { ["target"] = new JsonObject { ["type"] = "string" }, ["full"] = new JsonObject { ["type"] = "boolean", ["default"] = false }, ["limit"] = Integer(1, 100, 100), ["timeout"] = Integer(MinimumScanSeconds, MaximumScanSeconds, 60) }, options));
-    private static JsonObject HistoryListSchema() => Schema(new JsonObject { ["location"] = OptionName() });
+    private static JsonObject HistoryListSchema() => Schema(new JsonObject { ["location"] = OptionName(), ["limit"] = Integer(1, 500, 50) });
     private static JsonObject HistoryRunSchema() => Schema(new JsonObject { ["run"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 40 }, ["location"] = OptionName(), ["compare"] = new JsonObject { ["type"] = "boolean", ["default"] = false } }, "run");
     private static JsonObject ProbeSchema(ScanOptions options) => Schema(WithOptions(new JsonObject { ["target"] = new JsonObject { ["type"] = "string" }, ["timeout"] = Integer(5, 300, 60) }, options), "target");
     private static JsonObject WithOptions(JsonObject properties, ScanOptions options)

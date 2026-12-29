@@ -36,7 +36,7 @@ public static partial class KillerShotAdapter
             schema["properties"]!["action"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray("pause", "resume", "stop", "cancel") };
             schema["properties"]!["confirmDiscard"] = new JsonObject { ["type"] = "boolean", ["default"] = false, ["description"] = "Required true for cancel, which discards the unfinished recording" };
             schema["required"] = new JsonArray("action");
-            adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.Destructive, "killershot_recording_control", "Send pause, resume, stop or cancel to the running KillerShot recording. Stop finishes the file; cancel discards the unfinished recording and requires confirmDiscard=true. The response acknowledges the request. Requires KillerShot 1.1.1 or later.", schema),
+            adapters.Add(new AppAdapter(new RuntimeTool(ToolSafety.Destructive, "killershot_recording_control", "Send pause, resume, stop or cancel to the running KillerShot recording. Stop finishes the file; cancel discards the unfinished recording and requires confirmDiscard=true. The response acknowledges the request, and with KillerShot 2.0.3 or later wasRecording says whether anything was being recorded. Requires KillerShot 1.1.1 or later.", schema),
                 (input, cancellation) => RecordingControlAsync(path, input, cancellation)));
         }
         if (Advertises(help, "edit"))

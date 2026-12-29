@@ -19,6 +19,7 @@ internal static class ToolAliases
         ["lookup_mac_vendor"] = [("mac", "macAddress")],
         ["generate_ipv6_ula"] = [("mac", "macAddress")],
         ["killerscan_mac_vendor"] = [("macAddress", "mac")],
+        ["killerscan_watch_hosts"] = [("intervalSeconds", "interval")],
         ["lookup_domain_dns"] = [("domain", "name")],
         ["lookup_domain_rdap"] = [("name", "domain")],
     };

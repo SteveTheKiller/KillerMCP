@@ -26,6 +26,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ### Changed
 
+- Every name in a KillerScan answer starts with a small letter, such as `ipAddress` and `latencyMs`. Before, some started with a capital.
+- `killerscan_list_history` lists the newest 50 scans, or up to 500 with `limit`.
 - `killernotes_list` leaves out the text of the notes unless `previews` asks for it.
 - With a KillerPDF older than 2.0.2, `killerpdf_set_metadata` says that the old values can still be read in the new file.
 - When you move through setup, updates, and repair approvals with the keyboard, the marked button has a frame on its own round edge, as in the other Killer apps. Clicking a marked button hides the frame.
@@ -37,6 +39,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - `killer_create_pdf` can make the PDF from a local HTML file, with the pictures, fonts and CSS files from that file's own folder.
 - `killer_create_pdf` takes an author, subject and keywords, has settings for the heading and the plain styles, and answers with the page count.
 - With KillerPDF 2.0.2 or later, `killerpdf_set_metadata` also sets the producer.
+- With KillerScan 2.0.3 or later, `killerscan_mac_vendor` says when a MAC address is a made-up one.
 
 ## [2.0.2] - 2026-12-27
 

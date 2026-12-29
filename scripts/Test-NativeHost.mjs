@@ -561,7 +561,7 @@ assert.equal(JSON.parse(network.content[0].text).localIp, '192.168.50.10');
 const scan = await request('tools/call', { name: 'killerscan_scan_network', arguments: {} });
 const scanned = JSON.parse(scan.content[0].text);
 assert.equal(scanned.target, '192.168.50.0/24');
-assert.equal(scanned.devices[0].IpAddress, '192.168.50.10');
+assert.equal(scanned.devices[0].ipAddress, '192.168.50.10');
 const preflight = await request('tools/call', { name: 'killerpdf_preflight', arguments: { path: pdfSourceOne, profile: 'print' } });
 assert.equal(JSON.parse(preflight.content[0].text).valid, true);
 // Opening a file on a server sends the user's Windows sign-in to it, so servers outside the local

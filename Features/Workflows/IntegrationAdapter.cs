@@ -739,8 +739,8 @@ public static partial class IntegrationAdapter
 
     private static readonly (string Key, string Label)[] ScanColumns =
     [
-        ("IpAddress", "IP address"), ("Hostname", "Hostname"), ("MacAddress", "MAC address"),
-        ("Vendor", "Vendor"), ("DeviceType", "Type"), ("OpenPortsDisplay", "Open ports")
+        ("ipAddress", "IP address"), ("hostname", "Hostname"), ("macAddress", "MAC address"),
+        ("vendor", "Vendor"), ("deviceType", "Type"), ("openPortsDisplay", "Open ports")
     ];
 
     private static string ScanScope(string? target) => string.IsNullOrWhiteSpace(target) ? "Local network" : target!;

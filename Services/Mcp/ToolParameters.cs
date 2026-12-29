@@ -295,6 +295,7 @@ internal static class ToolParameters
         ["killerscan_probe_host.target"] = "IPv4 address",
         ["killerscan_mac_vendor.mac"] = "MAC address, with colons, hyphens, dots or no separators",
         ["killerscan_list_history.location"] = "Only runs from this saved Location, by name or ID",
+        ["killerscan_list_history.limit"] = "Most runs to list, newest first",
         ["killerscan_history_run.location"] = "Count run numbers within this saved Location, by name or ID",
         ["killerscan_history_run.run"] = "scannedAt from killerscan_list_history, or the run's number as text, 1 being the newest",
         ["killerscan_history_run.compare"] = "Return what changed since the run's baseline instead of its devices",
