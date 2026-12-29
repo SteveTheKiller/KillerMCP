@@ -1,54 +1,58 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace KillerMCP.Configuration;
+namespace KillerFamily.AiApps;
 
 /// <summary>A client's settings file has comments, which rewriting would drop, so it was left unchanged.</summary>
 public sealed class CommentedSettingsException(string message) : IOException(message);
 
-public static class ClientRegistration
+/// <summary>Writes one Killer app's entry into the settings file of an AI app, and takes it out again.</summary>
+public sealed class ClientRegistration(McpServerEntry entry)
 {
     internal sealed record Change(string Path);
-    private const string ServerName = "killermcp";
     private const int Attempts = 3;
     private const long MaxSettingsBytes = 16 * 1024 * 1024;
     // The settings belong to other apps, so text in their entries is written back as it was instead of escaped.
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    // Tests use this to change a settings file between KillerMCP reading it and replacing it.
+    // Tests use this to change a settings file between reading it and replacing it.
     internal static Action<string>? BeforeReplace;
     internal static Action<string>? BeforePublish;
 
-    public static string RegisterJsonClient(string configurationPath, string clientName, string executablePath, bool includeStdioType = false, string serverName = ServerName)
-        => RegisterTracked(configurationPath, clientName, executablePath, includeStdioType, serverName).Message;
+    /// <summary>The entry's name in one AI app's settings.</summary>
+    internal string ServerName(string clientName) => entry.NamesInApps.TryGetValue(clientName, out var name) ? name : entry.Name;
 
-    internal static (string Message, Change? Change) RegisterTracked(string configurationPath, string clientName, string executablePath, bool includeStdioType, string serverName)
+    internal (string Message, Change? Change) Register(string configurationPath, string clientName, string executablePath, bool includeStdioType, string serverName)
     {
         for (var attempt = 1; ; attempt++)
         {
             var (root, message, original) = Plan(configurationPath, clientName, executablePath, includeStdioType, serverName);
             if (root is null) return (message, null);
-            if (Write(configurationPath, root, original, out var change)) return (message, change);
+            if (Write(configurationPath, Text(root), original, out var change)) return (message, change);
             if (attempt == Attempts) throw new IOException(KeptChanging(clientName, configurationPath));
         }
     }
 
-    /// <summary>Throws the same errors RegisterJsonClient would, without writing anything, so setup can
+    /// <summary>Throws the same errors Register would, without writing anything, so setup can
     /// check every client before it changes any.</summary>
-    public static void CheckJsonClient(string configurationPath, string clientName, string executablePath, bool includeStdioType = false, string serverName = ServerName) =>
+    internal void Check(string configurationPath, string clientName, string executablePath, bool includeStdioType, string serverName) =>
         Plan(configurationPath, clientName, executablePath, includeStdioType, serverName);
 
     /// <summary>Where one client stands, without changing anything, with the reason when it cannot simply be connected.</summary>
-    internal static (string State, string? Note) Inspect(string configurationPath, string clientName, string executablePath, bool includeStdioType, string serverName)
+    internal (string State, string? Note) Inspect(string configurationPath, string clientName, string executablePath, bool includeStdioType, string serverName)
     {
         try
         {
             ValidateArguments(configurationPath, clientName, executablePath);
             var root = ReadRoot(configurationPath, clientName, out var commented, out _);
             var servers = ReadServers(root, clientName);
-            var listed = servers.ContainsKey(serverName) || servers.ContainsKey(ServerName);
+            var listed = servers.ContainsKey(serverName) || servers.ContainsKey(entry.Name);
             try
             {
                 if (Plan(root, commented, configurationPath, clientName, executablePath, includeStdioType, serverName).Root is null) return (ClientConfiguration.Connected, null);
@@ -62,11 +66,11 @@ public static class ClientRegistration
         }
     }
 
-    internal static string OlderConnection(string clientName) => $"{clientName} still starts an older KillerMCP. Connect it again to update the entry.";
+    internal string OlderConnection(string clientName) => $"{clientName} still starts an older {entry.DisplayName}. Connect it again to update the entry.";
 
     // Returns the settings to write, or null when the client already has the right connection, with the
     // file text they were planned from.
-    private static (JsonObject? Root, string Message, string? Original) Plan(string configurationPath, string clientName, string executablePath, bool includeStdioType, string serverName)
+    private (JsonObject? Root, string Message, string? Original) Plan(string configurationPath, string clientName, string executablePath, bool includeStdioType, string serverName)
     {
         ValidateArguments(configurationPath, clientName, executablePath);
         var root = ReadRoot(configurationPath, clientName, out var commented, out var original);
@@ -74,42 +78,42 @@ public static class ClientRegistration
         return (planned, message, original);
     }
 
-    private static (JsonObject? Root, string Message) Plan(JsonObject root, bool commented, string configurationPath, string clientName, string executablePath, bool includeStdioType, string serverName)
+    private (JsonObject? Root, string Message) Plan(JsonObject root, bool commented, string configurationPath, string clientName, string executablePath, bool includeStdioType, string serverName)
     {
         var servers = ReadServers(root, clientName);
         if (commented)
         {
-            if (servers.TryGetPropertyValue(serverName, out var current) && Matches(current, executablePath, includeStdioType) && (serverName == ServerName || !servers.ContainsKey(ServerName)))
-                return (null, $"{clientName} already has the correct KillerMCP connection.");
-            throw new CommentedSettingsException($"{clientName} settings at {configurationPath} contain comments, so KillerMCP left them unchanged. Add this entry inside \"mcpServers\": \"{serverName}\": {Registration(executablePath, includeStdioType).ToJsonString()}");
+            if (servers.TryGetPropertyValue(serverName, out var current) && Matches(current, executablePath, includeStdioType) && (serverName == entry.Name || !servers.ContainsKey(entry.Name)))
+                return (null, $"{clientName} already has the correct {entry.DisplayName} connection.");
+            throw new CommentedSettingsException($"{clientName} settings at {configurationPath} contain comments, so {entry.DisplayName} left them unchanged. Add this entry inside \"mcpServers\": \"{serverName}\": {Registration(executablePath, includeStdioType).ToJsonString()}");
         }
-        if (serverName != ServerName && servers.TryGetPropertyValue(ServerName, out var oldEntry))
+        if (serverName != entry.Name && servers.TryGetPropertyValue(entry.Name, out var oldEntry))
         {
-            if (!Matches(oldEntry, executablePath, includeStdioType) && !MatchesLegacy(oldEntry, executablePath, includeStdioType))
-                throw new InvalidOperationException($"{clientName} has a different {ServerName} connection. Its settings were left unchanged.");
+            if (!Matches(oldEntry, executablePath, includeStdioType) && !MatchesOlder(oldEntry, executablePath, includeStdioType))
+                throw new InvalidOperationException($"{clientName} has a different {entry.Name} connection. Its settings were left unchanged.");
             var upgraded = Upgrade(oldEntry!, executablePath);
             if (servers.ContainsKey(serverName) && !JsonNode.DeepEquals(servers[serverName], upgraded))
                 throw new InvalidOperationException($"{clientName} has a different {serverName} connection. Its settings were left unchanged.");
-            servers.Remove(ServerName);
+            servers.Remove(entry.Name);
             servers[serverName] = upgraded;
-            return (root, $"KillerMCP was renamed in {clientName}.");
+            return (root, $"{entry.DisplayName} was renamed in {clientName}.");
         }
         if (servers.TryGetPropertyValue(serverName, out var existing))
         {
             if (Matches(existing, executablePath, includeStdioType))
             {
-                return (null, $"{clientName} already has the correct KillerMCP connection.");
+                return (null, $"{clientName} already has the correct {entry.DisplayName} connection.");
             }
-            if (!MatchesLegacy(existing, executablePath, includeStdioType)) throw new InvalidOperationException($"{clientName} already has a different killermcp connection. Its settings were left unchanged.");
+            if (!MatchesOlder(existing, executablePath, includeStdioType)) throw new InvalidOperationException($"{clientName} already has a different {entry.Name} connection. Its settings were left unchanged.");
             servers[serverName] = Upgrade(existing!, executablePath);
-            return (root, $"KillerMCP was upgraded in {clientName}.");
+            return (root, $"{entry.DisplayName} was upgraded in {clientName}.");
         }
 
         servers[serverName] = Registration(executablePath, includeStdioType);
-        return (root, $"KillerMCP was added to {clientName}.");
+        return (root, $"{entry.DisplayName} was added to {clientName}.");
     }
 
-    public static bool RemoveJsonClient(string configurationPath, string clientName, string executablePath, bool includeStdioType = false, string serverName = ServerName)
+    internal bool Remove(string configurationPath, string clientName, string executablePath, bool includeStdioType, string serverName)
     {
         ValidateArguments(configurationPath, clientName, executablePath);
         RefuseInterruptedUpdate(configurationPath);
@@ -129,74 +133,80 @@ public static class ClientRegistration
 
             if (!Matches(existing, executablePath, includeStdioType))
             {
-                throw new InvalidOperationException($"{clientName} has a different killermcp connection. It was left unchanged.");
+                throw new InvalidOperationException($"{clientName} has a different {entry.Name} connection. It was left unchanged.");
             }
 
-            if (commented) throw new CommentedSettingsException($"{clientName} settings at {configurationPath} contain comments, so KillerMCP left them unchanged.");
+            if (commented) throw new CommentedSettingsException($"{clientName} settings at {configurationPath} contain comments, so {entry.DisplayName} left them unchanged.");
             servers.Remove(serverName);
-            if (Write(configurationPath, root, original)) return true;
+            if (Write(configurationPath, Text(root), original, out _)) return true;
             if (attempt == Attempts) throw new IOException(KeptChanging(clientName, configurationPath));
         }
     }
 
-    private static string KeptChanging(string clientName, string configurationPath) =>
-        $"{clientName} kept changing {configurationPath} while KillerMCP was updating it. Close {clientName} and run setup again.";
+    /// <summary>Changes a settings file that is not JSON, with the same care. The change gets the file's text and gives back
+    /// the new one, or null to leave the file alone.</summary>
+    internal void ChangeText(string configurationPath, string clientName, Func<string, string?> change)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            RefuseInterruptedUpdate(configurationPath);
+            var original = File.ReadAllText(configurationPath);
+            if (change(original) is not { } changed || Write(configurationPath, changed, original, out _)) return;
+            if (attempt == Attempts) throw new IOException(KeptChanging(clientName, configurationPath));
+        }
+    }
 
-    public static bool Matches(JsonNode? value, string executablePath, bool includeStdioType = false)
+    private string KeptChanging(string clientName, string configurationPath) =>
+        $"{clientName} kept changing {configurationPath} while {entry.DisplayName} was updating it. Close {clientName} and run setup again.";
+
+    /// <summary>The entry starts this program, the way this version writes it.</summary>
+    internal bool Matches(JsonNode? value, string executablePath, bool includeStdioType) =>
+        ReadEntry(value, includeStdioType) is { } found && PathEquals(found.Command, executablePath) && found.Arguments.SequenceEqual(entry.Arguments, StringComparer.Ordinal);
+
+    /// <summary>An older version of the same Killer app wrote the entry.</summary>
+    internal bool MatchesOlder(JsonNode? value, string executablePath, bool includeStdioType) =>
+        entry.IsOlder is { } older && ReadEntry(value, includeStdioType) is { } found && older(executablePath, found.Command, found.Arguments);
+
+    // Killer apps write only command, args and type. An entry with cwd or anything else was changed by someone else, so it
+    // is a different connection rather than one to keep or carry into an upgrade. An empty env says nothing.
+    private static (string Command, IReadOnlyList<string> Arguments)? ReadEntry(JsonNode? value, bool includeStdioType)
     {
         if (value is not JsonObject registration
             || registration["command"]?.GetValue<string>() is not string command
-            // KillerMCP takes no arguments, and an app that writes the entry itself can leave args out.
-            || !(registration["args"] is null or JsonArray { Count: 0 })
-            || !PathEquals(command, executablePath)
-            || HasExtraKeys(registration))
+            || registration.Any(property => property.Key is not ("command" or "args" or "type") && !(property.Key == "env" && property.Value is JsonObject { Count: 0 }))
+            || (includeStdioType && registration["type"]?.GetValue<string>() != "stdio"))
         {
-            return false;
+            return null;
         }
-
-        return !includeStdioType || registration["type"]?.GetValue<string>() == "stdio";
+        // An app that writes the entry itself can leave args out when there are none.
+        if (registration["args"] is not { } args) return (command, []);
+        if (args is not JsonArray list) return null;
+        var arguments = list.Select(argument => argument is JsonValue text && text.TryGetValue<string>(out var word) ? word : null).ToArray();
+        return arguments.Contains(null) ? null : (command, arguments!);
     }
 
-    public static bool MatchesLegacy(JsonNode? value, string executablePath, bool includeStdioType = false)
-    {
-        var directory = Path.GetDirectoryName(executablePath);
-        if (directory is null || value is not JsonObject registration
-            || registration["command"]?.GetValue<string>() is not string command
-            || registration["args"] is not JsonArray args
-            || args.Count != 1
-            || args[0]?.GetValue<string>() is not string script
-            || !PathEquals(command, Path.Combine(directory, OperatingSystem.IsWindows() ? "node.exe" : "node"))
-            || !PathEquals(script, Path.Combine(directory, "killermcp.mjs"))
-            || HasExtraKeys(registration))
-        {
-            return false;
-        }
-        return !includeStdioType || registration["type"]?.GetValue<string>() == "stdio";
-    }
+    private JsonArray EntryArguments() => new([.. entry.Arguments.Select(argument => (JsonNode)argument)]);
 
-    // KillerMCP writes only command, args and type. An entry with env, cwd or anything else was changed by
-    // someone else, so it is a different connection rather than one to keep or carry into an upgrade.
-    private static bool HasExtraKeys(JsonObject registration) =>
-        registration.Any(property => property.Key is not ("command" or "args" or "type"));
-
-    private static JsonObject Registration(string executablePath, bool includeStdioType)
+    private JsonObject Registration(string executablePath, bool includeStdioType)
     {
-        var registration = new JsonObject { ["command"] = executablePath, ["args"] = new JsonArray() };
+        var registration = new JsonObject { ["command"] = executablePath, ["args"] = EntryArguments() };
         if (includeStdioType) registration["type"] = "stdio";
         return registration;
     }
 
-    private static JsonObject Upgrade(JsonNode existing, string executablePath)
+    private JsonObject Upgrade(JsonNode existing, string executablePath)
     {
         var registration = existing.DeepClone().AsObject();
         registration["command"] = executablePath;
-        registration["args"] = new JsonArray();
+        registration["args"] = EntryArguments();
         return registration;
     }
 
+    private static string Text(JsonObject root) => root.ToJsonString(Json) + Environment.NewLine;
+
     // An empty file is an empty object and trailing commas are accepted. A file that parses only when
     // comments are skipped is reported as commented, so callers never write it back without them.
-    private static JsonObject ReadRoot(string path, string clientName, out bool commented, out string? original)
+    private JsonObject ReadRoot(string path, string clientName, out bool commented, out string? original)
     {
         RefuseInterruptedUpdate(path);
         commented = false;
@@ -227,9 +237,11 @@ public static class ClientRegistration
         }
     }
 
-    private static void RefuseInterruptedUpdate(string path)
+    private string RecoveryPath(string target) => target + "." + entry.Name + "-recovery";
+
+    private void RefuseInterruptedUpdate(string path)
     {
-        var recovery = TargetPath(path) + ".killermcp-recovery";
+        var recovery = RecoveryPath(TargetPath(path));
         if (File.Exists(recovery)) throw new IOException("An interrupted settings update needs review. Recovery copy: " + recovery);
     }
 
@@ -248,10 +260,7 @@ public static class ClientRegistration
 
     // Hold the settings file exclusively from comparison through publication. A durable recovery copy
     // protects an existing file if the process or machine stops during the write.
-    private static bool Write(string path, JsonObject root, string? original)
-        => Write(path, root, original, out _);
-
-    private static bool Write(string path, JsonObject root, string? original, out Change? change)
+    private bool Write(string path, string text, string? original, out Change? change)
     {
         change = null;
         var target = TargetPath(path);
@@ -259,11 +268,11 @@ public static class ClientRegistration
             ?? throw new InvalidOperationException("The MCP configuration directory is unavailable.");
         CreatePrivateFolder(directory);
         var temporary = target + ".tmp-" + Guid.NewGuid().ToString("N");
-        var recovery = target + ".killermcp-recovery";
+        var recovery = RecoveryPath(target);
         if (File.Exists(recovery)) throw new IOException("An interrupted settings update needs review. Recovery copy: " + recovery);
         try
         {
-            using (var staged = CreatePrivate(temporary)) staged.Write(new UTF8Encoding(false).GetBytes(root.ToJsonString(Json) + Environment.NewLine));
+            using (var staged = CreatePrivate(temporary)) staged.Write(new UTF8Encoding(false).GetBytes(text));
             BeforeReplace?.Invoke(target);
             // The client can create or delete its settings after they were read, which is a change like any other.
             FileStream opened;
@@ -353,7 +362,7 @@ public static class ClientRegistration
         }
     }
 
-    private static bool PathEquals(string left, string right) => string.Equals(
+    internal static bool PathEquals(string left, string right) => string.Equals(
         Path.GetFullPath(left),
         Path.GetFullPath(right),
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);

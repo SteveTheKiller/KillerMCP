@@ -3,6 +3,7 @@
     <OutputType>Exe</OutputType>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="KillerFamily.AiApps.CommentedSettingsException" Alias="CommentedSettingsException" />
     <ProjectReference Include="../../Configuration/KillerMCP.Configure.csproj" />
     <Compile Include="../ClientAccessChecks.cs" Link="ClientAccessChecks.cs" />
     <Compile Include="../../installer/ReleaseSignature.cs" Link="ReleaseSignature.cs" />

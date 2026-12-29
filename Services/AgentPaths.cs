@@ -351,9 +351,10 @@ public static class AgentPaths
         if (SignInNames.Contains(name) || PrivateKeyNames.Contains(name)) return true;
         if (CredentialFiles().Any(file => full.Equals(file, StringComparison.OrdinalIgnoreCase)) || IsClaudeConfigCopy(full)) return true;
         // Registration leaves a recovery copy beside a client config it changed; the copy holds the same tokens.
-        const string Recovery = ".killermcp-recovery";
-        if (name.EndsWith(Recovery, StringComparison.OrdinalIgnoreCase) && name.Length > Recovery.Length
-            && IsCredentialLocation(full[..^Recovery.Length])) return true;
+        // Every Killer app that registers itself names its copy after itself.
+        const string Recovery = "-recovery";
+        if (name.EndsWith(Recovery, StringComparison.OrdinalIgnoreCase) && full.LastIndexOf(".kill", StringComparison.OrdinalIgnoreCase) is var copy
+            && copy > full.Length - name.Length && IsCredentialLocation(full[..copy])) return true;
         var parentName = Path.GetFileName(Path.GetDirectoryName(full) ?? "");
         // Gemini and Antigravity write copies of their sign-in beside it, such as .oauth_creds.json.bak.
         if (parentName.Equals(".gemini", StringComparison.OrdinalIgnoreCase)

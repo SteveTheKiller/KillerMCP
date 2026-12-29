@@ -10,6 +10,7 @@ internal static class ConnectionChecks
         // Antigravity can write its own entry for KillerMCP without args. That is the same connection, not a different one.
         EntryWithoutArguments(Folder(scratch, "no-arguments"));
         EmptyOrMissingSettings(Folder(scratch, "empty"));
+        AntigravityMoves(Folder(scratch, "moves"));
         States(Folder(scratch, "states"));
         CodexIsAsked(Folder(scratch, "codex"));
         ChoicesAreRemembered(Folder(scratch, "choices"));
@@ -29,7 +30,9 @@ internal static class ConnectionChecks
         Equal("Antigravity already has the correct KillerMCP connection.", ClientRegistration.RegisterJsonClient(settings, "Antigravity", executable));
         Equal(before, File.ReadAllText(settings));
         Equal(true, ClientRegistration.RemoveJsonClient(settings, "Antigravity", executable));
-        Equal(false, ClientRegistration.Matches(new JsonObject { ["command"] = executable, ["env"] = new JsonObject() }, executable));
+        // An empty env, which Claude Code writes, changes nothing either. One with a variable in it does.
+        Equal(true, ClientRegistration.Matches(new JsonObject { ["command"] = executable, ["env"] = new JsonObject() }, executable));
+        Equal(false, ClientRegistration.Matches(new JsonObject { ["command"] = executable, ["env"] = new JsonObject { ["A"] = "b" } }, executable));
         Equal(false, ClientRegistration.Matches(new JsonObject { ["command"] = executable, ["args"] = "text" }, executable));
     }
 
@@ -46,6 +49,24 @@ internal static class ConnectionChecks
         ClientConfiguration.Connect(executable, "Antigravity", environment);
         Equal(executable, Command(settings));
         Equal("connected", State(executable, environment, "Antigravity"));
+    }
+
+    // Antigravity's move to its new settings folder is not the user's no, so an update brings the entry along. After a no it stays out.
+    private static void AntigravityMoves(string root)
+    {
+        var (executable, home, environment) = Computer(root);
+        var old = Install(home, Path.Combine(".gemini", "antigravity"), "mcp_config.json");
+        File.WriteAllText(old, "{}");
+        ClientConfiguration.Connect(executable, "Antigravity", environment);
+        Equal(executable, Command(old));
+        var current = Install(home, Path.Combine(".gemini", "config"), "mcp_config.json");
+        Equal(false, ClientConfiguration.Status(executable, environment).Single(app => app.Name == "Antigravity").Offer);
+        ClientConfiguration.UpdateAll(executable, environment);
+        Equal(executable, Command(current));
+        ClientConfiguration.Disconnect(executable, "Antigravity", environment);
+        Equal(false, HasEntry(old) || HasEntry(current));
+        ClientConfiguration.UpdateAll(executable, environment);
+        Equal(false, HasEntry(old) || HasEntry(current));
     }
 
     private static void States(string root)
@@ -255,7 +276,7 @@ internal static class ConnectionChecks
             return (process.ExitCode, output.Trim(), error.Result.Trim());
         }
 
-        var version = typeof(ClientConfiguration).Assembly.GetName().Version!.ToString(3);
+        var version = typeof(KillerMcpEntry).Assembly.GetName().Version!.ToString(3);
         Equal("KillerMCP " + version, Run("version").Output);
 
         var status = JsonNode.Parse(Run("status", "--json").Output)!;

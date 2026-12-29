@@ -14,6 +14,7 @@ if (!string.IsNullOrWhiteSpace(fakeCodexState))
         Console.Write(new string('x', 150_000));
         return 0;
     }
+    if (command.Length > 2 && command[2] == SharedEntryChecks.Name) return SharedEntryChecks.FakeCodex(command, fakeCodexState);
     if (command.SequenceEqual(["mcp", "get", "killermcp", "--json"]))
     {
         if (!File.Exists(fakeCodexState)) { Console.Error.Write("No MCP server named killermcp"); return 1; }
@@ -49,11 +50,13 @@ Directory.CreateDirectory(root);
 try
 {
     if (OperatingSystem.IsWindows() && args.SequenceEqual(["--review-release-signature"])) { ReleaseSignatureChecks.Run(root); return 0; }
-    if (args.SequenceEqual(["--review-connections"])) { ConnectionChecks.Run(root); Console.WriteLine("PASS: AI app connection checks."); return 0; }
+    if (args is ["--review-shared-entry", ..] and { Length: 1 or 2 }) { SharedEntryChecks.Run(root, args.ElementAtOrDefault(1)); return 0; }
+    if (args.SequenceEqual(["--review-connections"])) { ConnectionChecks.Run(root); SharedEntryChecks.Run(Path.Combine(root, "shared")); Console.WriteLine("PASS: AI app connection checks."); return 0; }
     if (args is ["--review-personal-paths", ..] and { Length: 1 or 2 }) { PersonalPathChecks.Run(args.ElementAtOrDefault(1)); return 0; }
     PersonalPathChecks.Run();
     ClientAccessChecks.Run();
     ConnectionChecks.Run(Path.Combine(root, "connections"));
+    SharedEntryChecks.Run(Path.Combine(root, "shared"));
     var executable = Path.Combine(root, OperatingSystem.IsWindows() ? "KillerMCP.exe" : "KillerMCP");
     var configuration = Path.Combine(root, "client", "mcp.json");
     Directory.CreateDirectory(Path.GetDirectoryName(configuration)!);

@@ -1,7 +1,12 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 using System.Text.Json;
+using System.Threading;
 
-namespace KillerMCP.Configuration;
+namespace KillerFamily.AiApps;
 
 /// <summary>
 /// What the user decided about each AI app, so a no is asked for once and an update never connects an app again that
@@ -12,7 +17,7 @@ internal sealed class ClientChoices
 {
     /// <summary>Seen, and the user has not decided. The time of the last question can stand behind it.</summary>
     internal const string New = "new";
-    /// <summary>KillerMCP was in this app's settings the last time anybody looked.</summary>
+    /// <summary>The Killer app was in this app's settings the last time anybody looked.</summary>
     internal const string Connected = "connected";
     /// <summary>The user said no, disconnected the app, or took the entry out of its settings.</summary>
     internal const string Declined = "declined";
@@ -57,7 +62,7 @@ internal sealed class ClientChoices
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    /// <summary>Uninstalling KillerMCP takes its notes along.</summary>
+    /// <summary>Uninstalling the Killer app takes its notes along.</summary>
     internal void Clear()
     {
         if (path is null || !File.Exists(path)) return;

@@ -23,7 +23,8 @@ Services/
   Mcp/           Request loop, app catalog and tool registry
   ...            Discovery, process lifetime, logging, safety and updates
 Models/          Tool contracts and request errors
-Configuration/   Client settings and the configuration helper
+AiApps/          Finds the AI apps and writes their settings, for any Killer app
+Configuration/   The configuration helper, and KillerMCP's own entry
 Shell/           Windows tray, updates and repair approval
 installer/       Windows setup and uninstall
 dependencies/    Pinned shared KillerTools engine source

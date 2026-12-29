@@ -40,6 +40,7 @@ internal static class ProtectedReadReviewChecks
             Path.Combine(home, ".gemini", "google_accounts.json"), Path.Combine(home, ".gemini", ".oauth_creds.json.bak"),
             Path.Combine(Path.GetTempPath(), "project", ".agents", "mcp_config.json"), Path.Combine(Path.GetTempPath(), "project", "_agents", "mcp_config.json"),
             Path.Combine(Path.GetTempPath(), "project", "_agent", "mcp_config.json"), Path.Combine(home, ".gemini", "config", "mcp_config.json.killermcp-recovery"),
+            Path.Combine(home, ".codex", "config.toml.killervibes-recovery"),
             Path.Combine(roaming, "Code", "User", "mcp.json"), Path.Combine(roaming, "Code - Insiders", "User", "mcp.json"),
             // Claude Desktop keeps a browser profile, like the browser User Data folders.
             Path.Combine(roaming, "Claude", "Local Storage", "leveldb", "000003.log"),

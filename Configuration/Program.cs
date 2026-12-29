@@ -1,3 +1,4 @@
+using KillerFamily.AiApps;
 using KillerMCP.Configuration;
 using KillerMCP.Setup;
 
@@ -5,7 +6,8 @@ using KillerMCP.Setup;
 // agent client at some other program. On Linux a user types this command, so the path can be left out.
 string program = OperatingSystem.IsWindows() ? "KillerMCP.exe" : "KillerMCP";
 string beside = Path.Combine(AppContext.BaseDirectory, program);
-string version = "KillerMCP " + typeof(ClientConfiguration).Assembly.GetName().Version!.ToString(3);
+string version = "KillerMCP " + typeof(KillerMcpEntry).Assembly.GetName().Version!.ToString(3);
+var clients = new ClientConfiguration(KillerMcpEntry.Entry);
 if (args is ["version"]) { Console.WriteLine(version); return 0; }
 if (args.Length == 1 && OperatingSystem.IsLinux() && args[0] is "register" or "unregister") args = [args[0], beside];
 // Setup says update instead of register when it replaces a version without anybody at the window.
@@ -28,8 +30,7 @@ if (!allApps && !oneApp && args is not (["status"] or ["status", "--json"] or ["
 // Every client file must be redirected, and each redirect must come from the test process itself. A value
 // persisted in the user's registry environment reaches an elevated run too, so it marks the run as planted.
 // Codex changes its own settings, so its program is the part that has to be redirected.
-string[] clientSeams = ["CODEX_CLI_PATH", "KILLERMCP_TEST_CLAUDE_CONFIG", "KILLERMCP_TEST_CURSOR_CONFIG", "KILLERMCP_TEST_COPILOT_CONFIG",
-    "KILLERMCP_TEST_GEMINI_CONFIG", "KILLERMCP_TEST_ANTIGRAVITY_CONFIG", "KILLERMCP_TEST_WINDSURF_CONFIG", "KILLERMCP_TEST_CLAUDE_DESKTOP_CONFIG"];
+string[] clientSeams = ["CODEX_CLI_PATH", .. clients.SettingsOverrides];
 bool isolated = clientSeams.All(name => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(name))
     && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.User))
     && string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name, EnvironmentVariableTarget.Machine)));
@@ -63,21 +64,21 @@ try
         var app = string.Join(' ', args[1..]);
         Console.WriteLine(args[0] switch
         {
-            "connect" => ClientConfiguration.Connect(beside, app),
-            "disconnect" => ClientConfiguration.Disconnect(beside, app),
-            _ => ClientConfiguration.Decline(app),
+            "connect" => clients.Connect(beside, app),
+            "disconnect" => clients.Disconnect(beside, app),
+            _ => clients.Decline(app),
         });
         return 0;
     }
     // The host's own question, so it is not in the usage text.
     if (args[0] == "offer")
     {
-        if (ClientConfiguration.NextOffer(beside) is { } offered) Console.WriteLine(offered);
+        if (clients.NextOffer(beside) is { } offered) Console.WriteLine(offered);
         return 0;
     }
     if (args[0] == "status")
     {
-        var apps = ClientConfiguration.Status(beside);
+        var apps = clients.Status(beside);
         if (args.Length == 2)
         {
             Console.OutputEncoding = new System.Text.UTF8Encoding(false);
@@ -103,12 +104,12 @@ try
     Console.WriteLine(version);
     var messages = args[0] switch
     {
-        "register" => ClientConfiguration.RegisterAll(args[1]),
-        "update" => ClientConfiguration.UpdateAll(args[1]),
-        _ => ClientConfiguration.RemoveAll(args[1]),
+        "register" => clients.RegisterAll(args[1]),
+        "update" => clients.UpdateAll(args[1]),
+        _ => clients.RemoveAll(args[1]),
     };
     foreach (var message in messages) Console.WriteLine(message);
-    if (args[0] != "unregister" &&ClientConfiguration.NotFound() is { Count: > 0 } missing) Console.WriteLine("Not found on this computer: " + string.Join(", ", missing) + ".");
+    if (args[0] != "unregister" && clients.NotFound() is { Count: > 0 } missing) Console.WriteLine("Not found on this computer: " + string.Join(", ", missing) + ".");
     return 0;
 }
 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or ArgumentException or TimeoutException or System.ComponentModel.Win32Exception)
