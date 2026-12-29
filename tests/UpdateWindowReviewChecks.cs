@@ -13,8 +13,7 @@ internal static class UpdateWindowReviewChecks
 {
     internal static void Run(string scratch)
     {
-        var application = new App();
-        application.InitializeComponent();
+        AiAppWindowChecks.AppThatNeverStarts();
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         foreach (string offered in new[] { "1.0.0", "2.0.0" })
         {

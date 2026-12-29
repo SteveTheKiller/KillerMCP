@@ -41,11 +41,28 @@ internal static class AiAppWindowChecks
         new AiApp("GitHub Copilot", AiAppState.NotInstalled, null), new AiApp("Windsurf", AiAppState.NotInstalled, null),
     };
 
+    /// <summary>The app with its resources, never started. WPF queues the start as soon as an App exists, and the first pumped
+    /// message would then open the real update window on the desktop.</summary>
+    internal static App AppThatNeverStarts()
+    {
+        var queued = new List<DispatcherOperation>();
+        void Note(object sender, DispatcherHookEventArgs e) => queued.Add(e.Operation);
+        Dispatcher.CurrentDispatcher.Hooks.OperationPosted += Note;
+        App app;
+        try { app = new App(); }
+        finally { Dispatcher.CurrentDispatcher.Hooks.OperationPosted -= Note; }
+        if (queued.Count == 0 || !queued.All(operation => operation.Abort())) throw new InvalidOperationException("The app's own start could not be stopped.");
+        app.InitializeComponent();
+        app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        return app;
+    }
+
     internal static void Run()
     {
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         Offer();
         List();
+        Equal("", string.Join(",", Application.Current.Windows.Cast<Window>().Where(window => window.IsVisible).Select(window => window.Title)));
         Console.WriteLine("PASS AI app windows (2 selected regressions)");
     }
 
