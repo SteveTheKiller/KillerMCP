@@ -22,8 +22,8 @@ public sealed class ClientRegistration(McpServerEntry entry)
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     // Tests use this to change a settings file between reading it and replacing it.
-    internal static Action<string>? BeforeReplace;
-    internal static Action<string>? BeforePublish;
+    internal static Action<string>? BeforeReplace { get; set; }
+    internal static Action<string>? BeforePublish { get; set; }
 
     /// <summary>The entry's name in one AI app's settings.</summary>
     internal string ServerName(string clientName) => entry.NamesInApps.TryGetValue(clientName, out var name) ? name : entry.Name;
