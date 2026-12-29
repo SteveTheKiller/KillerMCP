@@ -14,10 +14,11 @@ internal static class BenchReadOnlyChecks
             string? mode = Environment.GetEnvironmentVariable("KILLERMCP_BENCH_CAPABILITIES");
             if (mode == "legacy") { Environment.ExitCode = 2; return true; }
             if (mode == "malformed") { Console.Write("{\"schemaVersion\":1,\"version\":\"fixture\",\"commands\":[null]}"); return true; }
-            Console.Write(JsonSerializer.Serialize(new { schemaVersion = 1, version = Version.TryParse(mode, out _) ? mode : "fixture", commands = mode == "limited" ? new[] { "workflows" } : [.. Commands, "device-check"] }));
+            Console.Write(JsonSerializer.Serialize(new { fullAnswerSwitch = Environment.GetEnvironmentVariable("KILLERMCP_BENCH_FULL") == "1" ? "--full" : null, schemaVersion = 1, version = Version.TryParse(mode, out _) ? mode : "fixture", commands = mode == "limited" ? new[] { "workflows" } : [.. Commands, "device-check"] }));
             return true;
         }
         if (Environment.GetEnvironmentVariable("KILLERMCP_BENCH_CALL_LOG") is { } log) File.AppendAllText(log, JsonSerializer.Serialize(args) + "\n");
+        if (BenchAnswerSizeChecks.Serve(args)) return true;
         if (args.Contains("truncated-fixture")) { Console.Write(new string('X', 4 * 1024 * 1024 + 1000)); return true; }
         if (args.Contains("attention-fixture")) { Environment.ExitCode = 3; Console.Write("{\"state\":\"Attention\"}"); return true; }
         if (args.Contains("unclear-fixture")) { Environment.ExitCode = 3; Console.Write("{\"state\":\"Unknown\"}"); return true; }
@@ -356,6 +357,7 @@ internal static class BenchReadOnlyChecks
             if (mode == "limited") await Call("killerbench_catalog", new { operation = "packs" }, true);
         }
         Environment.SetEnvironmentVariable("KILLERMCP_BENCH_CAPABILITIES", null);
+        await BenchAnswerSizeChecks.RunAsync(scratch, log);
         Environment.SetEnvironmentVariable("KILLERMCP_BENCH_READONLY_FIXTURE", null);
         Environment.SetEnvironmentVariable("KILLERMCP_BENCH_CALL_LOG", null);
         Console.WriteLine($"PASS: {assertions} read-only KillerBench checks, exact forwarding, mutation refusal, bounds, capability compatibility, nested references, partial and truncated evidence.");

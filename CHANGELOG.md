@@ -48,6 +48,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ### Changed
 
+- KillerBench answers are short and say what they leave out. `fullEvidence` returns everything, which used to fill an agent's memory with up to 3 MB.
 - Every name in a KillerScan answer starts with a small letter, such as `ipAddress` and `latencyMs`. Before, some started with a capital.
 - In `test_regex`, a dot stops at the end of a line unless `dotAll` is set, as in most other regex tools.
 - `killerscan_list_history` lists the newest 50 scans, or up to 500 with `limit`.

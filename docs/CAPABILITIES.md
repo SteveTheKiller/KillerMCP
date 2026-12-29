@@ -301,6 +301,7 @@ Read-only tools:
 - Run one read-only check: vitals, pending restart, DHCP leases, printers, print jobs, selected printer queues, DNS resolution, a TCP connection, volume capacity, an NTFS volume check, crash review, update history, update search, servicing logs, Microsoft Defender, firewall alignment, hardware security, services, Windows Time or background transfers.
 - Run a full diagnostic scan or a scan limited to selected scopes. Nothing is repaired.
 - Return long checks and scans as a job ID. Poll it with `killerbench_job` and save the finished result as a note.
+- Answers stay within 128 KB. They leave out raw evidence and the rest of long lists, and `leftOut` says how much. `fullEvidence` returns everything. This works with KillerBench 2.0.0, too, where KillerMCP shortens the answer itself.
 
 Newer KillerBench versions advertise their commands through a versioned capability list. KillerMCP uses that list to offer four additional read-only tools and more focused checks. Older versions keep the original tools; unavailable operations are hidden or rejected before they run.
 

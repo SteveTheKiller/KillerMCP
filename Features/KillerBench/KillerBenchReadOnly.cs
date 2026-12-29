@@ -10,9 +10,9 @@ public static partial class KillerBenchAdapter
     // From this version KillerBench brings its own lists of device makers, so those lookups work without a pack.
     private static readonly Version OwnListsSince = new(2, 0, 1);
 
-    private static async Task<(HashSet<string> Commands, bool OwnLists)> ReadCapabilities(string path, CancellationToken token)
+    private static async Task<(HashSet<string> Commands, bool OwnLists, string? FullSwitch)> ReadCapabilities(string path, CancellationToken token)
     {
-        var result = (Commands: new HashSet<string>(StringComparer.Ordinal), OwnLists: false);
+        var result = (Commands: new HashSet<string>(StringComparer.Ordinal), OwnLists: false, FullSwitch: (string?)null);
         try
         {
             var run = await ProcessRunner.RunAsync(path, ["capabilities"], TimeSpan.FromSeconds(15), 262144, token).ConfigureAwait(false);
@@ -26,10 +26,12 @@ public static partial class KillerBenchAdapter
             foreach (var name in names.EnumerateArray())
             {
                 if (name.ValueKind != JsonValueKind.String || name.GetString() is not { Length: > 0 and <= 80 } text ||
-                    text.Any(character => !char.IsAsciiLetterLower(character) && !char.IsAsciiDigit(character) && character != '-')) return ([], false);
+                    text.Any(character => !char.IsAsciiLetterLower(character) && !char.IsAsciiDigit(character) && character != '-')) return ([], false, null);
                 result.Commands.Add(text);
             }
             result.OwnLists = Version.TryParse(appVersion.GetString(), out var installed) && installed >= OwnListsSince;
+            // Only the switch that is known here is ever passed on.
+            if (root.TryGetProperty("fullAnswerSwitch", out var full) && full.ValueKind == JsonValueKind.String && full.GetString() == "--full") result.FullSwitch = "--full";
         }
         catch (Exception error) when (error is JsonException or TimeoutException or InvalidOperationException or Win32Exception or IOException) { }
         return result;
@@ -154,6 +156,7 @@ public static partial class KillerBenchAdapter
                     var variants = group.Select(ReadFieldSchema).DistinctBy(fieldSchema => fieldSchema.ToJsonString()).ToArray();
                     fields[group.Key] = variants.Length == 1 ? variants[0] : new JsonObject { ["anyOf"] = new JsonArray(variants.Cast<JsonNode?>().ToArray()) };
                 }
+                fields[KillerBenchShortAnswer.Parameter] = Boolean(false);
                 // Some model services refuse a schema with alternatives at its top level, so the description says which
                 // fields go with which operation, and ReadOnly checks them.
                 var schema = Schema(fields, "operation");
@@ -161,7 +164,7 @@ public static partial class KillerBenchAdapter
                     string.Join(", ", operation.Fields.Select(field => field.Name + (MayLeaveOut(field) ? "?" : ""))) + ")"));
                 var captured = domain;
                 yield return Tool(ToolSafety.ReadOnly, "killerbench_" + domain,
-                    "Read-only KillerBench " + domain + ". Each operation accepts only its own fields, and ? marks an optional one: " + takes + "." + (domain == "knowledge" ? " pack is the path of a knowledge pack file. " + (ownLists ? "Without it, the lists that come with KillerBench are used." : "KillerBench 2.0.0 comes without one.") : domain == "evidence" ? @" KillerBench's own records are %LOCALAPPDATA%\KillerBench\Workflows\workflow-*.json for workflow_journal, %LOCALAPPDATA%\KillerBench\TaskRegistration\*.json for task_journal and its completion, and %LOCALAPPDATA%\KillerBench\Triage\*.jsonl for investigate and batch. Give their absolute paths." : "") + " No repair, export or activation. Historical records do not establish current health. Evidence may contain private paths, identities or raw contents; share only as intended. Long reads return a jobId for killerbench_job.",
+                    "Read-only KillerBench " + domain + ". Each operation accepts only its own fields, and ? marks an optional one: " + takes + "." + (domain == "knowledge" ? " pack is the path of a knowledge pack file. " + (ownLists ? "Without it, the lists that come with KillerBench are used." : "KillerBench 2.0.0 comes without one.") : domain == "evidence" ? @" KillerBench's own records are %LOCALAPPDATA%\KillerBench\Workflows\workflow-*.json for workflow_journal, %LOCALAPPDATA%\KillerBench\TaskRegistration\*.json for task_journal and its completion, and %LOCALAPPDATA%\KillerBench\Triage\*.jsonl for investigate and batch. Give their absolute paths." : "") + " No repair, export or activation. Historical records do not establish current health. Evidence may contain private paths, identities or raw contents; share only as intended. Long reads return a jobId for killerbench_job." + KillerBenchShortAnswer.Description + (domain == "review" ? " Save the applications answers for applications_compare with it." : ""),
                     schema, (input, token) => ReadOnly(captured, input, token));
             }
         }
@@ -176,6 +179,7 @@ public static partial class KillerBenchAdapter
             if (operation is null) return Error("Unknown read-only operation.");
             if (!commands.Contains(operation.Command)) return Error("The installed KillerBench CLI does not advertise this operation. Update KillerBench.");
             if (OptionRefusal(input, "operation", operation.Name, [.. operation.Fields.Select(field => field.Name)]) is { } refused) return Error(refused);
+            if (!Full(input, out var full)) return Error(FullRefusal);
             if (input.EnumerateObject().Select(property => property.Name).Distinct(StringComparer.Ordinal).Count() != input.EnumerateObject().Count()) return Error("An option is given twice.");
             var args = new List<string> { operation.Command };
             if (operation.Prefix is not null) args.AddRange(operation.Prefix);
@@ -201,15 +205,15 @@ public static partial class KillerBenchAdapter
                 args.AddRange(values);
             }
             if (operation.Suffix is not null) args.AddRange(operation.Suffix);
-            return await ReadJob(operation.Command, args, token).ConfigureAwait(false);
+            return await ReadJob(operation.Command, args, full, token).ConfigureAwait(false);
         }
 
-        private Task<AppCallResult> ReadJob(string command, IReadOnlyList<string> args, CancellationToken token, string kind = "read")
+        private Task<AppCallResult> ReadJob(string command, IReadOnlyList<string> args, bool full, CancellationToken token, string kind = "read")
         {
             if (!commands.Contains(command)) return Task.FromResult(Error("The installed KillerBench CLI does not advertise this operation. Update KillerBench."));
-            return StartJob(kind, command, async _ =>
+            return StartJob(kind, command, full, async _ =>
             {
-                var run = await Direct(args, 180, token).ConfigureAwait(false);
+                var run = await Direct(args, 180, token, full).ConfigureAwait(false);
                 var result = Parse(run);
                 // These end with 3 only when the list or pack has no such number, which is an answer.
                 if (run.ExitCode == 3 && command is "mac-vendor" or "pci-vendor" or "usb-vendor" or "bluetooth-company" or "uefi-vendor") result["meaning"] = "finished, and the list doesn't have it";

@@ -58,6 +58,8 @@ public sealed class KillerBenchOptions
 public static partial class KillerBenchAdapter
 {
     private const int MaximumOutput = 4 * 1024 * 1024;
+    // With all evidence, KillerBench's largest answers are about 8 MB.
+    private const int MaximumFullOutput = 16 * 1024 * 1024;
     // KillerBench's notes and errors run longer than the other apps'.
     private const int MaximumMessage = 4096;
     internal static Func<ProcessStartInfo, Process?>? ElevatedProcessStartForChecks { get; set; }
@@ -81,8 +83,8 @@ public static partial class KillerBenchAdapter
         {
             return [];
         }
-        var (commands, ownLists) = await ReadCapabilities(path!, cancellationToken).ConfigureAwait(false);
-        return new Session(path!, IsFile(notes) ? notes : null, options ?? new KillerBenchOptions(), commands, ownLists).Adapters();
+        var (commands, ownLists, fullSwitch) = await ReadCapabilities(path!, cancellationToken).ConfigureAwait(false);
+        return new Session(path!, IsFile(notes) ? notes : null, options ?? new KillerBenchOptions(), commands, ownLists, fullSwitch).Adapters();
     }
 
     private sealed class Job
@@ -91,13 +93,15 @@ public static partial class KillerBenchAdapter
         public required string Kind { get; init; }
         public required string Name { get; init; }
         public required DateTimeOffset Started { get; init; }
+        // The caller gets everything KillerBench said. A repair and its recovery always do.
+        public required bool Whole { get; init; }
         public Task<JsonObject> Work { get; set; } = null!;
         public volatile string Status = "running";
     }
 
     private sealed record Ticket(KillerBenchRepairPlan Plan, DateTimeOffset Issued);
 
-    private sealed partial class Session(string path, string? notes, KillerBenchOptions options, HashSet<string> commands, bool ownLists)
+    private sealed partial class Session(string path, string? notes, KillerBenchOptions options, HashSet<string> commands, bool ownLists, string? fullSwitch)
     {
         private readonly ConcurrentDictionary<string, Job> jobs = new(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, Ticket> tickets = new(StringComparer.Ordinal);
@@ -118,11 +122,11 @@ public static partial class KillerBenchAdapter
                 Tool(ToolSafety.ReadOnly, "killerbench_code_lookup", "Look up a Windows result code offline. Accepts decimal or 0x hexadecimal. MSI lookup requires a CLI that advertises msi-code.", Schema(new JsonObject { ["kind"] = commands.Contains("msi-code") ? Enum("device", "win32", "update", "setup", "msi") : Enum("device", "win32", "update", "setup"), ["code"] = Text(24) }, "kind", "code"), CodeLookup),
                 Tool(ToolSafety.ReadOnly, "killerbench_diagnostic_scopes", "List KillerBench diagnostic scopes for killerbench_scan. Set all to list every read-only diagnostic area instead of the recommended outcome groups.", Schema(new JsonObject { ["all"] = Boolean(false) }), Scopes),
                 // Some checks, scans and previews send network traffic.
-                Tool(ToolSafety.ReadOnlyOpenWorld, "killerbench_check", "Run one read-only KillerBench check on this PC and return its JSON evidence. Nothing is changed. dns needs host, tcp needs host and port, volume_capacity and storage need drive, printer_queue needs queues. dns, tcp, gateway_check and printer_endpoint_check send network traffic, only to the host named or to this PC's own gateways and printers. requiresElevation in the answer means that Windows only tells administrators: the user has to run KillerBench as administrator for that check. Long checks return a jobId to poll with killerbench_job.", CheckSchema([.. Checks, .. DiagnosticChecks.Where(pair => commands.Contains(pair.Value)).Select(pair => pair.Key)]), Check),
-                Tool(ToolSafety.ReadOnlyOpenWorld, "killerbench_scan", "Run a read-only KillerBench diagnosis of this PC, either every area or the selected scopes from killerbench_diagnostic_scopes. Nothing is repaired; KillerBench saves the scan's workflow record in its own data folder. A full scan takes minutes, so this usually returns a jobId to poll with killerbench_job.", Schema(new JsonObject { ["scopes"] = new JsonObject { ["type"] = "array", ["items"] = Text(64), ["maxItems"] = 16 } }), Scan),
+                Tool(ToolSafety.ReadOnlyOpenWorld, "killerbench_check", "Run one read-only KillerBench check on this PC and return its JSON evidence. Nothing is changed. dns needs host, tcp needs host and port, volume_capacity and storage need drive, printer_queue needs queues. dns, tcp, gateway_check and printer_endpoint_check send network traffic, only to the host named or to this PC's own gateways and printers. requiresElevation in the answer means that Windows only tells administrators: the user has to run KillerBench as administrator for that check. Long checks return a jobId to poll with killerbench_job." + KillerBenchShortAnswer.Description, CheckSchema([.. Checks, .. DiagnosticChecks.Where(pair => commands.Contains(pair.Value)).Select(pair => pair.Key)]), Check),
+                Tool(ToolSafety.ReadOnlyOpenWorld, "killerbench_scan", "Run a read-only KillerBench diagnosis of this PC, either every area or the selected scopes from killerbench_diagnostic_scopes. Nothing is repaired; KillerBench saves the scan's workflow record in its own data folder. A full scan takes minutes, so this usually returns a jobId to poll with killerbench_job." + KillerBenchShortAnswer.Description + " A saved scan can be read whole from its journalPath with killerbench_evidence, without running it again.", Schema(new JsonObject { ["scopes"] = new JsonObject { ["type"] = "array", ["items"] = Text(64), ["maxItems"] = 16 }, [KillerBenchShortAnswer.Parameter] = Boolean(false) }), Scan),
                 Tool(ToolSafety.ReadOnly, "killerbench_job", "Get the status or finished result of a KillerBench job started by another killerbench tool.", Schema(new JsonObject { ["jobId"] = Text(32) }, "jobId"), JobStatus),
                 Tool(ToolSafety.ReadOnly, "killerbench_repair_actions", $"List the KillerBench repairs KillerMCP can request, their safety tier and options, the repair level the user chose, and any repair lock. Repairs are off until the user turns them on under {KillerBenchSettings.OptionsPlace}.", Schema(new JsonObject()), Actions),
-                Tool(ToolSafety.ReadOnlyOpenWorld, "killerbench_repair_preview", "Preview one KillerBench repair without changing anything. When repairs are allowed and KillerBench finds something to fix, the result includes a single-use token that expires in 10 minutes. Show the preview to the user before executing.", Schema(new JsonObject { ["action"] = Text(40), ["options"] = new JsonObject { ["type"] = "object" } }, "action"), Preview),
+                Tool(ToolSafety.ReadOnlyOpenWorld, "killerbench_repair_preview", "Preview one KillerBench repair without changing anything. When repairs are allowed and KillerBench finds something to fix, the result includes a single-use token that expires in 10 minutes. Show the preview to the user before executing." + KillerBenchShortAnswer.Description, Schema(new JsonObject { ["action"] = Text(40), ["options"] = new JsonObject { ["type"] = "object" }, [KillerBenchShortAnswer.Parameter] = Boolean(false) }, "action"), Preview),
                 Tool(ToolSafety.DestructiveOpenWorld, "killerbench_repair_execute", "Execute one previewed KillerBench repair by its token. Changes this PC. Only one repair runs at a time, Windows asks for administrator approval, and disruptive repairs also need a person to approve them in a KillerMCP window on the desktop. An uncertain outcome locks further repairs until the user clears the lock.", Schema(new JsonObject { ["token"] = Text(64) }, "token"), Execute),
                 // Recover archives finished repair journal records, so it writes local state without removing any.
                 Tool(ToolSafety.Additive, "killerbench_repair_recover", "Reconcile an interrupted or uncertain KillerBench repair without repeating it. Makes no system changes and records the outcome in KillerBench's repair journal. Use the same action and options as the original preview.", Schema(new JsonObject { ["action"] = Text(40), ["options"] = new JsonObject { ["type"] = "object" } }, "action"), Recover),
@@ -130,7 +134,7 @@ public static partial class KillerBenchAdapter
             list.AddRange(ReadOnlyAdapters());
             if (notes is not null)
             {
-                list.Add(Tool(ToolSafety.Additive, "killerbench_save_scan_note", "Save the finished result of a KillerBench scan or check job as a new KillerNotes note.", Schema(new JsonObject { ["jobId"] = Text(32), ["title"] = Text(120), ["group"] = Text(240) }, "jobId"), SaveNote));
+                list.Add(Tool(ToolSafety.Additive, "killerbench_save_scan_note", "Save the finished result of a KillerBench scan or check job as a new KillerNotes note. To have every result of a long one in the note, run it with fullEvidence.", Schema(new JsonObject { ["jobId"] = Text(32), ["title"] = Text(120), ["group"] = Text(240) }, "jobId"), SaveNote));
             }
             return list;
         }
@@ -156,12 +160,13 @@ public static partial class KillerBenchAdapter
 
         private async Task<AppCallResult> Check(JsonElement input, CancellationToken token)
         {
-            if (!ObjectWith(input, "check", "host", "port", "drive", "queues")) return Error("Unknown option. Allowed: check, host, port, drive, queues");
+            if (!ObjectWith(input, "check", "host", "port", "drive", "queues", KillerBenchShortAnswer.Parameter)) return Error("Unknown option. Allowed: check, host, port, drive, queues, " + KillerBenchShortAnswer.Parameter);
+            if (!Full(input, out var full)) return Error(FullRefusal);
             var check = KillerBenchRepairs.Optional(input, "check");
             if (check is not null && DiagnosticChecks.TryGetValue(check, out var diagnostic))
             {
                 if (OptionRefusal(input, "check", check, []) is { } extra) return Error(extra);
-                return await ReadJob(diagnostic, [diagnostic], token, "check").ConfigureAwait(false);
+                return await ReadJob(diagnostic, [diagnostic], full, token, "check").ConfigureAwait(false);
             }
             if (check is null || !Checks.Contains(check)) return Error("check must be one of: " + string.Join(", ", Checks));
             string[] used = check switch { "dns" => ["host"], "tcp" => ["host", "port"], "volume_capacity" or "storage" => ["drive"], "printer_queue" => ["queues"], _ => [] };
@@ -218,12 +223,13 @@ public static partial class KillerBenchAdapter
                         break;
                 }
             }
-            return await StartJob("check", check, job => RunJob(args!, 1800, token), token).ConfigureAwait(false);
+            return await StartJob("check", check, full, job => RunJob(args!, 1800, full, token), token).ConfigureAwait(false);
         }
 
         private Task<AppCallResult> Scan(JsonElement input, CancellationToken token)
         {
-            if (!ObjectWith(input, "scopes")) return Task.FromResult(Error("Only scopes is accepted"));
+            if (!ObjectWith(input, "scopes", KillerBenchShortAnswer.Parameter)) return Task.FromResult(Error("Only scopes and " + KillerBenchShortAnswer.Parameter + " are accepted"));
+            if (!Full(input, out var full)) return Task.FromResult(Error(FullRefusal));
             var args = new List<string> { "full-scan" };
             if (input.TryGetProperty("scopes", out var scopes))
             {
@@ -235,7 +241,7 @@ public static partial class KillerBenchAdapter
                 }
             }
             args.Add("--json");
-            return StartJob("scan", "full-scan", job => RunJob(args, 3600, token), token);
+            return StartJob("scan", "full-scan", full, job => RunJob(args, 3600, full, token), token);
         }
 
         private Task<AppCallResult> JobStatus(JsonElement input, CancellationToken token)
@@ -280,9 +286,10 @@ public static partial class KillerBenchAdapter
             if (plan is null) return Error(problem!);
             var level = KillerBenchSettings.ReadLevel();
             var blockedBy = Permission(plan, level);
-            return await StartJob("preview", plan.Action, async job =>
+            if (!Full(input, out var full)) return Error(FullRefusal);
+            return await StartJob("preview", plan.Action, full, async job =>
             {
-                var preview = await RunJob(plan.PreviewArguments, plan.PreviewSeconds, token).ConfigureAwait(false);
+                var preview = await RunJob(plan.PreviewArguments, plan.PreviewSeconds, full, token).ConfigureAwait(false);
                 var result = new JsonObject
                 {
                     ["action"] = plan.Action,
@@ -338,7 +345,7 @@ public static partial class KillerBenchAdapter
             }
             try
             {
-                return await StartJob("repair", plan.Action, async job =>
+                return await StartJob("repair", plan.Action, whole: true, async job =>
                 {
                     try
                     {
@@ -514,7 +521,7 @@ public static partial class KillerBenchAdapter
             var (plan, problem) = await Plan(input, token).ConfigureAwait(false);
             if (plan is null) return Error(problem!);
             if (plan.RecoverArguments is null) return Error(plan.Action + " has no separate recovery command. Run killerbench_scan to check the current state.");
-            return await StartJob("recover", plan.Action, job => RunJob(plan.RecoverArguments, 900, token), token).ConfigureAwait(false);
+            return await StartJob("recover", plan.Action, whole: true, job => RunJob(plan.RecoverArguments, 900, full: false, token), token).ConfigureAwait(false);
         }
 
         private async Task<AppCallResult> SaveNote(JsonElement input, CancellationToken token)
@@ -555,7 +562,7 @@ public static partial class KillerBenchAdapter
 
         private async Task<(KillerBenchRepairPlan? Plan, string? Error)> Plan(JsonElement input, CancellationToken token)
         {
-            if (!ObjectWith(input, "action", "options")) return (null, "Expected action and options");
+            if (!ObjectWith(input, "action", "options", KillerBenchShortAnswer.Parameter)) return (null, "Expected action and options");
             var definition = KillerBenchRepairs.Find(KillerBenchRepairs.Optional(input, "action"));
             if (definition is null) return (null, "Unknown action. killerbench_repair_actions lists every repair KillerMCP can request; anything else is not available through MCP.");
             using var empty = JsonDocument.Parse("{}");
@@ -573,7 +580,7 @@ public static partial class KillerBenchAdapter
             return null;
         }
 
-        private async Task<AppCallResult> StartJob(string kind, string name, Func<Job, Task<JsonObject>> work, CancellationToken token)
+        private async Task<AppCallResult> StartJob(string kind, string name, bool whole, Func<Job, Task<JsonObject>> work, CancellationToken token)
         {
             Prune();
             // The slot is taken before the job starts, so callers that arrive together cannot all pass the check.
@@ -586,7 +593,7 @@ public static partial class KillerBenchAdapter
                     runningJobs++;
                 }
             }
-            var job = new Job { Id = Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant(), Kind = kind, Name = name, Started = Now };
+            var job = new Job { Id = Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant(), Kind = kind, Name = name, Started = Now, Whole = whole };
             job.Work = Task.Run(async () =>
             {
                 try
@@ -626,7 +633,13 @@ public static partial class KillerBenchAdapter
         private static string Describe(Job job, bool finished)
         {
             var result = new JsonObject { ["jobId"] = job.Id, ["kind"] = job.Kind, ["name"] = job.Name, ["status"] = job.Status, ["startedUtc"] = job.Started.ToString("O") };
-            if (finished) result["result"] = job.Work.Result.DeepClone();
+            if (finished)
+            {
+                // The job keeps everything, so a note saved from it doesn't lose what the answer leaves out.
+                var answer = job.Work.Result.DeepClone().AsObject();
+                if (!job.Whole) KillerBenchShortAnswer.Shorten(answer);
+                result["result"] = answer;
+            }
             else result["next"] = "Call killerbench_job with this jobId to get the result.";
             return result.ToJsonString();
         }
@@ -641,12 +654,21 @@ public static partial class KillerBenchAdapter
         }
 
         private async Task<JsonObject> Run(IReadOnlyList<string> args, int seconds, CancellationToken token) => Parse(await Direct(args, seconds, token).ConfigureAwait(false));
-        private Task<JsonObject> RunJob(IReadOnlyList<string> args, int seconds, CancellationToken token) => Run(args, seconds, token);
+        private async Task<JsonObject> RunJob(IReadOnlyList<string> args, int seconds, bool full, CancellationToken token) => Parse(await Direct(args, seconds, token, full).ConfigureAwait(false));
 
-        private async Task<KillerBenchRun> Direct(IReadOnlyList<string> args, int seconds, CancellationToken token)
+        private const string FullRefusal = KillerBenchShortAnswer.Parameter + " must be true or false";
+        private static bool Full(JsonElement input, out bool full)
         {
+            full = input.TryGetProperty(KillerBenchShortAnswer.Parameter, out var value) && value.ValueKind == JsonValueKind.True;
+            return full || value.ValueKind is JsonValueKind.Undefined or JsonValueKind.False;
+        }
+
+        private async Task<KillerBenchRun> Direct(IReadOnlyList<string> args, int seconds, CancellationToken token, bool full = false)
+        {
+            // A KillerBench that shortens its answers names the switch that stops it. An older one refuses the switch.
+            if (full && fullSwitch is not null) args = [.. args, fullSwitch];
             var limit = TimeSpan.FromSeconds(seconds);
-            var result = await ProcessRunner.RunAsync(path, args, options.Limit is { } shorter && shorter < limit ? shorter : limit, MaximumOutput, token).ConfigureAwait(false);
+            var result = await ProcessRunner.RunAsync(path, args, options.Limit is { } shorter && shorter < limit ? shorter : limit, full ? MaximumFullOutput : MaximumOutput, token).ConfigureAwait(false);
             return new KillerBenchRun(result.ExitCode, result.StandardOutput, result.StandardError, result.OutputExceeded);
         }
 
@@ -744,7 +766,7 @@ public static partial class KillerBenchAdapter
     /// <summary>Names the options a check or operation doesn't take, and the ones it does, or null when all fit.</summary>
     private static string? OptionRefusal(JsonElement input, string chosenBy, string chosen, string[] takes)
     {
-        var wrong = input.EnumerateObject().Select(option => option.Name).Where(option => option != chosenBy && !takes.Contains(option, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).ToArray();
+        var wrong = input.EnumerateObject().Select(option => option.Name).Where(option => option != chosenBy && option != KillerBenchShortAnswer.Parameter && !takes.Contains(option, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal).ToArray();
         return wrong.Length == 0 ? null : Limit($"{chosen} doesn't take {Listed(wrong, "or")}. It takes {(takes.Length == 0 ? "no other options" : Listed(takes, "and"))}.", MaximumMessage);
         static string Listed(string[] names, string last) => names.Length == 1 ? names[0] : string.Join(", ", names[..^1]) + " " + last + " " + names[^1];
     }
@@ -835,6 +857,7 @@ public static partial class KillerBenchAdapter
         ["port"] = new JsonObject { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = 65535 },
         ["drive"] = Text(2),
         ["queues"] = new JsonObject { ["type"] = "array", ["items"] = Text(128), ["minItems"] = 1, ["maxItems"] = 8 },
+        [KillerBenchShortAnswer.Parameter] = Boolean(false),
     }, "check");
 
     [GeneratedRegex("^(?:0[xX][0-9A-Fa-f]{1,8}|-?[0-9]{1,10})\\z", RegexOptions.CultureInvariant)] private static partial Regex Code();

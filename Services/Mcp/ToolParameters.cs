@@ -427,6 +427,7 @@ internal static class ToolParameters
 
         // KillerBench
         ["killerbench.jobId"] = "jobId another killerbench tool returned",
+        ["killerbench.fullEvidence"] = "Return everything. A short answer leaves out the raw output of Windows' own tools, and the rest of long lists and texts, and says so in leftOut. Everything can be megabytes, so ask for it only when the short answer isn't enough",
         ["killerbench.action"] = "Repair name from killerbench_repair_actions",
         ["killerbench.options"] = "Options for the repair, as killerbench_repair_actions lists them",
         ["killerbench_code_lookup.kind"] = "Family the code belongs to",
