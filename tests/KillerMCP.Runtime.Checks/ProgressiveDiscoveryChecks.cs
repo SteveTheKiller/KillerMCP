@@ -21,9 +21,9 @@ internal static class ProgressiveDiscoveryChecks
         Console.WriteLine("PASS: progressive tool discovery checks.");
     }
 
-    private static readonly string[] CoreSix =
+    private static readonly string[] CoreTools =
     [
-        "killermcp_list_groups", "killermcp_find_tools", "killermcp_load_tools",
+        "killermcp_list_groups", "killermcp_find_tools", "killermcp_describe_tool", "killermcp_load_tools",
         "killermcp_run_readonly", "killermcp_run_tool", "killermcp_update_status",
     ];
 
@@ -31,6 +31,12 @@ internal static class ProgressiveDiscoveryChecks
     private static async Task DynamicDiscoveryChecksAsync()
     {
         var failures = new List<string>();
+
+        // A network check is refused for the traffic it sends, not for files it never touches.
+        object[] probes = [new { name = "killerscan_ping", annotations = ToolSafety.AdditiveOpenWorld.Annotations }];
+        var probe = ToolSession.RunnerTarget("killermcp_run_readonly", JsonSerializer.SerializeToElement(new { name = "killerscan_ping" }), probes, out _);
+        if (probe is null || !probe.Contains("sends traffic over the network", StringComparison.Ordinal) || probe.Contains("files", StringComparison.Ordinal))
+            failures.Add("A refused network check must say that it sends traffic: " + probe);
 
         // A tool no group claims, such as a test fixture adapter, is left out of discovery instead of failing it.
         var fixtureCatalog = new object[] { new { name = "review_slow", description = "Fixture" }, new { name = "parse_url", description = "Parse a URL" } };
@@ -51,8 +57,21 @@ internal static class ProgressiveDiscoveryChecks
                 if (!instructions.Contains(expected, StringComparison.Ordinal)) failures.Add("Progressive instructions must name " + expected);
             host.Notify("notifications/initialized", new { });
             var names = ToolNames(await host.RequestAsync("tools/list", new { }));
-            if (!names.Order(StringComparer.Ordinal).SequenceEqual(CoreSix.Order(StringComparer.Ordinal), StringComparer.Ordinal))
-                failures.Add("Default tools/list must be the 6 core tools, got: " + string.Join(", ", names));
+            if (!names.Order(StringComparer.Ordinal).SequenceEqual(CoreTools.Order(StringComparer.Ordinal), StringComparer.Ordinal))
+                failures.Add("Default tools/list must be the core tools, got: " + string.Join(", ", names));
+
+            // An agent whose client never shows a loaded tool can still see what the tool takes.
+            var described = await host.RequestAsync("tools/call", new { name = "killermcp_describe_tool", arguments = new { name = "calculate_reciprocity" } });
+            var description = JsonDocument.Parse(described.GetProperty("result").GetProperty("content")[0].GetProperty("text").GetString()!).RootElement;
+            if (description.GetProperty("name").GetString() != "calculate_reciprocity"
+                || !description.GetProperty("inputSchema").GetProperty("properties").GetProperty("meteredSeconds").TryGetProperty("description", out _)
+                || !description.GetProperty("annotations").GetProperty("readOnlyHint").GetBoolean()
+                || description.GetProperty("runWith").GetString() != "killermcp_run_readonly")
+                failures.Add("killermcp_describe_tool must give the whole definition: " + description.GetRawText());
+            var writes = await host.RequestAsync("tools/call", new { name = "killermcp_describe_tool", arguments = new { name = "write_text_file_local" } });
+            if (!writes.GetRawText().Contains("killermcp_run_tool", StringComparison.Ordinal)) failures.Add("A tool that writes must name killermcp_run_tool.");
+            var undescribed = await host.RequestAsync("tools/call", new { name = "killermcp_describe_tool", arguments = new { name = "no_such_tool" } });
+            if (!undescribed.GetProperty("result").TryGetProperty("isError", out var undescribedError) || !undescribedError.GetBoolean()) failures.Add("Describing an unknown tool must be an error result.");
 
             var load = await host.RequestAsync("tools/call", new { name = "killermcp_load_tools", arguments = new { groups = new[] { "photography" } } });
             if (load.GetProperty("result").TryGetProperty("isError", out var loadError) && loadError.GetBoolean())
@@ -149,7 +168,7 @@ internal static class ProgressiveDiscoveryChecks
             var replaced = await host.RequestAsync("tools/call", new { name = "killermcp_load_tools", arguments = new { tools = new[] { "parse_url" }, replace = true } });
             if (replaced.GetRawText().Contains("warning", StringComparison.Ordinal)) failures.Add("replace: true must leave only the named tools.");
             var afterReplace = ToolNames(await host.RequestAsync("tools/list", new { }));
-            if (afterReplace.Length != 7 || !afterReplace.Contains("parse_url", StringComparer.Ordinal)) failures.Add("After replace the list must be the 6 core tools and parse_url, got " + afterReplace.Length);
+            if (afterReplace.Length != CoreTools.Length + 1 || !afterReplace.Contains("parse_url", StringComparer.Ordinal)) failures.Add("After replace the list must be the core tools and parse_url, got " + afterReplace.Length);
         }
 
         foreach (var (label, environment, arguments) in new (string, Dictionary<string, string>?, string[])[]
@@ -407,6 +426,7 @@ internal static class ProgressiveDiscoveryChecks
         // Every discovery and runner core tool has exact ToolSafety annotations.
         AssertSafety("killermcp_list_groups", readOnly: true, destructive: false, openWorld: false, failures);
         AssertSafety("killermcp_find_tools", readOnly: true, destructive: false, openWorld: false, failures);
+        AssertSafety("killermcp_describe_tool", readOnly: true, destructive: false, openWorld: false, failures);
         AssertSafety("killermcp_load_tools", readOnly: true, destructive: false, openWorld: false, failures);
         AssertSafety("killermcp_run_readonly", readOnly: true, destructive: false, openWorld: true, failures);
         AssertSafety("killermcp_run_tool", readOnly: false, destructive: true, openWorld: true, failures);

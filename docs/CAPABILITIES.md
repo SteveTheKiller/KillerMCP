@@ -20,9 +20,10 @@ The installed native .NET 10 host includes 81 KillerTools website utilities from
 
 ### Finding tools
 
-KillerMCP starts each connection with six tools listed: `killermcp_list_groups`, `killermcp_find_tools`, `killermcp_load_tools`, `killermcp_run_readonly`, `killermcp_run_tool` and `killermcp_update_status`. The rest are grouped the way killertools.net groups them (`windows`, `network`, `conversion`, `web`, `text`, `crypto`, `development`, `photography` and `images_and_videos`), plus one group for each installed Killer app and `workflows` for cross app exports.
+KillerMCP starts each connection with seven tools listed: `killermcp_list_groups`, `killermcp_find_tools`, `killermcp_describe_tool`, `killermcp_load_tools`, `killermcp_run_readonly`, `killermcp_run_tool` and `killermcp_update_status`. The rest are grouped the way killertools.net groups them (`windows`, `network`, `conversion`, `web`, `text`, `crypto`, `development`, `photography` and `images_and_videos`), plus one group for each installed Killer app and `workflows` for cross app exports.
 
 - `killermcp_find_tools` searches every installed tool by words in its name or description.
+- `killermcp_describe_tool` shows one tool in full, with every argument it takes and which of the two run tools runs it.
 - `killermcp_load_tools` adds groups or single tools to the list, or takes them off with `unload`, and `replace` starts the list over. The client is told the list changed. Past 90 listed tools it warns, because some clients slow down or refuse long lists.
 - `killermcp_run_readonly` runs any read-only tool by name without loading it, and refuses tools that change files, settings or apps. `killermcp_run_tool` runs any tool by name and is marked destructive, so clients ask before using it.
 - A client can still call any installed tool directly by name, listed or not. Every call gets the same argument, path and approval checks however it arrives, and the call log records the tool that actually ran.
@@ -60,7 +61,7 @@ The KillerTools utilities work on Linux. A Killer app is found at `/opt/<App>/<A
 
 The file rules are the same, with the Linux locations added: keyrings, password stores, browser profiles, and Snap and Flatpak app data are never read. Paths under `/proc`, `/sys`, `/dev` and `/run` are refused, except for drives mounted in `/run/media`. A folder mounted from a server follows the same server rules as a Windows share, so a home folder mounted by server name needs that server in `network-servers.json`. A folder search is refused when a refused location is mounted inside it.
 
-The tools that create a PDF with Microsoft Edge, or with KillerPDF on a PC without it, are Windows tools and are not listed on Linux. PDF signing needs the Windows approval window, so it is not listed either. KillerShell and KillerBench are Windows apps, so KillerMCP never looks for them on Linux and lists none of their tools.
+The tools that create a PDF with Microsoft Edge, or with KillerPDF on a PC without it, are Windows tools and are not listed on Linux. PDF signing needs the Windows approval window, so it is not listed either. KillerMCP doesn't look for KillerShell or KillerBench on Linux, so none of their tools are listed.
 
 ## KillerTools utilities
 

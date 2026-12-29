@@ -28,6 +28,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ### Added
 
+- `killermcp_describe_tool` shows everything one tool takes, for AI apps that don't show the tools they load.
 - `killer_create_pdf` can make the PDF from a local HTML file, with the pictures, fonts and CSS files from that file's own folder.
 - `killer_create_pdf` takes an author, subject and keywords, has settings for the heading and the plain styles, and answers with the page count.
 - With KillerPDF 2.0.2 or later, `killerpdf_set_metadata` also sets the producer.

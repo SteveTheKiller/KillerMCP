@@ -249,7 +249,7 @@ assert.deepEqual(listed.tools.map(tool => tool.name), [
   'killershell_export_directory_pdf', 'killershell_save_directory_note', 'killerpdf_save_text_as_note',
   'killerpdf_save_report_as_note',
   'killerpdf_save_pages_as_notes',
-  'killermcp_list_groups', 'killermcp_find_tools', 'killermcp_load_tools', 'killermcp_run_readonly', 'killermcp_run_tool',
+  'killermcp_list_groups', 'killermcp_find_tools', 'killermcp_describe_tool', 'killermcp_load_tools', 'killermcp_run_readonly', 'killermcp_run_tool',
 ]);
 const templates = await request('resources/templates/list');
 assert.equal(templates.error.code, -32601);

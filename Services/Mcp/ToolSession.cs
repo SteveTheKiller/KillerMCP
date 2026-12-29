@@ -29,7 +29,9 @@ internal sealed class ToolSession(bool allTools)
                 group = new { type = "string", maxLength = 64, description = "Only search this group, as killermcp_list_groups names it" },
                 limit = new { type = "integer", minimum = 1, maximum = 50, @default = 15, description = "Most results to return" },
             }, ["query"]),
-        Tool(ToolSafety.ReadOnly, "killermcp_load_tools", "Add groups or single tools to this session's tool list, or take them off with unload. The client is told the list changed. If it doesn't show the new tools, run them with killermcp_run_readonly or killermcp_run_tool.",
+        Tool(ToolSafety.ReadOnly, "killermcp_describe_tool", "Show one KillerMCP tool in full: every argument it takes, what it can change, and how to run it without loading it.",
+            new { name = new { type = "string", minLength = 1, maxLength = 128, description = "Tool to describe, as killermcp_find_tools names it" } }, ["name"]),
+        Tool(ToolSafety.ReadOnly, "killermcp_load_tools", "Add groups or single tools to this session's tool list, or take them off with unload. The client is told the list changed. If it doesn't show the new tools, see what they take with killermcp_describe_tool and run them with killermcp_run_readonly or killermcp_run_tool.",
             new
             {
                 groups = new { type = "array", maxItems = 20, items = new { type = "string", maxLength = 64 }, description = "Group ids to load, as killermcp_list_groups names them" },
@@ -63,9 +65,11 @@ internal sealed class ToolSession(bool allTools)
     public static string NameOf(object tool) => (string)tool.GetType().GetProperty("name")!.GetValue(tool)!;
 
     // What the tool's own list entry declares. An entry that declares nothing is not read-only.
-    private static bool IsReadOnly(object tool) =>
+    private static bool IsReadOnly(object tool) => Hint(tool, "readOnlyHint");
+
+    private static bool Hint(object tool, string name) =>
         tool.GetType().GetProperty("annotations")?.GetValue(tool) is { } hints
-        && hints.GetType().GetProperty("readOnlyHint")?.GetValue(hints) is true;
+        && hints.GetType().GetProperty(name)?.GetValue(hints) is true;
 
     /// <summary>Above this many listed tools some clients slow down or refuse the list, so a load warns.</summary>
     public const int ActiveToolWarning = 90;
@@ -76,7 +80,7 @@ internal sealed class ToolSession(bool allTools)
     private static readonly Dictionary<string, JsonElement> DiscoverySchemas = DiscoveryDefinitions.ToDictionary(
         NameOf, tool => JsonSerializer.SerializeToElement(tool.GetType().GetProperty("inputSchema")!.GetValue(tool)), StringComparer.Ordinal);
 
-    public static bool Handles(string? name) => name is "killermcp_list_groups" or "killermcp_find_tools" or "killermcp_load_tools";
+    public static bool Handles(string? name) => name is "killermcp_list_groups" or "killermcp_find_tools" or "killermcp_describe_tool" or "killermcp_load_tools";
 
     public static bool IsDiscoveryTool(string? name) => name is not null && DiscoveryNames.Contains(name);
 
@@ -94,7 +98,9 @@ internal sealed class ToolSession(bool allTools)
         if (IsDiscoveryTool(name)) return $"{runner} runs other KillerMCP tools; call {name} directly.";
         if (catalog.FirstOrDefault(tool => NameOf(tool) == name) is not { } target) return $"Unknown tool: {name}. killermcp_find_tools shows what is installed.";
         if (runner == "killermcp_run_readonly" && !IsReadOnly(target))
-            return $"{name} can change files, settings or apps, so killermcp_run_readonly will not run it. Use killermcp_run_tool, which asks the client for approval as a destructive tool.";
+            // KillerScan's checks change nothing, but other devices see them.
+            return (name.StartsWith("killerscan_", StringComparison.Ordinal) && Hint(target, "openWorldHint") ? $"{name} sends traffic over the network" : $"{name} can change files, settings or apps")
+                + ", so killermcp_run_readonly will not run it. Use killermcp_run_tool, which asks the client for approval.";
         var inner = arguments.TryGetProperty("arguments", out var given) ? given : EmptyArguments;
         call = JsonSerializer.SerializeToElement(new { name, arguments = inner });
         return null;
@@ -113,7 +119,8 @@ internal sealed class ToolSession(bool allTools)
         {
             "killermcp_list_groups" => ListGroups(members),
             "killermcp_find_tools" => FindTools(arguments, catalog, members),
-            _ => Load(arguments, members, out changed),
+            "killermcp_describe_tool" => Describe(arguments.GetProperty("name").GetString()!, catalog),
+            _=> Load(arguments, members, out changed),
         };
     }
 
@@ -139,6 +146,15 @@ internal sealed class ToolSession(bool allTools)
             }
         }
         return members;
+    }
+
+    private static object Describe(string name, object[] catalog)
+    {
+        if (catalog.Concat(DiscoveryDefinitions).FirstOrDefault(tool => NameOf(tool) == name) is not { } target)
+            return Error($"Unknown tool: {name}. killermcp_find_tools shows what is installed.");
+        object? Part(string part) => target.GetType().GetProperty(part)?.GetValue(target);
+        var runner = IsDiscoveryTool(name) ? "Call it by its own name." : IsReadOnly(target) ? "killermcp_run_readonly" : "killermcp_run_tool";
+        return new { name, description = Part("description"), inputSchema = Part("inputSchema"), annotations = Part("annotations"), runWith = runner };
     }
 
     private object ListGroups(Dictionary<string, List<string>> members)
@@ -180,7 +196,7 @@ internal sealed class ToolSession(bool allTools)
             .Take(limit)
             .Select(name => new { name, groups = groupsOf[name], description = descriptions[name] })
             .ToArray();
-        return new { tools = matches, note = "Call any of these directly, or load them with killermcp_load_tools to list them." };
+        return new { tools = matches, note = "Call any of these directly, or load them with killermcp_load_tools to list them. killermcp_describe_tool shows what one takes." };
     }
 
     private object Load(JsonElement arguments, Dictionary<string, List<string>> members, out bool changed)
@@ -215,7 +231,7 @@ internal sealed class ToolSession(bool allTools)
                 : null;
             var answer = new Dictionary<string, object> { ["listed"] = listed, ["loaded"] = loaded.Order(StringComparer.Ordinal).ToArray() };
             // Whether and when a new tool shows up is the client's doing, so the answer names the way that always works.
-            if (!unload && named.Count > 0) answer["next"] = "Call these tools by their own names. If your client doesn't show them, run them with killermcp_run_readonly or killermcp_run_tool, which need no loading.";
+            if (!unload && named.Count > 0) answer["next"] = "Call these tools by their own names. If your client doesn't show them, killermcp_describe_tool says what each one takes. Run them with killermcp_run_readonly or killermcp_run_tool, which need no loading.";
             if (warning is not null) answer["warning"] = warning;
             return answer;
         }

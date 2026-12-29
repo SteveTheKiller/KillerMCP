@@ -34,6 +34,7 @@ internal static class ToolGroups
     {
         "killermcp_list_groups",
         "killermcp_find_tools",
+        "killermcp_describe_tool",
         "killermcp_load_tools",
         "killermcp_run_readonly",
         "killermcp_run_tool",
