@@ -40,6 +40,30 @@ public static class ClientRegistration
     public static void CheckJsonClient(string configurationPath, string clientName, string executablePath, bool includeStdioType = false, string serverName = ServerName) =>
         Plan(configurationPath, clientName, executablePath, includeStdioType, serverName);
 
+    /// <summary>Where one client stands, without changing anything, with the reason when it cannot simply be connected.</summary>
+    internal static (string State, string? Note) Inspect(string configurationPath, string clientName, string executablePath, bool includeStdioType, string serverName)
+    {
+        try
+        {
+            ValidateArguments(configurationPath, clientName, executablePath);
+            var root = ReadRoot(configurationPath, clientName, out var commented, out _);
+            var servers = ReadServers(root, clientName);
+            var listed = servers.ContainsKey(serverName) || servers.ContainsKey(ServerName);
+            try
+            {
+                if (Plan(root, commented, configurationPath, clientName, executablePath, includeStdioType, serverName).Root is null) return (ClientConfiguration.Connected, null);
+                return listed ? (ClientConfiguration.NeedsAttention, OlderConnection(clientName)) : (ClientConfiguration.NotConnected, null);
+            }
+            catch (CommentedSettingsException exception) when (!listed) { return (ClientConfiguration.NotConnected, exception.Message); }
+        }
+        catch (Exception exception) when (exception is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or ArgumentException)
+        {
+            return (ClientConfiguration.NeedsAttention, exception.Message);
+        }
+    }
+
+    internal static string OlderConnection(string clientName) => $"{clientName} still starts an older KillerMCP. Connect it again to update the entry.";
+
     // Returns the settings to write, or null when the client already has the right connection, with the
     // file text they were planned from.
     private static (JsonObject? Root, string Message, string? Original) Plan(string configurationPath, string clientName, string executablePath, bool includeStdioType, string serverName)
@@ -289,7 +313,7 @@ public static class ClientRegistration
 
     // Client settings can hold sign-in details. Windows profiles are private already; on Linux a new file is
     // open to every account unless it is created for its owner alone.
-    private static FileStream CreatePrivate(string path)
+    internal static FileStream CreatePrivate(string path)
     {
         var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.ReadWrite, Share = FileShare.None };
         if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
@@ -297,7 +321,7 @@ public static class ClientRegistration
     }
 
     // Every folder made on the way to a new settings file is closed to other accounts too.
-    private static void CreatePrivateFolder(string path)
+    internal static void CreatePrivateFolder(string path)
     {
         if (Directory.Exists(path)) return;
         if (OperatingSystem.IsWindows()) { Directory.CreateDirectory(path); return; }

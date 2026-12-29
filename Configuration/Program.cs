@@ -5,11 +5,18 @@ using KillerMCP.Setup;
 // agent client at some other program. On Linux a user types this command, so the path can be left out.
 string program = OperatingSystem.IsWindows() ? "KillerMCP.exe" : "KillerMCP";
 string beside = Path.Combine(AppContext.BaseDirectory, program);
-if (args.Length == 1 && OperatingSystem.IsLinux()) args = [args[0], beside];
-if (args.Length != 2 || args[0] is not ("register" or "unregister") || !Path.IsPathFullyQualified(args[1]))
+string version = "KillerMCP " + typeof(ClientConfiguration).Assembly.GetName().Version!.ToString(3);
+if (args is ["version"]) { Console.WriteLine(version); return 0; }
+if (args.Length == 1 && OperatingSystem.IsLinux() && args[0] is "register" or "unregister") args = [args[0], beside];
+bool allApps = args is ["register" or "unregister", _] && Path.IsPathFullyQualified(args[1]);
+// These work with one app or only look, and always for the KillerMCP beside this configurator.
+bool oneApp = args is ["connect" or "disconnect" or "decline", _, ..];
+if (!allApps && !oneApp && args is not (["status"] or ["status", "--json"]))
 {
     Console.Error.WriteLine(OperatingSystem.IsLinux() ? "Usage: killermcp-configure register|unregister"
         : "Usage: KillerMCP.Configure register|unregister <absolute KillerMCP executable path>");
+    Console.Error.WriteLine("       status [--json] | connect <app> | disconnect <app> | decline <app> | version");
+    Console.Error.WriteLine("Apps:  " + string.Join(", ", ClientConfiguration.SupportedApps));
     return 2;
 }
 
@@ -49,8 +56,47 @@ if (args[0] == "register" && !string.Equals(Path.GetFullPath(args[1]), Path.GetF
 try
 {
     ConfiguratorLifetime.Establish();
+    if (oneApp)
+    {
+        // Nobody quotes a name such as Claude Code in a terminal.
+        var app = string.Join(' ', args[1..]);
+        Console.WriteLine(args[0] switch
+        {
+            "connect" => ClientConfiguration.Connect(beside, app),
+            "disconnect" => ClientConfiguration.Disconnect(beside, app),
+            _ => ClientConfiguration.Decline(app),
+        });
+        return 0;
+    }
+    if (args[0] == "status")
+    {
+        var apps = ClientConfiguration.Status(beside);
+        if (args.Length == 2)
+        {
+            Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+            Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new
+            {
+                formatVersion = 1,
+                version = version["KillerMCP ".Length..],
+                apps = apps.Select(app => new { name = app.Name, state = app.State, offer = app.Offer, note = app.Note }),
+            }));
+            return 0;
+        }
+        Console.WriteLine(version);
+        foreach (var app in apps)
+            Console.WriteLine(app.Name + ": " + app.State switch
+            {
+                "connected" => "connected",
+                "notConnected" => "not connected",
+                "notInstalled" => "not installed",
+                _ => "needs attention",
+            } + (app.Note is null ? string.Empty : ". " + app.Note));
+        return 0;
+    }
+    Console.WriteLine(version);
     var messages = args[0] == "register" ? ClientConfiguration.RegisterAll(args[1]) : ClientConfiguration.RemoveAll(args[1]);
     foreach (var message in messages) Console.WriteLine(message);
+    if (args[0] == "register" && ClientConfiguration.NotFound() is { Count: > 0 } missing) Console.WriteLine("Not found on this computer: " + string.Join(", ", missing) + ".");
     return 0;
 }
 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or ArgumentException or TimeoutException or System.ComponentModel.Win32Exception)

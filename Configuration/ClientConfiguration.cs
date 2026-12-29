@@ -3,8 +3,12 @@ using System.Text.Json;
 
 namespace KillerMCP.Configuration;
 
-public static class ClientConfiguration
+public static partial class ClientConfiguration
 {
+    private const string WarningPrefix = "Warning: ";
+    private static readonly string[] SettingsOverrides = ["KILLERMCP_TEST_CLAUDE_CONFIG", "KILLERMCP_TEST_CURSOR_CONFIG", "KILLERMCP_TEST_COPILOT_CONFIG",
+        "KILLERMCP_TEST_GEMINI_CONFIG", "KILLERMCP_TEST_ANTIGRAVITY_CONFIG", "KILLERMCP_TEST_WINDSURF_CONFIG", "KILLERMCP_TEST_CLAUDE_DESKTOP_CONFIG"];
+
     public static IReadOnlyList<string> RegisterAll(string executablePath, IReadOnlyDictionary<string, string?>? environment = null) => Configure(executablePath, remove: false, environment);
     public static IReadOnlyList<string> RemoveAll(string executablePath, IReadOnlyDictionary<string, string?>? environment = null) => Configure(executablePath, remove: true, environment);
 
@@ -15,22 +19,44 @@ public static class ClientConfiguration
         var values = environment ?? ReadEnvironment();
         var codex = FindCodex(values);
         var clients = JsonClients(values);
-        // Antigravity moved its settings to ~/.gemini/config. An entry written to the old file before that move
-        // still starts KillerMCP if Antigravity falls back to it, so uninstall clears that file as well.
-        if (remove && string.IsNullOrWhiteSpace(Value(values, "KILLERMCP_TEST_ANTIGRAVITY_CONFIG")))
+        var choices = Choices(values);
+        IReadOnlyList<string> messages;
+        if (remove)
         {
-            var legacy = Path.GetFullPath(Path.Combine(Folders(values).Profile,".gemini", "antigravity", "mcp_config.json"));
-            if (File.Exists(legacy) && !clients.Any(client => PathEquals(client.Path, legacy)))
-                clients = [.. clients, new JsonClient("Antigravity", legacy, false)];
+            messages = RemoveEverywhere(codex, WithOldAntigravityFile(clients, values), executablePath);
+            choices.Clear();
         }
-        var messages = remove ? RemoveEverywhere(codex, clients, executablePath) : RegisterEverywhere(codex, clients, executablePath);
-        if (codex is null && OperatingSystem.IsWindows() && FindOnPath("codex.cmd", values) is { } script)
+        else
         {
-            // Codex is installed, but not in a form KillerMCP can run, so the user makes the change.
-            var command = remove ? "codex mcp remove killermcp" : "codex mcp add killermcp -- " + Quote(executablePath);
-            messages = [.. messages, $"Warning: Codex was found at {script}, but KillerMCP could not find the Codex program it starts, so Codex was left unchanged. Run: {command}"];
+            var alone = LeftAlone(choices, codex, clients, executablePath);
+            JsonClient[] wanted = [.. clients.Where(client => !alone.Contains(client.Name))];
+            messages = RegisterEverywhere(alone.Contains("Codex") ? null : codex, wanted, executablePath);
+            var codexConnected = codex is not null && !alone.Contains("Codex") && !messages.Any(message => message.StartsWith(WarningPrefix + "Codex", StringComparison.Ordinal));
+            choices.Update(saved =>
+            {
+                foreach (var client in wanted.Where(client => JsonState(client, executablePath).State == Connected)) saved[client.Name] = ClientChoices.Connected;
+                if (codexConnected) saved["Codex"] = ClientChoices.Connected;
+            });
+            messages = [.. messages, .. SupportedApps.Where(alone.Contains).Select(name => $"{name} was left alone, because you chose not to connect it.")];
         }
+        // Codex is installed, but not in a form KillerMCP can run, so the user makes the change.
+        if (codex is null && CodexScript(values) is { } script)
+            messages = [.. messages, WarningPrefix + UnusableCodex(script, remove ? "codex mcp remove killermcp" : "codex mcp add killermcp -- " + Quote(executablePath))];
         return messages;
+    }
+
+    private static string? CodexScript(IReadOnlyDictionary<string, string?> values) => OperatingSystem.IsWindows() ? FindOnPath("codex.cmd", values) : null;
+
+    private static string UnusableCodex(string script, string command) =>
+        $"Codex was found at {script}, but KillerMCP could not find the Codex program it starts, so Codex was left unchanged. Run: {command}";
+
+    // Antigravity moved its settings to ~/.gemini/config. An entry written to the old file before that move
+    // still starts KillerMCP if Antigravity falls back to it, so removing KillerMCP clears that file as well.
+    private static IReadOnlyList<JsonClient> WithOldAntigravityFile(IReadOnlyList<JsonClient> clients, IReadOnlyDictionary<string, string?> values)
+    {
+        if (Value(values, "KILLERMCP_TEST_ANTIGRAVITY_CONFIG") is not null) return clients;
+        var legacy = Path.GetFullPath(Path.Combine(Folders(values).Profile, ".gemini", "antigravity", "mcp_config.json"));
+        return File.Exists(legacy) && !clients.Any(client => PathEquals(client.Path, legacy)) ? [.. clients, new JsonClient("Antigravity", legacy, false)] : clients;
     }
 
     private static string ServerName(JsonClient client) => client.Name == "Claude Desktop" ? "KillerMCP" : "killermcp";
@@ -119,22 +145,33 @@ public static class ClientConfiguration
         if (!existing.StandardError.Contains("No MCP server named", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Codex could not read its MCP configuration: " + existing.StandardError.Trim());
     }
 
-    public static IReadOnlyList<JsonClient> JsonClients(IReadOnlyDictionary<string, string?>? environment = null)
+    public static IReadOnlyList<JsonClient> JsonClients(IReadOnlyDictionary<string, string?>? environment = null) =>
+        [.. Candidates(environment ?? ReadEnvironment()).Where(candidate => candidate.Installed).Select(candidate => candidate.Client)];
+
+    // Certain is false when only something the app shares with another one was found, such as VS Code for GitHub Copilot.
+    // Setup connects such an app anyway, but nothing is offered under its name.
+    private sealed record Candidate(JsonClient Client, bool Installed, bool Certain);
+
+    // Every client KillerMCP can write settings for, found or not.
+    private static List<Candidate> Candidates(IReadOnlyDictionary<string, string?> values)
     {
-        var values = environment ?? ReadEnvironment();
         var (profile, roaming, local) = Folders(values);
         var programFiles = Value(values, "ProgramFiles") ?? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
         // Linux has no Program Files, so that path is empty there and would name a file in the current folder.
         bool HasProgram(params string[] parts) => OperatingSystem.IsWindows() && File.Exists(Path.Combine(parts));
-        var clients = new List<JsonClient>();
+        var clients = new List<Candidate>();
         Add(clients, values, "KILLERMCP_TEST_CLAUDE_CONFIG", "Claude Code", Path.Combine(profile, ".claude.json"),
             FindExecutable("CLAUDE_CLI_PATH", OperatingSystem.IsWindows() ? "claude.exe" : "claude", values) is not null || File.Exists(Path.Combine(profile, ".claude.json")), true);
         Add(clients, values, "KILLERMCP_TEST_CURSOR_CONFIG", "Cursor", Path.Combine(profile, ".cursor", "mcp.json"),
             FindOnPath(OperatingSystem.IsWindows() ? "cursor.exe" : "cursor", values) is not null || Directory.Exists(Path.Combine(profile, ".cursor")) || HasProgram(local, "Programs", "Cursor", "Cursor.exe") || HasProgram(programFiles, "Cursor", "Cursor.exe"));
         Add(clients, values, "KILLERMCP_TEST_COPILOT_CONFIG", "GitHub Copilot", Path.Combine(profile, ".copilot", "mcp-config.json"),
-            FindOnPath(OperatingSystem.IsWindows() ? "copilot.exe" : "copilot", values) is not null || FindOnPath(OperatingSystem.IsWindows() ? "code.exe" : "code", values) is not null || Directory.Exists(Path.Combine(profile, ".copilot")));
+            FindOnPath(OperatingSystem.IsWindows() ? "copilot.exe" : "copilot", values) is not null || FindOnPath(OperatingSystem.IsWindows() ? "code.exe" : "code", values) is not null || Directory.Exists(Path.Combine(profile, ".copilot")),
+            certain: FindOnPath(OperatingSystem.IsWindows() ? "copilot.exe" : "copilot", values) is not null || Directory.Exists(Path.Combine(profile, ".copilot")));
         Add(clients, values, "KILLERMCP_TEST_GEMINI_CONFIG", "Gemini CLI", Path.Combine(profile, ".gemini", "settings.json"),
-            FindOnPath(OperatingSystem.IsWindows() ? "gemini.exe" : "gemini", values) is not null || Directory.Exists(Path.Combine(profile, ".gemini")));
+            FindOnPath(OperatingSystem.IsWindows() ? "gemini.exe" : "gemini", values) is not null || Directory.Exists(Path.Combine(profile, ".gemini")),
+            // Antigravity keeps its files in ~/.gemini too, and npm installs Gemini CLI as gemini.cmd.
+            certain: File.Exists(Path.Combine(profile, ".gemini", "settings.json")) || FindOnPath(OperatingSystem.IsWindows() ? "gemini.exe" : "gemini", values) is not null
+                || OperatingSystem.IsWindows() && FindOnPath("gemini.cmd", values) is not null);
         string antigravityConfigDirectory = Path.Combine(profile, ".gemini", "config");
         string antigravityConfig = Path.Combine(antigravityConfigDirectory, "mcp_config.json");
         string antigravityDataDirectory = Path.Combine(profile, ".gemini", "antigravity");
@@ -272,11 +309,10 @@ public static class ClientConfiguration
         catch { command = string.Empty; arguments = []; return false; }
     }
 
-    private static void Add(List<JsonClient> clients, IReadOnlyDictionary<string, string?> environment, string overrideName, string name, string normalPath, bool installed, bool includeStdioType = false)
+    private static void Add(List<Candidate> clients, IReadOnlyDictionary<string, string?> environment, string overrideName, string name, string normalPath, bool installed, bool includeStdioType = false, bool certain = true)
     {
         var overridePath = Value(environment, overrideName);
-        if (!string.IsNullOrWhiteSpace(overridePath)) clients.Add(new JsonClient(name, Path.GetFullPath(overridePath), includeStdioType));
-        else if (installed) clients.Add(new JsonClient(name, Path.GetFullPath(normalPath), includeStdioType));
+        clients.Add(new(new JsonClient(name, Path.GetFullPath(overridePath ?? normalPath), includeStdioType), installed || overridePath is not null, certain || overridePath is not null));
     }
 
     private static string? FindExecutable(string overrideName, string executable, IReadOnlyDictionary<string, string?> environment)

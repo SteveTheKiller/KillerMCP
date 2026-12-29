@@ -1,0 +1,96 @@
+using System.Text.Json;
+
+namespace KillerMCP.Configuration;
+
+/// <summary>
+/// What the user decided about each AI app, so a no is asked for once and an update never connects an app again that
+/// the user disconnected. The file is in the user's own folder instead of AppData, because Claude's Windows package
+/// gives everything it starts a private copy of AppData, where a no would be lost to the other apps.
+/// </summary>
+internal sealed class ClientChoices
+{
+    /// <summary>Seen, and the user has not decided.</summary>
+    internal const string New = "new";
+    /// <summary>KillerMCP was in this app's settings the last time anybody looked.</summary>
+    internal const string Connected = "connected";
+    /// <summary>The user said no, disconnected the app, or took the entry out of its settings.</summary>
+    internal const string Declined = "declined";
+
+    private static readonly TimeSpan LockWait = TimeSpan.FromSeconds(3);
+    private readonly string? path;
+
+    /// <param name="path">The file, or null to remember nothing and offer nothing.</param>
+    internal ClientChoices(string? path) => this.path = path;
+
+    internal bool Active => path is not null;
+
+    /// <summary>Changes the choices and returns them as saved. Null when they cannot be read or saved.</summary>
+    internal IReadOnlyDictionary<string, string>? Update(Action<Dictionary<string, string>> change, bool replaceUnreadable = false)
+    {
+        if (path is null) return null;
+        try
+        {
+            ClientRegistration.CreatePrivateFolder(Path.GetDirectoryName(path)!);
+            using var held = Lock();
+            if (held is null) return null;
+            if (Read() is not { } choices)
+            {
+                if (!replaceUnreadable) return null;
+                choices = [];
+            }
+            var before = JsonSerializer.Serialize(choices);
+            change(choices);
+            var after = JsonSerializer.Serialize(choices);
+            if (before != after || replaceUnreadable) Save(after);
+            return choices;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>Uninstalling KillerMCP takes its notes along.</summary>
+    internal void Clear()
+    {
+        if (path is null || !File.Exists(path)) return;
+        try
+        {
+            File.Delete(path);
+            var folder = Path.GetDirectoryName(path)!;
+            if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { }
+    }
+
+    private Dictionary<string, string>? Read()
+    {
+        if (!File.Exists(path)) return [];
+        try { return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path!)); }
+        catch (JsonException) { return null; }
+    }
+
+    // Replaced whole, so a stop in between never leaves half a file.
+    private void Save(string text)
+    {
+        var temporary = path + ".tmp-" + Guid.NewGuid().ToString("N");
+        try
+        {
+            using (var staged = ClientRegistration.CreatePrivate(temporary)) staged.Write(System.Text.Encoding.UTF8.GetBytes(text + Environment.NewLine));
+            File.Move(temporary, path!, true);
+        }
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+    }
+
+    // Several hosts can look at the same moment, and none of them may write over another one's no.
+    private FileStream? Lock()
+    {
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            try { return new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose); }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                if (waited.Elapsed > LockWait) return null;
+                Thread.Sleep(25);
+            }
+        }
+    }
+}

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json.Nodes;
 using KillerMCP.Configuration;
 
@@ -8,6 +9,14 @@ internal static class ConnectionChecks
     {
         // Antigravity can write its own entry for KillerMCP without args. That is the same connection, not a different one.
         EntryWithoutArguments(Folder(scratch, "no-arguments"));
+        EmptyOrMissingSettings(Folder(scratch, "empty"));
+        States(Folder(scratch, "states"));
+        CodexIsAsked(Folder(scratch, "codex"));
+        ChoicesAreRemembered(Folder(scratch, "choices"));
+        ChoicesAtTheSameMoment(Folder(scratch, "same-moment"));
+        OffersNeedTheAppItself(Folder(scratch, "offers"));
+        TestRunsKeepNoChoices(Folder(scratch, "redirected"));
+        Commands(Folder(scratch, "commands"));
     }
 
     private static void EntryWithoutArguments(string root)
@@ -23,11 +32,257 @@ internal static class ConnectionChecks
         Equal(false, ClientRegistration.Matches(new JsonObject { ["command"] = executable, ["args"] = "text" }, executable));
     }
 
+    private static void EmptyOrMissingSettings(string root)
+    {
+        var (executable, home, environment) = Computer(root);
+        var settings = Path.Combine(home, ".gemini", "config", "mcp_config.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(settings)!);
+        File.WriteAllText(settings, "");
+        Equal("notConnected", State(executable, environment, "Antigravity"));
+        ClientConfiguration.Connect(executable, "Antigravity", environment);
+        Equal(executable, Command(settings));
+        File.Delete(settings);
+        ClientConfiguration.Connect(executable, "Antigravity", environment);
+        Equal(executable, Command(settings));
+        Equal("connected", State(executable, environment, "Antigravity"));
+    }
+
+    private static void States(string root)
+    {
+        var (executable, home, environment) = Computer(root);
+        Equal("Claude Code,Claude Desktop,Codex,Cursor,GitHub Copilot,Gemini CLI,Antigravity,Windsurf", string.Join(",", ClientConfiguration.Status(executable, environment).Select(app => app.Name)));
+        Equal(true, ClientConfiguration.Status(executable, environment).All(app => app.State == "notInstalled" && !app.Offer));
+        var cursor = Install(home, ".cursor", "mcp.json");
+        Equal("notConnected", State(executable, environment, "Cursor"));
+
+        Equal("KillerMCP was added to Cursor. Restart Cursor to use it.", ClientConfiguration.Connect(executable, "cursor", environment));
+        Equal("connected", State(executable, environment, "Cursor"));
+        Equal("Cursor already has the correct KillerMCP connection.", ClientConfiguration.Connect(executable, "Cursor", environment));
+        Equal("KillerMCP was removed from Cursor. Restart Cursor to finish.", ClientConfiguration.Disconnect(executable, "Cursor", environment));
+        Equal("notConnected", State(executable, environment, "Cursor"));
+        Equal("Cursor has no KillerMCP connection.", ClientConfiguration.Disconnect(executable, "Cursor", environment));
+
+        // An app that has something else under KillerMCP's name, or settings nobody can read, says why and is left alone.
+        foreach (var text in new[] { "{\"mcpServers\":{\"killermcp\":{\"command\":\"other\",\"args\":[]}}}", "{ not json" })
+        {
+            File.WriteAllText(cursor, text);
+            var app = ClientConfiguration.Status(executable, environment).Single(item => item.Name == "Cursor");
+            Equal("needsAttention", app.State);
+            Equal(true, app.Note!.Contains("Cursor", StringComparison.Ordinal));
+            Throws<InvalidOperationException, InvalidDataException>(() => ClientConfiguration.Connect(executable, "Cursor", environment));
+            Equal(text, File.ReadAllText(cursor));
+        }
+
+        // Only the supported apps can be named, and only one that is on this computer can be connected.
+        Throws<ArgumentException, ArgumentException>(() => ClientConfiguration.Connect(executable, cursor, environment));
+        Throws<InvalidOperationException, InvalidOperationException>(() => ClientConfiguration.Connect(executable, "Windsurf", environment));
+        Equal(false, Directory.Exists(Path.Combine(home, ".codeium")));
+    }
+
+    // Codex changes its own settings, so it is asked instead of read.
+    private static void CodexIsAsked(string root)
+    {
+        var (executable, _, environment) = Computer(root);
+        var state = Path.Combine(root, "codex.json");
+        var previous = Environment.GetEnvironmentVariable("KILLERMCP_FAKE_CODEX_STATE");
+        Environment.SetEnvironmentVariable("KILLERMCP_FAKE_CODEX_STATE", state);
+        try
+        {
+            environment["CODEX_CLI_PATH"] = Environment.ProcessPath;
+            Equal("notConnected", State(executable, environment, "Codex"));
+            Equal("KillerMCP was added to Codex. Restart Codex to use it.", ClientConfiguration.Connect(executable, "Codex", environment));
+            Equal("connected", State(executable, environment, "Codex"));
+            Equal("KillerMCP was removed from Codex. Restart Codex to finish.", ClientConfiguration.Disconnect(executable, "Codex", environment));
+            Equal(false, File.Exists(state));
+            // Setup never brings back what the user disconnected, in Codex as in the others.
+            Equal(true, ClientConfiguration.RegisterAll(executable, environment).Any(message => message.StartsWith("Codex was left alone", StringComparison.Ordinal)));
+            Equal(false, File.Exists(state));
+        }
+        finally { Environment.SetEnvironmentVariable("KILLERMCP_FAKE_CODEX_STATE", previous); }
+    }
+
+    private static void ChoicesAreRemembered(string root)
+    {
+        var (executable, home, environment) = Computer(root);
+        var cursor = Install(home, ".cursor", "mcp.json");
+        var windsurf = Install(home, Path.Combine(".codeium", "windsurf"), "mcp_config.json");
+        bool Offered(string name) => ClientConfiguration.Status(executable, environment).Single(app => app.Name == name).Offer;
+
+        Equal(true, Offered("Cursor"));
+        ClientConfiguration.Decline("Cursor", environment);
+        Equal(false, Offered("Cursor"));
+        Equal(true, Offered("Windsurf"));
+
+        // Setup and every update connect what they find, but not an app the user said no to.
+        ClientConfiguration.RegisterAll(executable, environment);
+        Equal(false, HasEntry(cursor));
+        Equal(executable, Command(windsurf));
+
+        // Taking the entry out by hand counts as a no, too.
+        File.WriteAllText(windsurf, "{}");
+        Equal(false, Offered("Windsurf"));
+        ClientConfiguration.RegisterAll(executable, environment);
+        Equal(false, HasEntry(windsurf));
+
+        // The same when setup runs before anything looked at the app again.
+        ClientConfiguration.Connect(executable, "Windsurf", environment);
+        File.WriteAllText(windsurf, "{}");
+        ClientConfiguration.RegisterAll(executable, environment);
+        Equal(false, HasEntry(windsurf));
+
+        // The user's own click always works.
+        ClientConfiguration.Connect(executable, "Cursor", environment);
+        Equal(executable, Command(cursor));
+
+        // An app that was uninstalled and comes back is new again.
+        ClientConfiguration.Disconnect(executable, "Cursor", environment);
+        Directory.Delete(Path.GetDirectoryName(cursor)!, true);
+        Equal("notInstalled", State(executable, environment, "Cursor"));
+        Install(home, ".cursor", "mcp.json");
+        Equal(true, Offered("Cursor"));
+
+        // Choices nobody can read mean no offers, so a lost no never turns into a question at every start.
+        var choices = Path.Combine(home, ".killermcp", "ai-apps.json");
+        var saved = File.ReadAllText(choices);
+        File.WriteAllText(choices, "{ not json");
+        Equal(false, Offered("Cursor"));
+        File.WriteAllText(choices, saved);
+        Equal(true, Offered("Cursor"));
+
+        // Neither do choices nobody can save.
+        using (new FileStream(choices + ".lock", FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose))
+            Equal(false, Offered("Cursor"));
+
+        // Uninstalling KillerMCP takes its own notes along.
+        ClientConfiguration.RemoveAll(executable, environment);
+        Equal(false, Directory.Exists(Path.GetDirectoryName(choices)));
+    }
+
+    private static void ChoicesAtTheSameMoment(string root)
+    {
+        var (executable, home, environment) = Computer(root);
+        foreach (var folder in new[] { ".cursor", ".copilot", Path.Combine(".codeium", "windsurf") }) Folder(home, folder);
+        string[] names = ["Cursor", "GitHub Copilot", "Windsurf"];
+        Parallel.ForEach(names, name => ClientConfiguration.Decline(name, environment));
+        Equal(false, ClientConfiguration.Status(executable, environment).Any(app => app.Offer));
+    }
+
+    private static void OffersNeedTheAppItself(string root)
+    {
+        // Antigravity keeps its files in Gemini CLI's folder, and VS Code can run without Copilot.
+        var (executable, home, environment) = Computer(root);
+        Directory.CreateDirectory(Path.Combine(home, ".gemini", "config"));
+        var programs = Folder(root, "programs");
+        File.WriteAllText(Path.Combine(programs, OperatingSystem.IsWindows() ? "code.exe" : "code"), "fixture");
+        environment["PATH"] = programs;
+        string Offered() => string.Join(",", ClientConfiguration.Status(executable, environment).Where(app => app.Offer).Select(app => app.Name));
+        Equal("Antigravity", Offered());
+        File.WriteAllText(Path.Combine(home, ".gemini", "settings.json"), "{}");
+        Directory.CreateDirectory(Path.Combine(home, ".copilot"));
+        Equal("GitHub Copilot,Gemini CLI,Antigravity", Offered());
+    }
+
+    private static void TestRunsKeepNoChoices(string root)
+    {
+        // A run with redirected settings files must never read or change the real user's choices.
+        var (executable, home, environment) = Computer(root);
+        environment["KILLERMCP_TEST_CURSOR_CONFIG"] = Path.Combine(root, "cursor.json");
+        ClientConfiguration.RegisterAll(executable, environment);
+        Equal(executable, Command(Path.Combine(root, "cursor.json")));
+        Equal(false, Directory.Exists(Path.Combine(home, ".killermcp")));
+        Equal(false, ClientConfiguration.Status(executable, environment).Any(app => app.Offer));
+    }
+
+    // The configurator itself, as the host, setup and a Linux terminal start it. Every settings file is redirected.
+    private static void Commands(string root)
+    {
+        var name = OperatingSystem.IsWindows() ? "KillerMCP.Configure.exe" : "KillerMCP.Configure";
+        var configurator = Path.Combine(AppContext.BaseDirectory, name);
+        var host = Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "KillerMCP.exe" : "KillerMCP");
+        var settings = new Dictionary<string, string>();
+        foreach (var client in new[] { "CLAUDE", "CURSOR", "COPILOT", "GEMINI", "ANTIGRAVITY", "WINDSURF", "CLAUDE_DESKTOP" })
+            settings[$"KILLERMCP_TEST_{client}_CONFIG"] = Path.Combine(root, client + ".json");
+        settings["CODEX_CLI_PATH"] = Path.Combine(root, "no-codex");
+        settings["KILLERMCP_TEST_AI_APPS"] = Path.Combine(root, "choices", "ai-apps.json");
+        (int Code, string Output, string Error) Run(params string[] arguments)
+        {
+            var start = new ProcessStartInfo(configurator, arguments) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            foreach (var (key, value) in settings) start.Environment[key] = value;
+            using var process = Process.Start(start)!;
+            var error = process.StandardError.ReadToEndAsync();
+            var output = process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+            return (process.ExitCode, output.Trim(), error.Result.Trim());
+        }
+
+        var version = typeof(ClientConfiguration).Assembly.GetName().Version!.ToString(3);
+        Equal("KillerMCP " + version, Run("version").Output);
+
+        var status = JsonNode.Parse(Run("status", "--json").Output)!;
+        Equal(1, status["formatVersion"]!.GetValue<int>());
+        Equal(version, status["version"]!.GetValue<string>());
+        Equal(8, status["apps"]!.AsArray().Count);
+        var cursor = status["apps"]!.AsArray().Single(app => app!["name"]!.GetValue<string>() == "Cursor")!;
+        Equal("notConnected", cursor["state"]!.GetValue<string>());
+        Equal(true, cursor["offer"]!.GetValue<bool>());
+
+        // A person reads the same without --json, the apps that weren't found included.
+        var text = Run("status").Output;
+        Equal(true, text.Contains("KillerMCP " + version, StringComparison.Ordinal) && text.Contains("Cursor: not connected", StringComparison.Ordinal) && text.Contains("Codex: not installed", StringComparison.Ordinal));
+
+        Equal("KillerMCP was added to Cursor. Restart Cursor to use it.", Run("connect", "Cursor").Output);
+        Equal(host, Command(settings["KILLERMCP_TEST_CURSOR_CONFIG"]));
+        // In a terminal nobody quotes the name.
+        Equal(0, Run("connect", "Claude", "Code").Code);
+        Equal(host, Command(settings["KILLERMCP_TEST_CLAUDE_CONFIG"]));
+        Equal(0, Run("disconnect", "Cursor").Code);
+        Equal(false, HasEntry(settings["KILLERMCP_TEST_CURSOR_CONFIG"]));
+        Equal("KillerMCP won't offer to connect Windsurf again.", Run("decline", "Windsurf").Output);
+
+        // Setup's own call says what it looked for and didn't find, and leaves the two apps above alone.
+        var registered = Run("register", host);
+        Equal(0, registered.Code);
+        Equal(true, registered.Output.StartsWith("KillerMCP " + version, StringComparison.Ordinal));
+        Equal(true, registered.Output.Contains("Not found on this computer: Codex.", StringComparison.Ordinal));
+        Equal(false, HasEntry(settings["KILLERMCP_TEST_CURSOR_CONFIG"]));
+        Equal(false, HasEntry(settings["KILLERMCP_TEST_WINDSURF_CONFIG"]));
+        Equal(host, Command(settings["KILLERMCP_TEST_GEMINI_CONFIG"]));
+
+        var missing = Run("connect", "Codex");
+        Equal(1, missing.Code);
+        Equal("Codex was not found on this computer.", missing.Error);
+        Equal(1, Run("connect", "Notepad").Code);
+        foreach (var wrong in new string[][] { [], ["connect"], ["status", "Cursor"], ["nonsense"] }) Equal(2, Run(wrong).Code);
+    }
+
+    private static (string Executable, string Home, Dictionary<string, string?> Environment) Computer(string root)
+    {
+        var home = Folder(root, "home");
+        return (Host(root), home, new Dictionary<string, string?>
+        {
+            ["PATH"] = string.Empty, ["HOME"] = home, ["USERPROFILE"] = home, ["APPDATA"] = Path.Combine(root, "roaming"),
+            ["LOCALAPPDATA"] = Path.Combine(root, "local"), ["ProgramFiles"] = Path.Combine(root, "program-files"),
+        });
+    }
+
     private static string Host(string root) => Path.Combine(root, OperatingSystem.IsWindows() ? "KillerMCP.exe" : "KillerMCP");
     private static string Folder(string root, string name) => Directory.CreateDirectory(Path.Combine(root, name)).FullName;
+    private static string Install(string home, string folder, string file) => Path.Combine(Folder(home, folder), file);
+    private static string State(string executable, IReadOnlyDictionary<string, string?> environment, string name) =>
+        ClientConfiguration.Status(executable, environment).Single(app => app.Name == name).State;
+    private static JsonNode? Entry(string path) => File.Exists(path) ? JsonNode.Parse(File.ReadAllText(path))!["mcpServers"]?["killermcp"] : null;
+    private static bool HasEntry(string path) => Entry(path) is not null;
+    private static string Command(string path) => Entry(path)!["command"]!.GetValue<string>();
 
     private static void Equal<T>(T expected, T actual, [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
     {
         if (!EqualityComparer<T>.Default.Equals(expected, actual)) throw new InvalidOperationException($"ConnectionChecks line {line}: expected {expected}, got {actual}.");
+    }
+
+    private static void Throws<T, TOther>(Action action) where T : Exception where TOther : Exception
+    {
+        try { action(); }
+        catch (Exception exception) when (exception is T or TOther) { return; }
+        throw new InvalidOperationException($"Expected {typeof(T).Name}.");
     }
 }
