@@ -91,6 +91,7 @@ echo "PASS: the .deb installs, answers, connects a client, refuses root and remo
 mkdir "$work/rpmdb"
 rpm() { command rpm --dbpath "$work/rpmdb" "$@"; }
 [ "$(rpm -qp --qf '%{VERSION}' "$rpmfile")" = "$version" ] || fail "the RPM version is not $version"
+[ "$(rpm -qp --qf '%{BUILDHOST}' "$rpmfile")" = localhost ] || fail "the RPM names the computer it was built on"
 [ -z "$(rpm -qp --scripts "$rpmfile")" ] || fail "the RPM runs scripts: $(rpm -qp --scripts "$rpmfile")"
 rpm -qp --qf '[%{FILEUSERNAME}:%{FILEGROUPNAME} %{FILEMODES:perms} %{FILENAMES}\n]' "$rpmfile" > "$work/rpm-files"
 if grep -v '^root:root ' "$work/rpm-files" | grep -q .; then fail "a file in the RPM does not belong to root"; fi

@@ -34,6 +34,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - KillerBench results that only need attention are no longer called failed, and a check that didn't run is not saved as a note.
 - `killermcp_find_tools` also searches a tool's group and the values it takes, so "windows update failed" finds the KillerBench checks.
 - KillerBench tools name the option they don't take and the ones they do.
+- The .rpm no longer names the computer it was built on.
 - `killershell_hash_file` says when the path is a folder, and the PDF crop and region tools explain the four numbers of their `box`.
 - `generate_lorem_ipsum` says that its limit of 20 words is for each sentence.
 - When `killernotes_convert` would lose formatting, its answer names `allowLoss` instead of KillerNotes' own `--allow-loss`.

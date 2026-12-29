@@ -97,7 +97,8 @@ cp -a "$root/opt" "$root/usr" %{buildroot}/
 /usr/bin/killermcp-configure
 %doc /usr/share/doc/killermcp
 EOF
-rpmbuild --quiet -bb --define "_topdir $rpmtop" --define "_build_id_links none" "$rpmtop/SPECS/killermcp.spec" > "$work/rpm.log" 2>&1 \
+# Without _buildhost the package carries the name of the computer it was built on.
+rpmbuild --quiet -bb --define "_topdir $rpmtop" --define "_buildhost localhost" --define "_build_id_links none" "$rpmtop/SPECS/killermcp.spec" > "$work/rpm.log" 2>&1 \
     || { cat "$work/rpm.log" >&2; exit 1; }
 rpm=killermcp-${version}-1.x86_64.rpm
 cp --no-preserve=all "$rpmtop/RPMS/x86_64/$rpm" "$output/$rpm"
