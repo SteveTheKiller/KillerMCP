@@ -22,6 +22,29 @@ internal static partial class BuiltInTools
         catch (Exception exception) when (exception is FormatException or ArgumentException or OverflowException) { throw new ToolCallException(problem); }
     }
 
+    /// <summary>For the engine's own refusals that already say what is wrong and what it takes.</summary>
+    private static T Explained<T>(Func<T> work)
+    {
+        try { return work(); }
+        catch (Exception exception) when (exception is FormatException or ArgumentException)
+        {
+            // .NET adds the name of the engine's parameter, which says nothing here.
+            var at = exception.Message.LastIndexOf(" (Parameter '", StringComparison.Ordinal);
+            throw new ToolCallException(at < 0 ? exception.Message : exception.Message[..at]);
+        }
+    }
+
+    private static object SpfRecord(JsonElement arguments) => new
+    {
+        record = Explained(() => EmailRecords.BuildSpf(StringArray(arguments, "providers"), StringArray(arguments, "ipAddresses"), OptionalString(arguments, "enforcement", "-all"))),
+    };
+
+    private static object DmarcRecord(JsonElement arguments) => new
+    {
+        record = Explained(() => EmailRecords.BuildDmarc(OptionalString(arguments, "policy", "reject"), OptionalString(arguments, "subdomainPolicy", ""), OptionalInteger(arguments, "percentage", 100),
+            StringArray(arguments, "ruaEmails"), StringArray(arguments, "rufEmails"), OptionalString(arguments, "adkim", ""), OptionalString(arguments, "aspf", ""))),
+    };
+
     private static string Text(JsonElement arguments, string name) => arguments.GetProperty(name).GetString()!;
 
     /// <summary>The query of a search that has nothing to look for when it's blank.</summary>

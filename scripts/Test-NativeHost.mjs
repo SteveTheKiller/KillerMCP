@@ -375,7 +375,7 @@ assert.match(JSON.parse(metaTags.content[0].text).html, updatedEngine
   : /property="og:title" value="KillerTools"/);
 const invalidMetaTags = await request('tools/call', { name: 'generate_meta_tags', arguments: { fields: { unknown: 'value' } } });
 assert.equal(invalidMetaTags.isError, true);
-assert.equal(invalidMetaTags.content[0].text, 'Unknown metadata field for selected page type');
+assert.match(invalidMetaTags.content[0].text, /^Unknown metadata field/);
 const missingBrowserState = await request('tools/call', { name: 'get_browser_device_information_local', arguments: {} });
 assert.equal(missingBrowserState.isError, true);
 const companion = JSON.parse((await request('tools/call', { name: 'open_browser_companion_local', arguments: {} })).content[0].text);

@@ -248,13 +248,11 @@ internal static partial class BuiltInTools
             var fields = arguments.TryGetProperty("fields", out var fieldsElement)
                 ? fieldsElement.EnumerateObject().Select(field => new KeyValuePair<string, string>(field.Name, field.Value.GetString()!))
                 : [];
-            var html = MetaTags.Generate(type, fields);
+            var html = Explained(() => MetaTags.Generate(type, fields));
             if (html.Length > 32_768) throw new ToolCallException("Generated meta tags are too large");
             return new { html };
         }
         catch (ToolCallException) { throw; }
-        catch (ArgumentException exception) when (exception.Message.StartsWith("Too many metadata fields", StringComparison.Ordinal)) { throw new ToolCallException("Too many metadata fields"); }
-        catch (ArgumentException exception) when (exception.Message.StartsWith("Unknown metadata field", StringComparison.Ordinal)) { throw new ToolCallException("Unknown metadata field for selected page type"); }
         catch (Exception) { throw new ToolCallException("Unable to generate meta tags"); }
     }
     private static object CronResult(JsonElement arguments)
@@ -368,6 +366,8 @@ internal static partial class BuiltInTools
             return new { domain = result.Domain, handle = result.Handle, status = result.Status, events = result.Events.Select(value => new { eventAction = value.EventAction, eventDate = value.EventDate }), nameservers = result.Nameservers, dnssecSigned = result.DnssecSigned };
         }
         catch (OperationCanceledException) { throw; }
+        // The registry has no such domain, which the engine says in full.
+        catch (KeyNotFoundException exception) { throw new ToolCallException(exception.Message); }
         catch (Exception) { throw new ToolCallException("RDAP lookup is unavailable for this domain"); }
     }
     private static async Task<object> Cve(JsonElement arguments, HttpClient? client, CancellationToken cancellationToken)
