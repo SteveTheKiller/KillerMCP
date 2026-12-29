@@ -27,7 +27,7 @@
 - Twenty-eight languages
 - Also runs on Linux
 - Installs for your account with the .NET 10 Desktop Runtime
-- GPLv3, no account, no telemetry. The only connection KillerMCP makes on its own is an update check, which can be turned off
+- GPLv3. The only connection KillerMCP makes on its own is an update check, which can be turned off
     </description>
     <releaseNotes>https://github.com/SteveTheKiller/KillerMCP/releases/tag/vREPLACE_VERSION</releaseNotes>
     <dependencies>
