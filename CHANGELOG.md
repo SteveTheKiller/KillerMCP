@@ -59,6 +59,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ### Added
 
+- On Windows, Connect AI apps in the Start menu lists your AI apps and connects or disconnects each one with a button.
+- When KillerMCP finds a new AI app on Windows, it asks whether to connect it. It remembers a no.
 - Your agent can connect KillerMCP to an AI app you installed later, such as Antigravity, or disconnect one. On Linux, `killermcp-configure` does the same for a single app.
 - `killermcp_describe_tool` shows everything one tool takes, for AI apps that don't show the tools they load.
 - `killer_create_pdf` can make the PDF from a local HTML file, with the pictures, fonts and CSS files from that file's own folder.

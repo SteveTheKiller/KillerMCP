@@ -70,7 +70,7 @@ $windowEntry = @'
 using System;
 internal static class Entry {
   [STAThread] private static void Main(string[] args) {
-    try { UpdateWindowReviewChecks.Run(args[0]); }
+    try { UpdateWindowReviewChecks.Run(args[0]); AiAppWindowChecks.Run(); }
     catch (Exception error) { Console.Error.WriteLine(error); Environment.ExitCode = 1; }
   }
 }
@@ -94,7 +94,7 @@ internal static class Entry {
 }
 '@
 $signerProject = New-ReviewProject 'SignerReview' 'net10.0' @('installer\ReleaseSignature.cs', 'installer\ManifestPaths.cs', 'tests\KillerMCP.Setup.Checks\InstallerSignerReviewChecks.cs', 'tests\KillerMCP.Setup.Checks\InstallerPathReviewChecks.cs') $signerEntry
-$windowProject = New-ReviewProject 'WindowReview' 'net48' @('tests\UpdateWindowReviewChecks.cs') $windowEntry -Wpf
+$windowProject = New-ReviewProject 'WindowReview' 'net48' @('tests\UpdateWindowReviewChecks.cs', 'tests\AiAppWindowChecks.cs') $windowEntry -Wpf
 $lifecycleProject = New-ReviewProject 'LifecycleReview' 'net48' @('tests\InstallerLifecycleReviewChecks.cs') $lifecycleEntry
 $processTreeProject = New-ReviewProject 'ProcessTreeReview' 'net48' @('tests\InstallerProcessTreeReviewChecks.cs') $processTreeEntry
 $payload = Join-Path $runRoot 'compile-only-payload.zip'

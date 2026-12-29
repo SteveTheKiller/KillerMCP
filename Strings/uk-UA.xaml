@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">Час очікування команди налаштування клієнта минув.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">Процес не запустився.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Команда налаштування клієнта повернула забагато тексту.</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} досі запускає старішу версію KillerMCP. Підключіть його знову, щоб оновити запис.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">Програму {0} не знайдено на цьому комп'ютері.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">Підключення програм ШІ</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP працює в підключених програмах ШІ. Після зміни перезапустіть програму.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">Пошук ваших програм ШІ...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP не вдалося перевірити ваші програми ШІ. Запустіть KillerMCP-Setup.exe ще раз.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Підключено</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">Не підключено</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">Потребує уваги</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">Немає на цьому комп'ютері</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Підключити</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Відключити</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Подробиці</sys:String>
+    <sys:String x:Key="Str_Ai_No">Ні</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">Підключити {0}?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP знайшов на цьому комп'ютері {0}. Після підключення {0} зможе користуватися вашими програмами й інструментами Killer.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">Пізніше це можна змінити через {0} у меню «Пуск».</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">Програму {0} підключено</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">Перезапустіть {0}, щоб почати користуватися.</sys:String>
 </ResourceDictionary>

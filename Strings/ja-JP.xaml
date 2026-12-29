@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">クライアント構成コマンドがタイムアウトしました。</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">プロセスが開始されませんでした。</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">クライアント構成コマンドが返したテキストが多すぎます。</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} はまだ古い KillerMCP を起動しています。もう一度接続して項目を更新してください。</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">{0} はこのコンピューターに見つかりませんでした。</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">AI アプリを接続</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP は接続済みの AI アプリで使えます。変更した後は、そのアプリを再起動してください。</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">AI アプリを探しています...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP は AI アプリを確認できませんでした。KillerMCP-Setup.exe をもう一度実行してください。</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">接続済み</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">未接続</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">確認が必要</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">このコンピューターにありません</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">接続</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">切断</sys:String>
+    <sys:String x:Key="Str_Ai_Details">詳細</sys:String>
+    <sys:String x:Key="Str_Ai_No">いいえ</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">{0} を接続しますか?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP がこのコンピューターで {0} を見つけました。接続すると、{0} から Killer アプリとツールを使えます。</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">後からスタート メニューの {0} で変更できます。</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} を接続しました</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">使用するには {0} を再起動してください。</sys:String>
 </ResourceDictionary>

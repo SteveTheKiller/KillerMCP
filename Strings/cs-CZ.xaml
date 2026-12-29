@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">Časový limit příkazu konfigurace klienta vypršel.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">Proces se nespustil.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Příkaz konfigurace klienta vrátil příliš mnoho textu.</sys:String>
+    <sys:String x:Key="Str_Client_Older">Aplikace {0} stále spouští starší KillerMCP. Připojte ji znovu, aby se záznam aktualizoval.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">Aplikace {0} nebyla v tomto počítači nalezena.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">Připojení aplikací AI</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP funguje v připojených aplikacích AI. Po změně aplikaci restartujte.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">Hledají se vaše aplikace AI...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP nemohl zkontrolovat vaše aplikace AI. Spusťte znovu KillerMCP-Setup.exe.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Připojeno</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">Nepřipojeno</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">Vyžaduje pozornost</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">Není v tomto počítači</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Připojit</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Odpojit</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Podrobnosti</sys:String>
+    <sys:String x:Key="Str_Ai_No">Ne</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">Připojit {0}?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP našel v tomto počítači aplikaci {0}. Když ji připojíte, bude moci {0} používat vaše aplikace a nástroje Killer.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">Později to můžete změnit položkou {0} v nabídce Start.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">Aplikace {0} je připojena</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">Restartujte {0}, aby se připojení projevilo.</sys:String>
 </ResourceDictionary>

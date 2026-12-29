@@ -45,7 +45,30 @@ public static partial class ClientConfiguration
         });
         // Only a choice that was saved is offered, so a no can be remembered as well.
         return [.. found.Select(app => new ClientStatus(app.Name, app.State,
-            app.State == NotConnected && app.Certain && choices?.GetValueOrDefault(app.Name) == ClientChoices.New, app.Note))];
+            app.State == NotConnected && app.Certain && ClientChoices.IsNew(choices?.GetValueOrDefault(app.Name)), app.Note))];
+    }
+
+    /// <summary>The app whose offer window should open now, or null. Naming it counts as asking, so of several hosts that
+    /// look at the same moment only one shows it, and an app nobody answered for comes up again after a day.</summary>
+    public static string? NextOffer(string executablePath, IReadOnlyDictionary<string, string?>? environment = null, DateTimeOffset? now = null)
+    {
+        var values = environment ?? ReadEnvironment();
+        var moment = now ?? DateTimeOffset.UtcNow;
+        var missing = NotFound(values);
+        var choices = Choices(values);
+        var saved = choices.Update(all => { foreach (var name in missing) all.Remove(name); });
+        // Every host asks this when it starts. The full look starts Codex, so it waits for an app nobody decided about.
+        if (saved is null || saved.Values.Any(choice => ClientChoices.AskedRecently(choice, moment))
+            || SupportedApps.Except(missing).All(name => saved.TryGetValue(name, out var choice) && !ClientChoices.IsNew(choice))) return null;
+        if (Status(executablePath, values).FirstOrDefault(app => app.Offer) is not { } next) return null;
+        bool mine = false;
+        var asked = choices.Update(all =>
+        {
+            if (!ClientChoices.IsNew(all.GetValueOrDefault(next.Name)) || all.Values.Any(choice => ClientChoices.AskedRecently(choice, moment))) return;
+            all[next.Name] = ClientChoices.AskedAt(moment);
+            mine = true;
+        });
+        return mine && asked is not null ? next.Name : null;
     }
 
     /// <summary>The supported apps that are not on this computer. Starts nothing, so setup can say it at no cost.</summary>
@@ -142,7 +165,7 @@ public static partial class ClientConfiguration
                     : (NeedsAttention, "Codex could not read its MCP configuration: " + existing.StandardError.Trim());
             if (MatchesCodex(existing.StandardOutput, executablePath)) return (Connected, null);
             return (NeedsAttention, TryReadLegacyCodex(existing.StandardOutput, executablePath, out _, out _)
-                ? ClientRegistration.OlderConnection("Codex") : "Codex already has a different killermcp connection.");
+                ? ClientRegistration.OlderConnection("Codex") : "Codex already has a different killermcp connection. Its settings were left unchanged.");
         }
         catch (Exception exception) when (exception is InvalidOperationException or TimeoutException or IOException or System.ComponentModel.Win32Exception)
         {
@@ -157,7 +180,7 @@ public static partial class ClientConfiguration
         var alone = new HashSet<string>(StringComparer.Ordinal);
         choices.Update(saved =>
         {
-            foreach (var name in saved.Where(item => item.Value != ClientChoices.New).Select(item => item.Key).ToArray())
+            foreach (var name in saved.Where(item => !ClientChoices.IsNew(item.Value)).Select(item => item.Key).ToArray())
             {
                 var state = name == "Codex" ? codex is null ? null : CodexState(codex, executablePath).State
                     : clients.FirstOrDefault(client => client.Name == name) is { } client ? JsonState(client, executablePath).State : null;

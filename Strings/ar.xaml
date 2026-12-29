@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">انتهت مهلة أمر تكوين العميل.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">لم تبدأ العملية.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">أعاد أمر تكوين العميل نصًا أكثر من اللازم.</sys:String>
+    <sys:String x:Key="Str_Client_Older">ما زال {0} يشغّل إصدارًا أقدم من KillerMCP. وصّله مرة أخرى لتحديث الإدخال.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">لم يُعثر على {0} على هذا الكمبيوتر.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">توصيل تطبيقات الذكاء الاصطناعي</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">يعمل KillerMCP في تطبيقات الذكاء الاصطناعي المتصلة. أعد تشغيل التطبيق بعد تغييره.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">جارٍ البحث عن تطبيقات الذكاء الاصطناعي لديك...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">تعذّر على KillerMCP فحص تطبيقات الذكاء الاصطناعي لديك. شغّل KillerMCP-Setup.exe مرة أخرى.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">متصل</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">غير متصل</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">يحتاج إلى انتباهك</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">غير موجود على هذا الكمبيوتر</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">توصيل</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">قطع الاتصال</sys:String>
+    <sys:String x:Key="Str_Ai_Details">التفاصيل</sys:String>
+    <sys:String x:Key="Str_Ai_No">لا</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">هل تريد توصيل {0}؟</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">عثر KillerMCP على {0} على هذا الكمبيوتر. وصّله ليتمكن {0} من استخدام تطبيقات Killer وأدواتها لديك.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">يمكنك تغيير ذلك لاحقًا من {0} في قائمة ابدأ.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">تم توصيل {0}</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">أعد تشغيل {0} لاستخدامه.</sys:String>
 </ResourceDictionary>

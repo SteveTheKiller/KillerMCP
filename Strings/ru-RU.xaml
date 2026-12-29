@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">Время ожидания команды настройки клиента истекло.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">Процесс не запустился.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Команда настройки клиента вернула слишком много текста.</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} по-прежнему запускает старую версию KillerMCP. Подключите его снова, чтобы обновить запись.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">Приложение {0} не найдено на этом компьютере.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">Подключение приложений ИИ</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP работает в подключенных приложениях ИИ. После изменения перезапустите приложение.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">Поиск ваших приложений ИИ...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP не удалось проверить ваши приложения ИИ. Запустите KillerMCP-Setup.exe ещё раз.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Подключено</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">Не подключено</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">Требует внимания</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">Нет на этом компьютере</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Подключить</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Отключить</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Подробности</sys:String>
+    <sys:String x:Key="Str_Ai_No">Нет</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">Подключить {0}?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP обнаружил на этом компьютере {0}. После подключения {0} сможет использовать ваши приложения и инструменты Killer.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">Изменить это можно позже через {0} в меню «Пуск».</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">Приложение {0} подключено</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">Перезапустите {0}, чтобы начать использование.</sys:String>
 </ResourceDictionary>

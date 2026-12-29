@@ -16,72 +16,8 @@
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="/KillerMCP.Notify;component/Themes/Black.xaml"/>
-                <ResourceDictionary Source="/KillerMCP.Notify;component/Themes/Accents/Black/Magenta.xaml"/>
+                <ResourceDictionary Source="/KillerMCP.Notify;component/DialogStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
-        <FontFamily x:Key="Wordmark">./Assets/#Punktype</FontFamily>
-        <FontFamily x:Key="WordmarkAccent">./Assets/#Lacquer</FontFamily>
-        <FontFamily x:Key="BrandSans">./Assets/#Killer Sans</FontFamily>
-        <FontFamily x:Key="UiFont">./Assets/#Killer Sans UI, Segoe UI</FontFamily>
-        <Style x:Key="ApproveButton" TargetType="Button">
-            <Setter Property="Height" Value="28"/>
-            <Setter Property="MinWidth" Value="68"/>
-            <Setter Property="Padding" Value="12,2"/>
-            <Setter Property="Foreground" Value="{DynamicResource OutlineBtnBrush}"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Grid><Border x:Name="defaultRing" Visibility="Collapsed"/><Border x:Name="FaceRing" IsHitTestVisible="False" CornerRadius="{Binding CornerRadius, ElementName=Face}" BorderThickness="{Binding BorderThickness, ElementName=Face}" BorderBrush="{Binding Background, ElementName=Face}" Margin="{Binding Margin, ElementName=Face}" Visibility="{Binding Visibility, ElementName=Face}" Opacity="{Binding Opacity, ElementName=Face}"/><Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border></Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource SelectionBg}"/>
-                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource SelectionBg}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource SelectionFg}"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource OutlinePressedBrush}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="DenyButton" TargetType="Button">
-            <Setter Property="Height" Value="28"/>
-            <Setter Property="MinWidth" Value="68"/>
-            <Setter Property="Padding" Value="12,2"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-            <Setter Property="Background" Value="{DynamicResource PaneBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <!-- The two empty parts tell the kit's focus frame (Controls/AccessibleControls.cs) to follow the button's round edge, here in the accent. -->
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Grid><Border x:Name="defaultRing" Visibility="Collapsed"/><Border x:Name="defaultFrame" Visibility="Collapsed"/><Border x:Name="FaceRing" IsHitTestVisible="False" CornerRadius="{Binding CornerRadius, ElementName=Face}" BorderThickness="{Binding BorderThickness, ElementName=Face}" BorderBrush="{Binding Background, ElementName=Face}" Margin="{Binding Margin, ElementName=Face}" Visibility="{Binding Visibility, ElementName=Face}" Opacity="{Binding Opacity, ElementName=Face}"/><Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border></Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource InputHoverBrush}"/></Trigger>
-                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource OutlinePressedBrush}"/><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/></Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
         </ResourceDictionary>
     </Window.Resources>
     <Border Margin="24" Background="{DynamicResource BackgroundBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource WindowCornerRadius}" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
@@ -129,8 +65,8 @@
                                 <TextBlock x:Name="FooterText" Margin="1,12,0,0" FontFamily="{StaticResource UiFont}" FontSize="10.5" Foreground="{DynamicResource DimTextBrush}" TextWrapping="Wrap" LineHeight="16"/>
                             </StackPanel>
                             <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button x:Name="DenyButton" Content="{loc:Text Str_Cancel}" Style="{StaticResource DenyButton}" Margin="0,0,6,0" IsDefault="True" IsCancel="True" Click="Deny_Click"/>
-                                <Button x:Name="ApproveButton" Content="{loc:Text Str_Continue}" Style="{StaticResource ApproveButton}" IsEnabled="False" Click="Approve_Click"/>
+                                <Button x:Name="DenyButton" Content="{loc:Text Str_Cancel}" Style="{StaticResource DialogButton}" Margin="0,0,6,0" IsDefault="True" IsCancel="True" Click="Deny_Click"/>
+                                <Button x:Name="ApproveButton" Content="{loc:Text Str_Continue}" Style="{StaticResource DialogPrimaryButton}" IsEnabled="False" Click="Approve_Click"/>
                             </StackPanel>
                         </Grid>
                     </Grid>

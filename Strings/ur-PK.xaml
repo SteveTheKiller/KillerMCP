@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">کلائنٹ کنفیگریشن کمانڈ کا وقت ختم ہو گیا۔</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">پروسیس شروع نہیں ہوا۔</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">کلائنٹ کنفیگریشن کمانڈ نے بہت زیادہ متن واپس کیا۔</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} اب بھی پرانا KillerMCP چلاتا ہے۔ اندراج اپ ڈیٹ کرنے کے لیے اسے دوبارہ منسلک کریں۔</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">{0} اس کمپیوٹر پر نہیں ملا۔</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">AI ایپس منسلک کریں</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP منسلک AI ایپس میں کام کرتا ہے۔ کسی ایپ کو تبدیل کرنے کے بعد اسے دوبارہ شروع کریں۔</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">آپ کی AI ایپس تلاش کی جا رہی ہیں...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP آپ کی AI ایپس کی جانچ نہیں کر سکا۔ KillerMCP-Setup.exe دوبارہ چلائیں۔</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">منسلک</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">منسلک نہیں</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">توجہ درکار ہے</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">اس کمپیوٹر پر نہیں ہے</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">منسلک کریں</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">منقطع کریں</sys:String>
+    <sys:String x:Key="Str_Ai_Details">تفصیلات</sys:String>
+    <sys:String x:Key="Str_Ai_No">نہیں</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">{0} کو منسلک کریں؟</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP کو اس کمپیوٹر پر {0} ملا۔ اسے منسلک کریں تو {0} آپ کی Killer ایپس اور ٹولز استعمال کر سکے گا۔</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">آپ اسے بعد میں اسٹارٹ مینو میں {0} سے تبدیل کر سکتے ہیں۔</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} منسلک ہو گیا</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">استعمال کرنے کے لیے {0} کو دوبارہ شروع کریں۔</sys:String>
 </ResourceDictionary>

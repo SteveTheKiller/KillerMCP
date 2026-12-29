@@ -383,7 +383,7 @@ public partial class UpdateWindow : Window
 
     private static bool Has(string[] args, string name) => args.Any(value => value.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-    private static string InstalledVersion()
+    internal static string InstalledVersion()
     {
         string hostPath = Path.Combine(AppContext.BaseDirectory, "KillerMCP.exe");
         string path = File.Exists(hostPath) ? hostPath : System.Reflection.Assembly.GetExecutingAssembly().Location;

@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">ক্লায়েন্ট কনফিগারেশন কমান্ডের সময়সীমা শেষ হয়ে গেছে।</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">প্রক্রিয়া শুরু হয়নি।</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">ক্লায়েন্ট কনফিগারেশন কমান্ড অনেক বেশি টেক্সট ফিরিয়ে দিয়েছে।</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} এখনও KillerMCP-এর পুরোনো সংস্করণ চালু করে। এন্ট্রিটি আপডেট করতে এটি আবার সংযুক্ত করুন।</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">এই কম্পিউটারে {0} পাওয়া যায়নি।</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">AI অ্যাপ সংযুক্ত করুন</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">যে AI অ্যাপগুলো সংযুক্ত, সেগুলোতে KillerMCP কাজ করে। কোনো অ্যাপ পরিবর্তন করার পর সেটি আবার চালু করুন।</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">আপনার AI অ্যাপগুলো খোঁজা হচ্ছে...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP আপনার AI অ্যাপগুলো পরীক্ষা করতে পারেনি। KillerMCP-Setup.exe আবার চালান।</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">সংযুক্ত</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">সংযুক্ত নয়</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">মনোযোগ প্রয়োজন</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">এই কম্পিউটারে নেই</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">সংযুক্ত করুন</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">সংযোগ বিচ্ছিন্ন করুন</sys:String>
+    <sys:String x:Key="Str_Ai_Details">বিস্তারিত</sys:String>
+    <sys:String x:Key="Str_Ai_No">না</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">{0} সংযুক্ত করবেন?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP এই কম্পিউটারে {0} খুঁজে পেয়েছে। এটি সংযুক্ত করলে {0} আপনার Killer অ্যাপ ও টুলগুলো ব্যবহার করতে পারবে।</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">পরে স্টার্ট মেনুর {0} থেকে এটি পরিবর্তন করতে পারবেন।</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} সংযুক্ত হয়েছে</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">এটি ব্যবহার করতে {0} আবার চালু করুন।</sys:String>
 </ResourceDictionary>

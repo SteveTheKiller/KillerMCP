@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">פקודת הגדרת הלקוח חרגה ממגבלת הזמן.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">התהליך לא התחיל.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">פקודת הגדרת הלקוח החזירה יותר מדי טקסט.</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} עדיין מפעיל KillerMCP ישן יותר. חברו אותו שוב כדי לעדכן את הרשומה.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">{0} לא נמצא במחשב הזה.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">חיבור אפליקציות AI</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP פועל באפליקציות ה-AI המחוברות. הפעילו מחדש אפליקציה אחרי ששיניתם אותה.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">מחפש את אפליקציות ה-AI שלכם...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP לא הצליח לבדוק את אפליקציות ה-AI שלכם. הפעילו שוב את KillerMCP-Setup.exe.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">מחובר</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">לא מחובר</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">דורש בדיקה</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">לא במחשב הזה</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">חיבור</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">ניתוק</sys:String>
+    <sys:String x:Key="Str_Ai_Details">פרטים</sys:String>
+    <sys:String x:Key="Str_Ai_No">לא</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">לחבר את {0}?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP מצא את {0} במחשב הזה. חברו אותו, ו-{0} יוכל להשתמש באפליקציות ובכלים של Killer שלכם.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">אפשר לשנות זאת מאוחר יותר דרך {0} בתפריט התחלה.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} מחובר</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">הפעילו מחדש את {0} כדי להשתמש בו.</sys:String>
 </ResourceDictionary>

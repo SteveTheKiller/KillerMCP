@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">İstemci yapılandırma komutu zaman aşımına uğradı.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">İşlem başlamadı.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">İstemci yapılandırma komutu çok fazla metin döndürdü.</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} hâlâ daha eski bir KillerMCP başlatıyor. Girdiyi güncellemek için yeniden bağlayın.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">{0} bu bilgisayarda bulunamadı.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">Yapay zekâ uygulamalarını bağla</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP, bağlı yapay zekâ uygulamalarında çalışır. Bir uygulamayı değiştirdikten sonra yeniden başlatın.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">Yapay zekâ uygulamalarınız aranıyor...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP yapay zekâ uygulamalarınızı denetleyemedi. KillerMCP-Setup.exe dosyasını yeniden çalıştırın.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Bağlı</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">Bağlı değil</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">İlgilenmeniz gerekiyor</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">Bu bilgisayarda yok</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Bağla</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Bağlantıyı kes</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Ayrıntılar</sys:String>
+    <sys:String x:Key="Str_Ai_No">Hayır</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">{0} bağlansın mı?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP bu bilgisayarda {0} uygulamasını buldu. Bağlarsanız {0}, Killer uygulamalarınızı ve araçlarınızı kullanabilir.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">Bunu daha sonra Başlat menüsündeki {0} ile değiştirebilirsiniz.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} bağlandı</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">Kullanmak için {0} uygulamasını yeniden başlatın.</sys:String>
 </ResourceDictionary>

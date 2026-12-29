@@ -1,0 +1,25 @@
+<n:DialogWindow x:Class="KillerMCP.Notify.AiAppOfferWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:KillerMCP.Localization"
+        xmlns:n="clr-namespace:KillerMCP.Notify"
+        Title="KillerMCP" Icon="Assets/app-icon.ico" Width="520" MinHeight="246" Padding="24,17,24,14" IsSmall="True" Style="{DynamicResource DialogWindow}">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/KillerMCP.Notify;component/DialogStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <TextBlock x:Name="HeadingText" FontFamily="{StaticResource BrandSans}" FontSize="15" TextOptions.TextFormattingMode="Ideal" Margin="0,0,20,0" TextWrapping="Wrap"/>
+        <TextBlock x:Name="BodyText" Grid.Row="1" Margin="0,16,-12,0" FontSize="11" TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" LineHeight="16.5"/>
+        <TextBlock x:Name="LaterText" Grid.Row="2" Margin="0,28,-14,14" FontSize="9.5" TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource DimTextBrush}" TextWrapping="Wrap" LineHeight="14"/>
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="NoButton" Content="{loc:Text Str_Ai_No}" Style="{StaticResource DialogButton}" Margin="0,0,6,0" Click="No_Click"/>
+            <Button x:Name="ConnectButton" Content="{loc:Text Str_Ai_Connect}" Style="{StaticResource DialogPrimaryButton}" Click="Connect_Click"/>
+            <Button x:Name="CloseButton" Content="{loc:Text Str_Close}" Style="{StaticResource DialogButton}" Command="ApplicationCommands.Close" Visibility="Collapsed"/>
+        </StackPanel>
+    </Grid>
+</n:DialogWindow>

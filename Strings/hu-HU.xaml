@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">A kliens konfigurációs parancsa időtúllépés miatt leállt.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">A folyamat nem indult el.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">A kliens konfigurációs parancsa túl sok szöveget adott vissza.</sys:String>
+    <sys:String x:Key="Str_Client_Older">A(z) {0} még egy régebbi KillerMCP-t indít. A bejegyzés frissítéséhez csatlakoztassa újra.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">A(z) {0} nem található ezen a számítógépen.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">MI-alkalmazások csatlakoztatása</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">A KillerMCP a csatlakoztatott MI-alkalmazásokban működik. Módosítás után indítsa újra az alkalmazást.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">MI-alkalmazások keresése...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">A KillerMCP nem tudta ellenőrizni az MI-alkalmazásait. Futtassa újra a KillerMCP-Setup.exe programot.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Csatlakoztatva</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">Nincs csatlakoztatva</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">Figyelmet igényel</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">Nincs ezen a számítógépen</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Csatlakoztatás</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Leválasztás</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Részletek</sys:String>
+    <sys:String x:Key="Str_Ai_No">Nem</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">Csatlakoztatja: {0}?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">A KillerMCP megtalálta ezen a számítógépen: {0}. Ha csatlakoztatja, a(z) {0} használhatja a Killer alkalmazásait és eszközeit.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">Ezt később a Start menü {0} pontjában módosíthatja.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">A(z) {0} csatlakoztatva van</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">A használatához indítsa újra: {0}.</sys:String>
 </ResourceDictionary>

@@ -28,6 +28,7 @@ internal static class McpServer
         var currentVersion = $"{assemblyVersion.Major}.{assemblyVersion.Minor}.{assemblyVersion.Build}";
         BuiltInTools.Status = UpdateChecker.InitialStatus(currentVersion);
         UpdateChecker.StartMonitoring(currentVersion, BuiltInTools.Status, status => BuiltInTools.Status = status);
+        AiAppOffer.StartMonitoring();
         _ = Task.Run(() => IntegrationAdapter.SweepStaleTemporaryFoldersAsync());
         var adaptersReady = RegisterAdaptersAsync(AppCatalog.LoadAsync());
 

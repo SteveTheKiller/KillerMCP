@@ -57,6 +57,8 @@ KillerMCP writes a local JSON Lines log at `%LOCALAPPDATA%\KillerMCP\tool-calls.
 
 KillerMCP connects to Claude Code, Claude Desktop, Codex, Cursor, GitHub Copilot, Gemini CLI, Antigravity and Windsurf. Setup connects the ones it finds. An app you installed later can be connected by asking an agent that already has KillerMCP.
 
+On Windows, **Connect AI apps** in the Start menu shows the eight apps with a button to connect or disconnect each. When KillerMCP finds an app nobody has decided about, a window asks whether to connect it, at most once a day. No is remembered for that app, and closing the window asks again another day.
+
 - `killermcp_list_ai_apps` shows which of the eight are on this computer and which are connected.
 - `killermcp_connect_ai_app` connects or disconnects one app. It changes that app's MCP settings, so clients ask before using it, and the app has to be restarted afterwards.
 - Setup and updates leave an app alone that you disconnected. An update connects no app that didn't have KillerMCP before.

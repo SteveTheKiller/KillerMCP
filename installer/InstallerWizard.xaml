@@ -87,27 +87,7 @@
             <Border Grid.Column="0" Background="{DynamicResource BackgroundBrush}" CornerRadius="7,0,0,7">
                 <Grid>
                     <Border x:Name="SidebarGrain" CornerRadius="7,0,0,7" IsHitTestVisible="False" Opacity="0.24"/>
-                    <Grid Margin="22,16,14,16">
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <icons:AppIcon Source="Resources/app-icon-master.png" Width="96" Height="96" Margin="6,-3,0,-3" HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="NearestNeighbor"><icons:AppIcon.Effect><DropShadowEffect Color="Black" BlurRadius="5" ShadowDepth="2" Opacity="0.9"/></icons:AppIcon.Effect></icons:AppIcon>
-                    <StackPanel Grid.Row="1" Margin="0,6,0,0">
-                        <Grid HorizontalAlignment="Left" FlowDirection="LeftToRight"><TextBlock Foreground="#D8000000" Opacity="0.45" Margin="1,2,-1,-2" IsHitTestVisible="False"><TextBlock.Effect><BlurEffect Radius="3"/></TextBlock.Effect><Run Text="Killer" FontFamily="{StaticResource Wordmark}" FontSize="19.56"/><Run Text="MCP" FontFamily="{StaticResource WordmarkAccent}" FontSize="29.37"/></TextBlock><TextBlock><Run Text="Killer" FontFamily="{StaticResource Wordmark}" FontSize="19.56"/><Run Text="MCP" FontFamily="{StaticResource WordmarkAccent}" FontSize="29.37" Foreground="{DynamicResource AccentLogo}"/></TextBlock></Grid>
-                        <icons:SetupVersionText x:Name="VersionLabel" TextElement.FontFamily="{StaticResource UiFont}" TextElement.FontSize="10.5" TextElement.Foreground="{DynamicResource DimTextBrush}" Margin="1,2,0,0"/>
-                    </StackPanel>
-                    <StackPanel Grid.Row="2" Margin="1,10,0,0">
-                        <TextBlock FontFamily="{StaticResource UiFont}" FontSize="10.5" Foreground="{DynamicResource DimTextBrush}" Text="{loc:Text Str_Setup_WorksWith}" TextWrapping="Wrap"/>
-                        <StackPanel x:Name="AppList" Margin="0,3,0,0">
-                            <TextBlock><Run Text="Killer" Foreground="{DynamicResource TextBrush}"/><Run Text="PDF" Foreground="#00ff66"/></TextBlock>
-                            <TextBlock><Run Text="Killer" Foreground="{DynamicResource TextBrush}"/><Run Text="Notes" Foreground="#bf80ff"/></TextBlock>
-                            <TextBlock><Run Text="Killer" Foreground="{DynamicResource TextBrush}"/><Run Text="Scan" Foreground="#ff901f"/></TextBlock>
-                            <TextBlock><Run Text="Killer" Foreground="{DynamicResource TextBrush}"/><Run Text="Shell" Foreground="#50aee8"/></TextBlock>
-                            <TextBlock><Run Text="The " Foreground="{DynamicResource TextBrush}"/><Run Text="Killendar" Foreground="#ff5555"/></TextBlock>
-                            <TextBlock><Run Text="Killer" Foreground="{DynamicResource TextBrush}"/><Run Text="Bench" Foreground="#fff500"/></TextBlock>
-                            <TextBlock><Run Text="Killer" Foreground="{DynamicResource TextBrush}"/><Run Text="Shot" Foreground="#0affe7"/></TextBlock>
-                        </StackPanel>
-                    </StackPanel>
-                    <TextBlock Grid.Row="3" FontFamily="{StaticResource BrandSans}" FontSize="14" TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource DimTextBrush}" FlowDirection="LeftToRight" Text="© 2026 Steve the Killer"/>
-                    </Grid>
+                    <icons:BrandPane x:Name="Brand"/>
                 </Grid>
             </Border>
             <Grid Grid.Column="1" Margin="8">

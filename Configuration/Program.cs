@@ -12,7 +12,7 @@ if (args.Length == 1 && OperatingSystem.IsLinux() && args[0] is "register" or "u
 bool allApps = args is ["register" or "update" or "unregister", _] && Path.IsPathFullyQualified(args[1]);
 // These work with one app or only look, and always for the KillerMCP beside this configurator.
 bool oneApp = args is ["connect" or "disconnect" or "decline", _, ..];
-if (!allApps && !oneApp && args is not (["status"] or ["status", "--json"]))
+if (!allApps && !oneApp && args is not (["status"] or ["status", "--json"] or ["offer"]))
 {
     Console.Error.WriteLine(OperatingSystem.IsLinux() ? "Usage: killermcp-configure register|unregister"
         : "Usage: KillerMCP.Configure register|update|unregister <absolute KillerMCP executable path>");
@@ -67,6 +67,12 @@ try
             "disconnect" => ClientConfiguration.Disconnect(beside, app),
             _ => ClientConfiguration.Decline(app),
         });
+        return 0;
+    }
+    // The host's own question, so it is not in the usage text.
+    if (args[0] == "offer")
+    {
+        if (ClientConfiguration.NextOffer(beside) is { } offered) Console.WriteLine(offered);
         return 0;
     }
     if (args[0] == "status")

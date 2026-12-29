@@ -26,6 +26,9 @@ namespace KillerMCP.Notify
         /// <summary>Labels the ownerless windows of this process as the repair approval.</summary>
         internal static void UseRepair() => Use(AppName + " Repair Approval", "Repair", string.Empty);
 
+        /// <summary>Labels the ownerless windows of this process as the AI apps list, which a pinned button opens again.</summary>
+        internal static void UseAiApps() => Use(AppName + " AI Apps", "AiApps", App.AiAppsArgument);
+
         private static void Use(string label, string role, string arguments)
         {
             _label = label;

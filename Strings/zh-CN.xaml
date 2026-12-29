@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">客户端配置命令已超时。</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">进程未能启动。</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">客户端配置命令返回的文本过多。</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} 仍会启动旧版 KillerMCP。请重新连接以更新该条目。</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">在此电脑上未找到 {0}。</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">连接 AI 应用</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP 可在已连接的 AI 应用中使用。更改某个应用后，请重启该应用。</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">正在查找你的 AI 应用...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP 无法检查你的 AI 应用。请重新运行 KillerMCP-Setup.exe。</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">已连接</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">未连接</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">需要处理</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">不在此电脑上</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">连接</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">断开连接</sys:String>
+    <sys:String x:Key="Str_Ai_Details">详细信息</sys:String>
+    <sys:String x:Key="Str_Ai_No">否</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">连接 {0}？</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP 在此电脑上找到了 {0}。连接后，{0} 就可以使用你的 Killer 应用和工具。</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">以后可以通过“开始”菜单中的 {0} 更改。</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} 已连接</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">重启 {0} 后即可使用。</sys:String>
 </ResourceDictionary>

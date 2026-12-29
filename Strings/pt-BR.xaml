@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">O comando de configuração do cliente excedeu o tempo limite.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">O processo não foi iniciado.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">O comando de configuração do cliente retornou texto demais.</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} ainda inicia um KillerMCP mais antigo. Conecte-o novamente para atualizar a entrada.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">{0} não foi encontrado neste computador.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">Conectar aplicativos de IA</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">O KillerMCP funciona nos aplicativos de IA conectados. Reinicie o aplicativo depois de alterá-lo.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">Procurando seus aplicativos de IA...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">O KillerMCP não conseguiu verificar seus aplicativos de IA. Execute o KillerMCP-Setup.exe novamente.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Conectado</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">Não conectado</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">Requer atenção</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">Não está neste computador</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Conectar</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Desconectar</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Detalhes</sys:String>
+    <sys:String x:Key="Str_Ai_No">Não</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">Conectar o {0}?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">O KillerMCP encontrou o {0} neste computador. Conecte-o, e o {0} poderá usar seus aplicativos e ferramentas Killer.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">Você pode mudar isso depois em {0} no menu Iniciar.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} está conectado</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">Reinicie o {0} para usá-lo.</sys:String>
 </ResourceDictionary>

@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">Tidsgränsen för klientens konfigurationskommando överskreds.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">Processen startade inte.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Klientens konfigurationskommando returnerade för mycket text.</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} startar fortfarande en äldre KillerMCP. Anslut den igen för att uppdatera posten.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">{0} hittades inte på den här datorn.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">Anslut AI-appar</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP fungerar i de AI-appar som är anslutna. Starta om en app när du har ändrat den.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">Letar efter dina AI-appar...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP kunde inte kontrollera dina AI-appar. Kör KillerMCP-Setup.exe igen.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Ansluten</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">Inte ansluten</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">Behöver ses över</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">Finns inte på den här datorn</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Anslut</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Koppla från</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Information</sys:String>
+    <sys:String x:Key="Str_Ai_No">Nej</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">Ansluta {0}?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP hittade {0} på den här datorn. Anslut den så kan {0} använda dina Killer-appar och verktyg.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">Du kan ändra detta senare med {0} på Start-menyn.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} är ansluten</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">Starta om {0} för att använda den.</sys:String>
 </ResourceDictionary>

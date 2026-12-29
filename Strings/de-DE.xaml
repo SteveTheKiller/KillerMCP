@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">Zeitüberschreitung beim Konfigurationsbefehl des Clients.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">Der Prozess wurde nicht gestartet.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Der Konfigurationsbefehl des Clients hat zu viel Text zurückgegeben.</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} startet noch ein älteres KillerMCP. Verbinden Sie es erneut, um den Eintrag zu aktualisieren.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">{0} wurde auf diesem Computer nicht gefunden.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">KI-Apps verbinden</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP funktioniert in den verbundenen KI-Apps. Starten Sie eine App neu, nachdem Sie sie geändert haben.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">Ihre KI-Apps werden gesucht...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP konnte Ihre KI-Apps nicht prüfen. Führen Sie KillerMCP-Setup.exe erneut aus.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Verbunden</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">Nicht verbunden</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">Bitte prüfen</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">Nicht auf diesem Computer</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Verbinden</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Trennen</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Details</sys:String>
+    <sys:String x:Key="Str_Ai_No">Nein</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">{0} verbinden?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP hat {0} auf diesem Computer gefunden. Nach dem Verbinden kann {0} Ihre Killer-Apps und deren Tools verwenden.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">Sie können das später über {0} im Startmenü ändern.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} ist verbunden</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">Starten Sie {0} neu, um es zu verwenden.</sys:String>
 </ResourceDictionary>

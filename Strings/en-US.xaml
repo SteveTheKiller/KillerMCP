@@ -246,4 +246,25 @@
     <sys:String x:Key="Str_Client_CommandTimeout">Client configuration command timed out.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">Process did not start.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Client configuration command returned too much text.</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} still starts an older KillerMCP. Connect it again to update the entry.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">{0} was not found on this computer.</sys:String>
+
+    <!-- The list of AI apps and the question about a new one. -->
+    <sys:String x:Key="Str_Ai_Title">Connect AI apps</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP works in the AI apps that are connected. Restart an app after you change it.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">Looking for your AI apps...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP could not check your AI apps. Run KillerMCP-Setup.exe again.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Connected</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">Not connected</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">Needs attention</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">Not on this computer</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Connect</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Disconnect</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Details</sys:String>
+    <sys:String x:Key="Str_Ai_No">No</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">Connect {0}?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP found {0} on this computer. Connect it, and {0} can use your Killer apps and tools.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">You can change this later with {0} in the Start menu.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} is connected</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">Restart {0} to use it.</sys:String>
 </ResourceDictionary>

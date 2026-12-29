@@ -16,6 +16,7 @@ internal static class AiAppChecks
             var alone = CopyHost(Path.Combine(root, "alone"), withConfigurator: false);
             var installed = CopyHost(Path.Combine(root, "installed"), withConfigurator: true);
             await ToolsAsync(installed, Path.Combine(root, "apps"));
+            Offers(Path.GetDirectoryName(installed)!);
 
             // Without the configurator the answer says what is missing, not that something failed.
             await using var host = Start(alone, Path.Combine(root, "none"));
@@ -24,6 +25,20 @@ internal static class AiAppChecks
         }
         finally { try { Directory.Delete(root, true); } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { } }
         Console.WriteLine("PASS: AI app tools.");
+    }
+
+    // Only an installed KillerMCP asks about a new app, and a test host never does with the real user's choices.
+    private static void Offers(string folder)
+    {
+        string? nothing(string name) => null;
+        string? testHost(string name) => name == "KILLERMCP_UPDATE_CACHE" ? "update.json" : null;
+        Check(!KillerMCP.AiAppOffer.CanAsk(folder, nothing), "It asked without the window.");
+        var notifier = Path.Combine(folder, "KillerMCP.Notify.exe");
+        File.WriteAllText(notifier, "stand-in");
+        Check(KillerMCP.AiAppOffer.CanAsk(folder, nothing) == OperatingSystem.IsWindows(), "An installed KillerMCP did not ask.");
+        Check(!KillerMCP.AiAppOffer.CanAsk(folder, testHost), "A test host asked.");
+        if (OperatingSystem.IsWindows()) Check(KillerMCP.AiAppOffer.CanAsk(folder, name => testHost(name) ?? "ai-apps.json"), "A test host with its own choices did not ask.");
+        File.Delete(notifier);
     }
 
     private static async Task ToolsAsync(string executable, string folder)

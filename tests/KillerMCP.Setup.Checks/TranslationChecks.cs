@@ -19,8 +19,8 @@ internal static class TranslationChecks
         "codex mcp remove killermcp", "codex mcp get killermcp",
     };
 
-    // Messages no window shows: a programming error and the test-only install folder.
-    private static readonly string[] NeverShown = { "Unknown update behavior.", "A product name is required.","The test install directory must be inside the tempo", "KillerMCP executable path must be absolute.", "Client configuration and executable paths must be absolute." };
+    // Messages no window shows: a programming error, the test-only install folder and an app name typed wrong in a terminal.
+    private static readonly string[] NeverShown = { "KillerMCP can connect", "Unknown update behavior.", "A product name is required.","The test install directory must be inside the tempo", "KillerMCP executable path must be absolute.", "Client configuration and executable paths must be absolute." };
 
     public static void Run()
     {

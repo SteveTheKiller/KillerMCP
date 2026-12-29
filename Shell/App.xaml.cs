@@ -13,6 +13,10 @@ public partial class App : Application
     private static readonly string WakeName = @"Local\KillerMCP-UpdateWindow-Wake-" + Sid;
     private static readonly string HandoffLockName = @"Local\KillerMCP-UpdateWindow-Handoff-" + Sid;
     private static readonly string NoticeOpenedName = @"Local\KillerMCP-UpdateNotice-Opened-" + Sid;
+    /// <summary>Opens the list of AI apps. The Start menu entry has it.</summary>
+    internal const string AiAppsArgument = "--connect-ai-apps";
+    /// <summary>With an app's name behind it, asks about that app. The host has it (Services/AiAppOffer.cs).</summary>
+    internal const string OfferArgument = "--offer-ai-app";
     private Mutex? _instance;
     private EventWaitHandle? _wake;
     private RegisteredWaitHandle? _wakeWait;
@@ -30,7 +34,9 @@ public partial class App : Application
         base.OnStartup(e);
         if (index < 0)
         {
-            StartUpdate(e.Args);
+            if (e.Args.Length > 0 && e.Args[0] == AiAppsArgument) StartAiApps(null);
+            else if (e.Args.Length > 0 && e.Args[0] == OfferArgument) StartAiApps(e.Args.Length > 1 ? e.Args[1] : string.Empty);
+            else StartUpdate(e.Args);
             return;
         }
 
@@ -67,6 +73,34 @@ public partial class App : Application
             Shutdown(approved ? 0 : 1);
         };
         confirm.Show();
+    }
+
+    /// <summary>The list of AI apps, or the question about the one the host found. Each has one window per session: opening the
+    /// list again brings it forward, and a second question waits for another day.</summary>
+    private void StartAiApps(string? offered)
+    {
+        string? app = AiApps.Known(offered);
+        if (offered is not null && app is null) { Shutdown(1); return; }
+        _wake = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\KillerMCP-" + (app is null ? "AiApps-" : "AiAppOffer-") + Sid, out bool first);
+        if (!first)
+        {
+            if (app is null) _wake.Set();
+            Shutdown();
+            return;
+        }
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        TaskbarIdentity.UseAiApps();
+        DialogWindow window = app is null ? new AiAppsWindow() : new AiAppOfferWindow(app, new AiApps());
+        MainWindow = window;
+        // A change that is still running finishes first, so closing the window never leaves an app's settings half done.
+        window.Closed += async (_, _) =>
+        {
+            try { await window.Pending; } catch { }
+            Shutdown();
+        };
+        if (app is null) _wakeWait = ThreadPool.RegisterWaitForSingleObject(_wake, (_, _) => Dispatcher.BeginInvoke(new Action(() => { if (window.IsLoaded) window.ShowFront(); })),
+            null, Timeout.Infinite, false);
+        window.ShowFront();
     }
 
     private void StartUpdate(string[] args)

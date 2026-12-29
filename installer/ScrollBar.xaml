@@ -5,7 +5,7 @@
     <Style x:Key="MessageFocus">
         <Setter Property="Control.Template"><Setter.Value><ControlTemplate><a11y:FocusRing Margin="-6,-4"/></ControlTemplate></Setter.Value></Setter>
     </Style>
-    <!-- The same family scrollbar as in Shell\UpdateWindow.xaml, for a setup message too long for the screen. -->
+    <!-- The same family scrollbar as in Shell\DialogStyles.xaml, for a setup message too long for the screen. -->
     <Style TargetType="ScrollBar">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Width" Value="12"/>

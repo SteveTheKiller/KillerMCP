@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">Tidsavbrudd for klientens konfigurasjonskommando.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">Prosessen startet ikke.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Klientens konfigurasjonskommando returnerte for mye tekst.</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} starter fortsatt en eldre KillerMCP. Koble den til på nytt for å oppdatere oppføringen.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">{0} ble ikke funnet på denne datamaskinen.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">Koble til KI-apper</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP fungerer i KI-appene som er koblet til. Start en app på nytt etter at du har endret den.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">Ser etter KI-appene dine...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP kunne ikke kontrollere KI-appene dine. Kjør KillerMCP-Setup.exe på nytt.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Koblet til</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">Ikke koblet til</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">Trenger tilsyn</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">Ikke på denne datamaskinen</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Koble til</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Koble fra</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Detaljer</sys:String>
+    <sys:String x:Key="Str_Ai_No">Nei</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">Koble til {0}?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP fant {0} på denne datamaskinen. Koble den til, så kan {0} bruke Killer-appene og verktøyene dine.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">Du kan endre dette senere med {0} på Start-menyen.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} er koblet til</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">Start {0} på nytt for å bruke den.</sys:String>
 </ResourceDictionary>

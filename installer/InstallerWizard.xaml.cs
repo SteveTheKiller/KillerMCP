@@ -36,7 +36,7 @@ namespace KillerMCP.Setup
             TaskbarIdentity.Track(this);
             ScreenRoom.Attach(this, shadow: 8);
             ScreenRoom.ScrollByKeyboard(StatusScroller);
-            VersionLabel.SetVersion(Program.CurrentVersion);
+            Brand.Version = Program.CurrentVersion;
             InstallLocation.Text = destination;
             ImageBrush grain = CreateGrain();
             GrainLayer.Background = grain;

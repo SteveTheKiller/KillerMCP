@@ -20,6 +20,7 @@ try
 {
     ClientAccessChecks.Run();
     TranslationChecks.Run();
+    AiAppsChecks.Run(Path.Combine(root, "ai-apps"));
 
     // The repair approval shows what the agent chose: the target, the tier and the exact command.
     var approval = KillerMCP.Notify.RepairApprovalText.Parse(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new Dictionary<string, object>

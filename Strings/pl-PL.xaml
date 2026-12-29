@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">Polecenie konfiguracji klienta przekroczyło limit czasu.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">Proces nie został uruchomiony.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Polecenie konfiguracji klienta zwróciło zbyt dużo tekstu.</sys:String>
+    <sys:String x:Key="Str_Client_Older">Aplikacja {0} nadal uruchamia starszy program KillerMCP. Połącz ją ponownie, aby zaktualizować wpis.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">Nie znaleziono aplikacji {0} na tym komputerze.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">Połącz aplikacje AI</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP działa w połączonych aplikacjach AI. Po zmianie uruchom aplikację ponownie.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">Wyszukiwanie aplikacji AI...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP nie może sprawdzić aplikacji AI. Uruchom ponownie KillerMCP-Setup.exe.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Połączono</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">Nie połączono</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">Wymaga uwagi</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">Brak na tym komputerze</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Połącz</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Rozłącz</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Szczegóły</sys:String>
+    <sys:String x:Key="Str_Ai_No">Nie</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">Połączyć {0}?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP znalazł na tym komputerze aplikację {0}. Po połączeniu {0} może używać Twoich aplikacji i narzędzi Killer.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">Możesz to później zmienić za pomocą pozycji {0} w menu Start.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">Połączono aplikację {0}</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">Uruchom ponownie {0}, aby z tego korzystać.</sys:String>
 </ResourceDictionary>

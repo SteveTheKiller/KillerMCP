@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">Lệnh cấu hình ứng dụng khách đã hết thời gian chờ.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">Tiến trình đã không bắt đầu.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Lệnh cấu hình ứng dụng khách trả về quá nhiều văn bản.</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} vẫn khởi động một KillerMCP cũ hơn. Hãy kết nối lại để cập nhật mục này.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">Không tìm thấy {0} trên máy tính này.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">Kết nối ứng dụng AI</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP hoạt động trong các ứng dụng AI đã kết nối. Hãy khởi động lại ứng dụng sau khi bạn thay đổi.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">Đang tìm các ứng dụng AI của bạn...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP không kiểm tra được các ứng dụng AI của bạn. Hãy chạy lại KillerMCP-Setup.exe.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Đã kết nối</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">Chưa kết nối</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">Cần chú ý</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">Không có trên máy tính này</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Kết nối</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Ngắt kết nối</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Chi tiết</sys:String>
+    <sys:String x:Key="Str_Ai_No">Không</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">Kết nối {0}?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP đã tìm thấy {0} trên máy tính này. Khi kết nối, {0} có thể dùng các ứng dụng và công cụ Killer của bạn.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">Bạn có thể thay đổi sau bằng {0} trong menu Start.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} đã được kết nối</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">Hãy khởi động lại {0} để sử dụng.</sys:String>
 </ResourceDictionary>

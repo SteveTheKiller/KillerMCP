@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace KillerMCP.Configuration;
@@ -9,7 +10,7 @@ namespace KillerMCP.Configuration;
 /// </summary>
 internal sealed class ClientChoices
 {
-    /// <summary>Seen, and the user has not decided.</summary>
+    /// <summary>Seen, and the user has not decided. The time of the last question can stand behind it.</summary>
     internal const string New = "new";
     /// <summary>KillerMCP was in this app's settings the last time anybody looked.</summary>
     internal const string Connected = "connected";
@@ -23,6 +24,15 @@ internal sealed class ClientChoices
     internal ClientChoices(string? path) => this.path = path;
 
     internal bool Active => path is not null;
+
+    internal static bool IsNew(string? choice) => choice is not null && (choice == New || choice.StartsWith(New + " ", StringComparison.Ordinal));
+
+    internal static string AskedAt(DateTimeOffset moment) => New + " " + moment.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
+
+    /// <summary>The question about this app came up within a day. A time ahead of the clock doesn't count.</summary>
+    internal static bool AskedRecently(string? choice, DateTimeOffset now) => IsNew(choice)
+        && DateTimeOffset.TryParse(choice![New.Length..], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var asked)
+        && now - asked < TimeSpan.FromDays(1) && asked - now < TimeSpan.FromMinutes(5);
 
     /// <summary>Changes the choices and returns them as saved. Null when they cannot be read or saved.</summary>
     internal IReadOnlyDictionary<string, string>? Update(Action<Dictionary<string, string>> change, bool replaceUnreadable = false)

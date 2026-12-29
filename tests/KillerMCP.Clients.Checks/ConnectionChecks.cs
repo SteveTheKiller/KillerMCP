@@ -15,6 +15,7 @@ internal static class ConnectionChecks
         ChoicesAreRemembered(Folder(scratch, "choices"));
         ChoicesAtTheSameMoment(Folder(scratch, "same-moment"));
         OffersNeedTheAppItself(Folder(scratch, "offers"));
+        OneQuestionADay(Folder(scratch, "questions"));
         TestRunsKeepNoChoices(Folder(scratch, "redirected"));
         Commands(Folder(scratch, "commands"));
     }
@@ -182,6 +183,44 @@ internal static class ConnectionChecks
         Equal("GitHub Copilot,Gemini CLI,Antigravity", Offered());
     }
 
+    // What the host asks before it opens the offer window. Whoever gets a name has to show it.
+    private static void OneQuestionADay(string root)
+    {
+        var (executable, home, environment) = Computer(root);
+        var now = new DateTimeOffset(2026, 12, 29, 9, 0, 0, TimeSpan.Zero);
+        string? Next(double hours) => ClientConfiguration.NextOffer(executable, environment, now.AddHours(hours));
+        Equal(null, Next(0));
+        Folder(home, ".cursor");
+        Folder(home, Path.Combine(".codeium", "windsurf"));
+
+        // Several hosts look at the same moment, and one of them gets the question.
+        Equal("Cursor", string.Join(",", Enumerable.Range(0, 6).AsParallel().WithDegreeOfParallelism(6).Select(_ => Next(0)).OfType<string>()));
+        // The window was closed without an answer, so it asks again another day. For an agent that lists the apps the offer stays open.
+        Equal(null, Next(23));
+        Equal(true, ClientConfiguration.Status(executable, environment).Single(app => app.Name == "Cursor").Offer);
+        Equal("Cursor", Next(25));
+        Equal(null, Next(26));
+        // A no is final and frees the next question, as a yes does.
+        ClientConfiguration.Decline("Cursor", environment);
+        Equal("Windsurf", Next(26));
+        ClientConfiguration.Connect(executable, "Windsurf", environment);
+        Equal(null, Next(300));
+        // A clock that was wrong and is right again doesn't hold a question back.
+        Folder(home, ".copilot");
+        Equal("GitHub Copilot", Next(9000));
+        Equal("GitHub Copilot", Next(301));
+        // An update leaves an app that was only asked about to the question, and setup by hand connects it.
+        ClientConfiguration.UpdateAll(executable, environment);
+        Equal("notConnected", State(executable, environment, "GitHub Copilot"));
+        ClientConfiguration.RegisterAll(executable, environment);
+        Equal("connected", State(executable, environment, "GitHub Copilot"));
+        // Gone and back is new, even when nothing but this looked in between.
+        Directory.Delete(Path.Combine(home, ".cursor"), true);
+        Equal(null, Next(302));
+        Folder(home, ".cursor");
+        Equal("Cursor", Next(302));
+    }
+
     private static void TestRunsKeepNoChoices(string root)
     {
         // A run with redirected settings files must never read or change the real user's choices.
@@ -239,6 +278,8 @@ internal static class ConnectionChecks
         Equal(0, Run("disconnect", "Cursor").Code);
         Equal(false, HasEntry(settings["KILLERMCP_TEST_CURSOR_CONFIG"]));
         Equal("KillerMCP won't offer to connect Windsurf again.", Run("decline", "Windsurf").Output);
+        Equal("Claude Desktop", Run("offer").Output);
+        Equal(string.Empty, Run("offer").Output);
 
         // Setup's own call says what it looked for and didn't find, and leaves the two apps above alone.
         var registered = Run("register", host);
@@ -272,7 +313,7 @@ internal static class ConnectionChecks
         Equal(1, missing.Code);
         Equal("Codex was not found on this computer.", missing.Error);
         Equal(1, Run("connect", "Notepad").Code);
-        foreach (var wrong in new string[][] { [], ["connect"], ["status", "Cursor"], ["nonsense"] }) Equal(2, Run(wrong).Code);
+        foreach (var wrong in new string[][] { [], ["connect"], ["status", "Cursor"], ["offer", "Cursor"], ["nonsense"] }) Equal(2, Run(wrong).Code);
     }
 
     private static (string Executable, string Home, Dictionary<string, string?> Environment) Computer(string root)

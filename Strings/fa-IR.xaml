@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">مهلت فرمان پیکربندی کلاینت تمام شد.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">فرایند شروع نشد.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">فرمان پیکربندی کلاینت متن بیش از حد برگرداند.</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} هنوز نسخه قدیمی‌تری از KillerMCP را اجرا می‌کند. برای به‌روزرسانی ورودی، دوباره آن را متصل کنید.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">{0} در این رایانه پیدا نشد.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">اتصال برنامه‌های هوش مصنوعی</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP در برنامه‌های هوش مصنوعی متصل کار می‌کند. پس از تغییر هر برنامه، آن را دوباره راه‌اندازی کنید.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">در حال جست‌وجوی برنامه‌های هوش مصنوعی شما...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP نتوانست برنامه‌های هوش مصنوعی شما را بررسی کند. KillerMCP-Setup.exe را دوباره اجرا کنید.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">متصل</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">متصل نیست</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">نیازمند بررسی</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">در این رایانه نیست</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">اتصال</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">قطع اتصال</sys:String>
+    <sys:String x:Key="Str_Ai_Details">جزئیات</sys:String>
+    <sys:String x:Key="Str_Ai_No">نه</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">{0} متصل شود؟</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP برنامه {0} را در این رایانه پیدا کرد. با اتصال آن، {0} می‌تواند از برنامه‌ها و ابزارهای Killer شما استفاده کند.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">بعداً می‌توانید این را از {0} در منوی شروع تغییر دهید.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} متصل شد</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">برای استفاده، {0} را دوباره راه‌اندازی کنید.</sys:String>
 </ResourceDictionary>

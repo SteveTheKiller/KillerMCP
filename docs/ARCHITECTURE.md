@@ -45,7 +45,7 @@ Tool calls retain cancellation by request ID. App and network calls run asynchro
 | --- | --- | --- |
 | `KillerMCP.csproj` | `KillerMCP` | Cross-platform MCP host |
 | `Configuration/KillerMCP.Configure.csproj` | `KillerMCP.Configure` | Show which AI apps are connected, and connect or disconnect one or all of them |
-| `Shell/KillerMCP.Notify.csproj` | `KillerMCP.Notify.exe` | Independent Windows tray, update and repair approval process |
+| `Shell/KillerMCP.Notify.csproj` | `KillerMCP.Notify.exe` | Independent Windows process for the tray, updates, repair approvals and the AI app windows |
 | `installer/KillerMCP.Setup.csproj` | `KillerMCP-Setup.exe` | Install, repair, update and remove the Windows package |
 
 The configuration helper keeps its `register|unregister <absolute host path>` command and exit codes. The notifier keeps its existing launch arguments and can outlive an agent-host process. Packaging preserves these executable names.

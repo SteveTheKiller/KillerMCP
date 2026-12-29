@@ -210,6 +210,9 @@ namespace KillerMCP.Setup
                 }
                 RegisterInstalledApp(destination);
                 UpdateBootstrap.Register(destination);
+                // KillerMCP works without it, so an account that may not write there still gets the install.
+                try { StartMenuEntry.Create(StartMenu(destination), destination); }
+                catch (Exception exception) { Console.Error.WriteLine("The Start menu entry was not made: " + (exception.InnerException ?? exception).Message); }
                 // The new version is in place and registered. A backup that cannot be removed now is left for
                 // the next install to clear instead of failing an install that succeeded.
                 if (movedPrevious)
@@ -519,6 +522,11 @@ namespace KillerMCP.Setup
 
         private static string RegistryPath(string destination) => TestRoot() is null ? UninstallRegistryPath : @"Software\KillerMCP\InstallerTests\" + Path.GetFileName(Path.GetDirectoryName(destination));
 
+        // A test install keeps its Start menu entry inside its own folder.
+        private static string StartMenu(string destination) => TestRoot() is null
+            ? Environment.GetFolderPath(Environment.SpecialFolder.Programs)
+            : Path.Combine(Path.GetDirectoryName(destination)!, "Start Menu");
+
         private static void RegisterInstalledApp(string destination)
         {
             string setup = SetupCopyPath(destination);
@@ -635,6 +643,8 @@ namespace KillerMCP.Setup
             string aside = SetupAside(destination);
             SetupCopy.RemoveLeftovers(aside);
             UpdateBootstrap.Unregister(destination);
+            try { StartMenuEntry.Remove(StartMenu(destination), destination); }
+            catch (Exception exception) { Console.Error.WriteLine("The Start menu entry was not removed: " + (exception.InnerException ?? exception).Message); }
             SetupCopy.Remove(SetupCopyPath(destination), aside, SetupMoveRetry);
             Registry.CurrentUser.DeleteSubKeyTree(RegistryPath(destination), false);
         }

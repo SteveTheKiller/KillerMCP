@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">El comando de configuración del cliente agotó el tiempo de espera.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">El proceso no se inició.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">El comando de configuración del cliente devolvió demasiado texto.</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} todavía inicia un KillerMCP anterior. Conéctalo de nuevo para actualizar la entrada.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">No se encontró {0} en este equipo.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">Conectar aplicaciones de IA</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP funciona en las aplicaciones de IA conectadas. Reinicia la aplicación después de cambiarla.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">Buscando tus aplicaciones de IA...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP no pudo comprobar tus aplicaciones de IA. Ejecuta KillerMCP-Setup.exe de nuevo.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Conectada</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">No conectada</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">Requiere atención</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">No está en este equipo</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Conectar</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Desconectar</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Detalles</sys:String>
+    <sys:String x:Key="Str_Ai_No">No</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">¿Conectar {0}?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP encontró {0} en este equipo. Si lo conectas, {0} podrá usar tus aplicaciones y herramientas Killer.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">Puedes cambiarlo más tarde con {0} en el menú Inicio.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} ya está conectado</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">Reinicia {0} para usarlo.</sys:String>
 </ResourceDictionary>

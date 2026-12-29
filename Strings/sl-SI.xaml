@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">Ukaz za konfiguracijo odjemalca je potekel.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">Proces se ni zagnal.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Ukaz za konfiguracijo odjemalca je vrnil preveč besedila.</sys:String>
+    <sys:String x:Key="Str_Client_Older">Aplikacija {0} še vedno zaganja starejši KillerMCP. Znova jo povežite, da posodobite vnos.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">Aplikacije {0} ni bilo mogoče najti v tem računalniku.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">Povezovanje aplikacij UI</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP deluje v povezanih aplikacijah UI. Po spremembi aplikacijo znova zaženite.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">Iskanje vaših aplikacij UI...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP ni mogel preveriti vaših aplikacij UI. Znova zaženite KillerMCP-Setup.exe.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Povezano</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">Ni povezano</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">Zahteva pozornost</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">Ni v tem računalniku</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Poveži</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Prekini povezavo</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Podrobnosti</sys:String>
+    <sys:String x:Key="Str_Ai_No">Ne</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">Želite povezati {0}?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP je v tem računalniku našel aplikacijo {0}. Če jo povežete, lahko {0} uporablja vaše aplikacije in orodja Killer.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">To lahko pozneje spremenite z možnostjo {0} v meniju Start.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">Aplikacija {0} je povezana</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">Za uporabo znova zaženite {0}.</sys:String>
 </ResourceDictionary>

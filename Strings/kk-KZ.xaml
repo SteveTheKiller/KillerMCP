@@ -236,4 +236,24 @@
     <sys:String x:Key="Str_Client_CommandTimeout">Клиент конфигурациясы пәрмені күту уақытынан асып кетті.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">Процесс басталмады.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Клиент конфигурациясы пәрмені тым көп мәтін қайтарды.</sys:String>
+    <sys:String x:Key="Str_Client_Older">{0} әлі де ескі KillerMCP нұсқасын іске қосады. Жазбаны жаңарту үшін оны қайта қосыңыз.</sys:String>
+    <sys:String x:Key="Str_Client_NotFound">{0} бұл компьютерден табылмады.</sys:String>
+
+    <sys:String x:Key="Str_Ai_Title">ЖИ қолданбаларын қосу</sys:String>
+    <sys:String x:Key="Str_Ai_Intro">KillerMCP қосылған ЖИ қолданбаларында жұмыс істейді. Қолданбаны өзгерткен соң, оны қайта іске қосыңыз.</sys:String>
+    <sys:String x:Key="Str_Ai_Looking">ЖИ қолданбалары ізделуде...</sys:String>
+    <sys:String x:Key="Str_Ai_Unreadable">KillerMCP ЖИ қолданбаларын тексере алмады. KillerMCP-Setup.exe файлын қайта іске қосыңыз.</sys:String>
+    <sys:String x:Key="Str_Ai_State_Connected">Қосылған</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotConnected">Қосылмаған</sys:String>
+    <sys:String x:Key="Str_Ai_State_NeedsAttention">Назар аудару қажет</sys:String>
+    <sys:String x:Key="Str_Ai_State_NotInstalled">Бұл компьютерде жоқ</sys:String>
+    <sys:String x:Key="Str_Ai_Connect">Қосу</sys:String>
+    <sys:String x:Key="Str_Ai_Disconnect">Ажырату</sys:String>
+    <sys:String x:Key="Str_Ai_Details">Толығырақ</sys:String>
+    <sys:String x:Key="Str_Ai_No">Жоқ</sys:String>
+    <sys:String x:Key="Str_Ai_OfferHeading">{0} қосылсын ба?</sys:String>
+    <sys:String x:Key="Str_Ai_OfferBody">KillerMCP бұл компьютерден {0} қолданбасын тапты. Оны қоссаңыз, {0} Killer қолданбалары мен құралдарын пайдалана алады.</sys:String>
+    <sys:String x:Key="Str_Ai_OfferLater">Мұны кейін «Бастау» мәзіріндегі {0} арқылы өзгерте аласыз.</sys:String>
+    <sys:String x:Key="Str_Ai_DoneHeading">{0} қосылды</sys:String>
+    <sys:String x:Key="Str_Ai_Restart">Пайдалану үшін {0} қолданбасын қайта іске қосыңыз.</sys:String>
 </ResourceDictionary>
