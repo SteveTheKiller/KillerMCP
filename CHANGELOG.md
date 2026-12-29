@@ -10,64 +10,38 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ### Security
 
-- File reads and searches refuse `.npmrc`, `.pypirc`, `.netrc` and `.git-credentials` in every folder, and a project's `.yarnrc.yml` or `NuGet.Config` when it holds a sign-in.
-- They also refuse private keys in every folder: SSH key files such as `id_rsa`, and any other file with a private key in it.
+- File reads and searches refuse private keys and saved sign-ins, such as `id_rsa`, `.npmrc` and `.git-credentials`, in every folder.
 
 ### Fixed
 
-- `killer_create_pdf` leaves a page's own styles alone, prints no second heading, and takes the title from the page when none is given.
-- When `killer_create_pdf` leaves out web fonts, pictures or scripts, its answer names them instead of only saying that it worked.
-- In Claude Code, tools loaded with `killermcp_load_tools` show up under their own names. For apps that don't show them, the answer tells the agent how to run them.
-- Setup recognizes the KillerMCP entry that Antigravity writes itself, and no longer calls it a different connection.
-- Setup and updates no longer connect an AI app again that you disconnected, and an update connects no new ones by itself.
-- A refused tool call names every wrong or missing argument at once, with the ones the tool accepts.
-- Tools that can't use what they were given, such as a date that doesn't exist, broken Base64 or a reversed address range, say what is wrong and what they take instead of failing.
-- When a filter for the event log or for process details finds nothing, the answer no longer claims that there are more matches. It says when some entries weren't looked at.
-- Tools no longer take half a second longer when the call log can't be written.
-- PDFs made from HTML, notes and reports name KillerPDF as their creator, and no longer carry the browser's details.
-- `killerpdf_set_metadata` can empty a property, such as the author's name.
-- With KillerPDF 2.0.2 or later, document details, text search, accessibility and the other PDF reports open password-protected files.
-- Tools that save a report as a note ask for KillerNotes before they scan or read anything.
-- The `storage` check of `killerbench_check` works again. It failed for every drive.
-- `killerbench_review` can review a scheduled task again. It took the task's folder for a file path and refused every call.
-- When KillerBench crashes, runs out of time or can't do a check, scan or review, the call comes back as an error instead of a finished job.
-- With KillerBench 2.0.1 or later, an answer names the checks that need administrator rights.
-- `killerbench_evidence` can open the workflow journals, task journals and problem records that KillerBench saves in its own folder.
-- KillerBench results that only need attention are no longer called failed, and a check that didn't run is not saved as a note.
-- `killermcp_find_tools` also searches a tool's group and the values it takes, so "windows update failed" finds the KillerBench checks.
-- KillerBench tools name the option they don't take and the ones they do.
-- The .rpm no longer names the computer it was built on.
-- `killershell_hash_file` says when the path is a folder, and the PDF crop and region tools explain the four numbers of their `box`.
-- `generate_lorem_ipsum` says that its limit of 20 words is for each sentence.
-- When `killernotes_convert` would lose formatting, its answer names `allowLoss` instead of KillerNotes' own `--allow-loss`.
-- Colors and MAC addresses can have capital letters, fixed words can be in any case, and `tags` can be a list.
-- Tools accept the name a related tool uses for the same argument, such as `path` and `root`.
-- `killerpdf_export` lists what could not carry over exactly, and `killerpdf_set_bookmarks` describes the file it reads.
-- When KillerPDF asks for a password or another setting, the answer names the tool's own parameter instead of an option such as `--password`.
-- `killerpdf_compare_structure` says that it doesn't compare page rotation, comments or form fields.
+- PDFs from HTML keep the page's own styles and title, and the answer names any fonts, pictures or scripts left out.
+- Claude Code shows the tools it loads under their own names, and other AI apps are told how to run them.
+- Setup and updates leave AI apps you disconnected alone, and recognize the entry Antigravity writes itself.
+- KillerBench's storage check and scheduled task review work, and a crash or timeout comes back as an error.
+- `killerbench_evidence` opens KillerBench's own journals, and with KillerBench 2.0.1 answers name the checks that need administrator rights.
+- With KillerPDF 2.0.2 or later, the PDF reports open password-protected files.
+- A refused call names everything that is wrong at once, and what the tool takes.
+- Arguments can have capital letters or the name a related tool uses, and `tags` can be a list.
+- Answers from the event log, process details and the PDF tools say what was left out or not checked.
+- `killermcp_find_tools` also searches a tool's group and the values it takes.
 
 ### Changed
 
-- KillerBench answers are short and say what they leave out. `fullEvidence` returns everything, which used to fill an agent's memory with up to 3 MB.
-- Every name in a KillerScan answer starts with a small letter, such as `ipAddress` and `latencyMs`. Before, some started with a capital.
-- In `test_regex`, a dot stops at the end of a line unless `dotAll` is set, as in most other regex tools.
-- `killerscan_list_history` lists the newest 50 scans, or up to 500 with `limit`.
-- `killernotes_list` leaves out the text of the notes unless `previews` asks for it.
-- With a KillerPDF older than 2.0.2, `killerpdf_set_metadata` says that the old values can still be read in the new file.
-- When you move through setup, updates, and repair approvals with the keyboard, the marked button has a frame on its own round edge, as in the other Killer apps. Clicking a marked button hides the frame.
-- Under a Windows contrast theme, the tray menu takes the theme's own colors.
+- KillerBench answers are short, and `fullEvidence` returns everything.
+- `killerscan_list_history` lists the newest 50 scans, and `killernotes_list` leaves out the text unless `previews` is set.
+- Every name in a KillerScan answer starts with a small letter, such as `ipAddress`.
+- In `test_regex`, a dot stops at the end of a line unless `dotAll` is set.
+- Buttons marked with the keyboard have a round frame, and the tray menu follows Windows contrast themes.
 
 ### Added
 
-- On Windows, Connect AI apps in the Start menu lists your AI apps and connects or disconnects each one with a button.
-- When KillerMCP finds a new AI app on Windows, it asks whether to connect it. It remembers a no.
-- Your agent can connect KillerMCP to an AI app you installed later, such as Antigravity, or disconnect one. On Linux, `killermcp-configure` does the same for a single app.
-- `killermcp_describe_tool` shows everything one tool takes, for AI apps that don't show the tools they load.
-- `killer_create_pdf` can make the PDF from a local HTML file, with the pictures, fonts and CSS files from that file's own folder.
-- `killer_create_pdf` takes an author, subject and keywords, has settings for the heading and the plain styles, and answers with the page count.
-- With KillerPDF 2.0.2 or later, `killerpdf_set_metadata` also sets the producer.
+- On Windows, Connect AI apps in the Start menu connects or disconnects each AI app, and KillerMCP asks about new ones.
+- Your agent can connect or disconnect an AI app too. On Linux, `killermcp-configure` does it for a single app.
+- `killer_create_pdf` takes a local HTML file with its pictures, fonts and CSS, and sets the author, subject and keywords.
+- `killermcp_describe_tool` shows everything one tool takes.
 - With KillerPDF 2.0.3 or later, `killerpdf_import_form_data` also fills a form from a JSON or CSV file.
-- With KillerBench 2.0.1 or later, `killerbench_knowledge` names the makers of network, PCI, USB, Bluetooth and UEFI devices without a knowledge pack.
+- `killerpdf_set_metadata` can empty a property, and with KillerPDF 2.0.2 or later it also sets the producer.
+- With KillerBench 2.0.1 or later, `killerbench_knowledge` names the makers of network, PCI, USB, Bluetooth and UEFI devices.
 - With KillerScan 2.0.3 or later, `killerscan_mac_vendor` says when a MAC address is a made-up one.
 
 ## [2.0.2] - 2026-12-27
