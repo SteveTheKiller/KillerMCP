@@ -343,7 +343,7 @@ public static partial class KillerScanAdapter
         catch (Exception exception) when (exception is TimeoutException or InvalidOperationException) { return Error("KillerScan could not look up the vendor: " + exception.Message); }
         if (json)
         {
-            // Exit 3 is an unknown maker. KillerScan 2.0.3 says when that is because the address is made up.
+            // Exit 3 is an unknown maker. KillerScan 2.1.0 says when that is because the address is made up.
             if (response.OutputExceeded || response.ExitCode is not (0 or 3)) return ProcessError("KillerScan", response);
             try
             {

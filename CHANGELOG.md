@@ -4,9 +4,9 @@ All notable changes to KillerMCP are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.0.3] - 2026-12-28
+## [2.1.0] - Unreleased
 
-2.0.3 makes PDFs from HTML look the way the page was written, and shows Claude Code the tools it loads.
+2.1.0 connects each AI app from the Start menu, and makes PDFs from HTML look the way the page was written.
 
 ### Security
 
@@ -39,10 +39,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - Your agent can connect or disconnect an AI app too. On Linux, `killermcp-configure` does it for a single app.
 - `killer_create_pdf` takes a local HTML file with its pictures, fonts and CSS, and sets the author, subject and keywords.
 - `killermcp_describe_tool` shows everything one tool takes.
-- With KillerPDF 2.0.3 or later, `killerpdf_import_form_data` also fills a form from a JSON or CSV file.
+- With KillerPDF 2.1.0 or later, `killerpdf_import_form_data` also fills a form from a JSON or CSV file.
 - `killerpdf_set_metadata` can empty a property, and with KillerPDF 2.0.2 or later it also sets the producer.
 - With KillerBench 2.0.1 or later, `killerbench_knowledge` names the makers of network, PCI, USB, Bluetooth and UEFI devices.
-- With KillerScan 2.0.3 or later, `killerscan_mac_vendor` says when a MAC address is a made-up one.
+- With KillerScan 2.1.0 or later, `killerscan_mac_vendor` says when a MAC address is a made-up one.
 
 ## [2.0.2] - 2026-12-27
 

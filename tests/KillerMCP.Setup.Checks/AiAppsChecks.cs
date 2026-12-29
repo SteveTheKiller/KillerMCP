@@ -10,7 +10,7 @@ internal static class AiAppsChecks
     public static void Run(string root)
     {
         // The list goes by state and then by name, whatever order the configurator has.
-        var apps = AiApps.Parse("{\"formatVersion\":1,\"version\":\"2.0.3\",\"apps\":["
+        var apps = AiApps.Parse("{\"formatVersion\":1,\"version\":\"2.1.0\",\"apps\":["
             + string.Join(",", App("Claude Code", "connected"), App("Claude Desktop", "notInstalled"), App("Codex", "needsAttention", "Codex says no."), App("Cursor", "notConnected"),
                 App("GitHub Copilot", "connected"), App("Gemini CLI", "notInstalled"), App("Antigravity", "notConnected"), App("Windsurf", "connected")) + "]}");
         Equal("Claude Code,GitHub Copilot,Windsurf,Antigravity,Cursor,Codex,Claude Desktop,Gemini CLI", string.Join(",", apps.Select(app => app.Name)));

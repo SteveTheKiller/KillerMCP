@@ -81,7 +81,7 @@ public static partial class KillerPdfAdapter
         return adapters;
     }
 
-    private const string NewerFormData = "JSON and CSV files need KillerPDF 2.0.3 or later.";
+    private const string NewerFormData = "JSON and CSV files need KillerPDF 2.1.0 or later.";
     private const string OldPropertiesStay = "The old values can still be read in the new file. KillerPDF 2.0.2 or later takes them out.";
 
     // KillerPDF 1.9 takes passwords on standard input (--secrets-stdin) and added the split rules and the flatten
@@ -152,7 +152,7 @@ public static partial class KillerPdfAdapter
         if (version is null || version < new Version(2, 0, 0)) operation = Without(operation, "allowMissing");
         if ((version is null || version < new Version(1, 9, 5)) && Release195Passwords.Contains(operation.Tool.Name)) operation = Without(operation, "password");
         if ((version is null || version < new Version(2, 0, 2)) && Release202Passwords.Contains(operation.Tool.Name)) operation = Without(operation, "password");
-        if ((version is null || version < new Version(2, 0, 3)) && operation.Tool.Name == "killerpdf_import_form_data")
+        if ((version is null || version < new Version(2, 1, 0)) && operation.Tool.Name == "killerpdf_import_form_data")
         {
             var formSchema = operation.Tool.InputSchema.DeepClone().AsObject();
             formSchema["properties"]!["data"]!["description"] = "Absolute path to a local .fdf or .xfdf file";

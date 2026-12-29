@@ -97,7 +97,7 @@ internal static class PdfReviewChecks
         Console.WriteLine("PASS PDF optimize version gates");
     }
 
-    // KillerPDF 2.0.3 fills a form from JSON and CSV too. An older one would only answer with its usage text, so the
+    // KillerPDF 2.1.0 fills a form from JSON and CSV too. An older one would only answer with its usage text, so the
     // call stops before it starts and names the version that can.
     private static async Task FormDataVersionGate(string executable, string root)
     {
@@ -109,12 +109,12 @@ internal static class PdfReviewChecks
         try
         {
             Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_ARGS_LOG", argumentsLog);
-            foreach (var (version, supported) in new[] { ("2.0.2", false), ("unknown", false), ("1.9.5", false), ("2.0.3", true), ("2.1.0", true) })
+            foreach (var (version, supported) in new[] { ("2.0.2", false), ("unknown", false), ("1.9.5", false), ("2.1.0", true), ("2.2.0", true) })
             {
                 Environment.SetEnvironmentVariable("KILLERMCP_FAKE_PDF_VERSION", version);
                 var tool = (await KillerPdfAdapter.CreateAsync(executable)).Single(item => item.Tool.Name == "killerpdf_import_form_data");
                 string words = tool.Tool.Description + tool.Tool.InputSchema["properties"]!["data"]!["description"]!.GetValue<string>();
-                Require(supported ? !words.Contains("2.0.3", StringComparison.Ordinal) && words.Contains(".csv", StringComparison.Ordinal) : words.Contains("KillerPDF 2.0.3 or later", StringComparison.Ordinal),
+                Require(supported ? !words.Contains("2.1.0", StringComparison.Ordinal) && words.Contains(".csv", StringComparison.Ordinal) : words.Contains("KillerPDF 2.1.0 or later", StringComparison.Ordinal),
                     "The form data tool must say which files this KillerPDF reads: " + version + ": " + words);
                 foreach (var extension in new[] { ".fdf", ".XFDF", ".json", ".CSV", ".xlsx" })
                 {
@@ -128,7 +128,7 @@ internal static class PdfReviewChecks
                     Require(result.IsError != accepted, $"Form data {extension} with KillerPDF {version}: {result.Text}");
                     Require(File.Exists(argumentsLog) == accepted, $"A refused {extension} must stop before KillerPDF starts: {version}");
                     if (accepted) continue;
-                    Require(result.Text.Contains(newer ? "KillerPDF 2.0.3 or later" : supported ? ".csv" : ".xfdf", StringComparison.Ordinal), $"The refusal of {extension} with KillerPDF {version} must say what works: {result.Text}");
+                    Require(result.Text.Contains(newer ? "KillerPDF 2.1.0 or later" : supported ? ".csv" : ".xfdf", StringComparison.Ordinal), $"The refusal of {extension} with KillerPDF {version} must say what works: {result.Text}");
                 }
             }
         }
