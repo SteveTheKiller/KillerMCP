@@ -1,7 +1,17 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace KillerMCP;
+
+/// <summary>The journals of KillerBench's own that killerbench_evidence may open.</summary>
+[Flags]
+internal enum KillerBenchJournals
+{
+    None = 0,
+    Reports = 1,
+    Tasks = 2,
+}
 
 /// <summary>Which KillerBench repair tiers an MCP client may request. Off unless the user opts in.</summary>
 public enum KillerBenchRepairLevel
@@ -17,7 +27,7 @@ public enum KillerBenchRepairLevel
 /// it. KillerMCP writes the lock after an uncertain result, and the user clears it in the same place.
 /// The action log stays with the other KillerMCP state.
 /// </summary>
-public static class KillerBenchSettings
+public static partial class KillerBenchSettings
 {
     /// <summary>Where the user finds the repair checkboxes and Clear lock. KillerBench 1.1.1 moved them.</summary>
     internal const string OptionsPlace = "KillerMCP Options, in KillerBench's App Settings (or its About window in KillerBench 1.1.0 and older)";
@@ -35,9 +45,10 @@ public static class KillerBenchSettings
     public static string SettingsPath => Path.Combine(BenchFolder, "agent-repairs.json");
     public static string LockPath => Path.Combine(BenchFolder, "agent-repair-lock.json");
     /// <summary>The read rule for killerbench_evidence, which may also open the journals KillerBench keeps beside its
-    /// settings: Workflows\workflow-*.json and Triage\*.jsonl. The settings, lock files and everything else in that
+    /// settings, each only in the operation that reads them: Workflows\workflow-*.json and Triage\*.jsonl as reports, and
+    /// the records of a task's registration in TaskRegistration. The settings, lock files and everything else in that
     /// folder stay closed, and so do the journals for every other tool.</summary>
-    internal static string? EvidenceRefusal(string path)
+    internal static string? EvidenceRefusal(string path, KillerBenchJournals open)
     {
         if (AgentPaths.AccessRefusal(path) is { } access) return access;
         try
@@ -46,12 +57,18 @@ public static class KillerBenchSettings
             var target = AgentPaths.Resolve(path);
             var name = Path.GetFileName(target);
             bool In(string folder) => string.Equals(Path.GetDirectoryName(target), Path.Combine(AgentPaths.Resolve(BenchFolder), folder), StringComparison.OrdinalIgnoreCase);
-            if (In("Workflows") && name.StartsWith("workflow-", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
-                || In("Triage") && name.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase)) return null;
+            if (open.HasFlag(KillerBenchJournals.Reports)
+                && (In("Workflows") && name.StartsWith("workflow-", StringComparison.OrdinalIgnoreCase) && name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                    || In("Triage") && name.EndsWith(".jsonl", StringComparison.OrdinalIgnoreCase))) return null;
+            if (open.HasFlag(KillerBenchJournals.Tasks) && In("TaskRegistration") && TaskRecordName().IsMatch(name)) return null;
         }
         catch (Exception exception) when (exception is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException) { }
         return AgentPaths.ReadRefusal(path);
     }
+
+    // The hash of the task's name, then what became of the attempt.
+    [GeneratedRegex(@"^[0-9a-f]{64}\.pending\.json(?:\.verified\.json|\.[0-9a-f]{32}\.(?:not-dispatched|prepared|recovered|recovered-prepared)\.json)?\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TaskRecordName();
 
     public static string AuditPath => Path.Combine(Folder, "killerbench-actions.jsonl");
     public static string ApprovalPath => Path.Combine(Folder, "killerbench-settings-approved.json");

@@ -17,6 +17,11 @@ internal static class NotesBridgeReviewChecks
         if (args.SequenceEqual(["--help"])) Console.Write("create --title title --content-file path\n" + (Environment.GetEnvironmentVariable("KILLERMCP_NOTES_BRIDGE_SLOW") == "1" ? "" : "app-pipe-v1\n") + "search <query>\n" +
             (Environment.GetEnvironmentVariable("KILLERMCP_NOTES_BRIDGE_EXTRA") == "1" ? "templates trash-list version-get tag-definitions create-from-template today restore pin unpin version-restore rename-group create-tag rename-tag set-tag-color template-group daily-group trash convert export-all import-folder backup-now" : ""));
         else if (args[0] == "list") Console.Write("""[{"id":7,"title":"Router","group":"Work","tags":"lan","snippet":"password fixture","modified":"2026-01-02"}]""");
+        else if (args[0] == "convert" && args.Contains("9"))
+        {
+            Console.Error.Write("Conversion loses formatting. Review these features and pass --allow-loss: Tables become plain lines of text; Colors are lost");
+            Environment.ExitCode = 1;
+        }
         else
         {
             if (Environment.GetEnvironmentVariable("KILLERMCP_NOTES_BRIDGE_LOG") is { } log) File.WriteAllText(log, JsonSerializer.Serialize(args));
@@ -135,6 +140,10 @@ internal static class NotesBridgeReviewChecks
             var profile = await tools["killernotes_import_folder"].CallAsync(JsonSerializer.SerializeToElement(new { path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) }), CancellationToken.None);
             if (!profile.IsError) throw new InvalidOperationException("The whole user profile was offered to a note import: " + profile.Text);
             var format = await tools["killernotes_convert"].CallAsync(JsonSerializer.SerializeToElement(new { id = 3, format = "--allow-loss" }), CancellationToken.None);
+            // KillerNotes names the option of its command line, and the tool's is spelled differently.
+            var lossy = await tools["killernotes_convert"].CallAsync(JsonSerializer.SerializeToElement(new { id = 9, format = "markdown" }), CancellationToken.None);
+            if (!lossy.IsError || lossy.Text != "Conversion loses formatting. Review these features and pass `allowLoss: true`: Tables become plain lines of text; Colors are lost")
+                throw new InvalidOperationException("A refused conversion must name the tool's own option: " + lossy.Text);
             if (!format.IsError || !format.Text.Contains("format", StringComparison.Ordinal)) throw new InvalidOperationException("An unknown note format was sent on: " + format.Text);
             if (KillerNotesAdapter.Deadline("killernotes_export_all") <= TimeSpan.FromMinutes(10) || KillerNotesAdapter.Deadline("killernotes_import_folder") <= TimeSpan.FromMinutes(10) || KillerNotesAdapter.Deadline("killernotes_get") > TimeSpan.FromMinutes(1))
                 throw new InvalidOperationException("A whole notepad job must outlast the 10 minutes KillerNotes allows it, and nothing else should.");

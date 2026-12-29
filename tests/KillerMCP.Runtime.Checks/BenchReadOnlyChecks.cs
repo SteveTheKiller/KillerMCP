@@ -200,6 +200,33 @@ internal static class BenchReadOnlyChecks
                 await Call("killerbench_evidence", new { operation = "batch", paths = new[] { workflow, path } }, true);
             }
             await Call("killerbench_evidence", new { operation = "task_journal", path = workflow }, true);
+            await Call("killerbench_evidence", new { operation = "task_journal", path = triage }, true);
+            // KillerBench names a task's records after a hash of the task, and those are all that task_journal opens there.
+            const string attempt = "0123456789abcdef0123456789abcdef";
+            var pending = new string('A', 60) + "0123.pending.json";
+            string task = Bench("TaskRegistration", pending), verified = Bench("TaskRegistration", pending + ".verified.json");
+            string[] tasks =
+            [
+                task, verified, .. new[] { "not-dispatched", "prepared", "recovered", "recovered-prepared" }.Select(state => Bench("TaskRegistration", $"{pending}.{attempt}.{state}.json")),
+            ];
+            string[] noTasks =
+            [
+                Bench("TaskRegistration", "agent-repairs.json"), Bench("TaskRegistration", "x" + pending), Bench("TaskRegistration", "0123.pending.json"), Bench("TaskRegistration", pending + ".tmp"),
+                Bench("TaskRegistration", $"{pending}.{attempt}.other.json"), Bench("TaskRegistration", "sub", pending), Bench("Workflows", pending), Bench(pending),
+                Path.Combine(KillerBenchSettings.BenchFolder, "TaskRegistration", "..", "agent-repairs.json"),
+            ];
+            foreach (var path in tasks)
+            {
+                await Forward("killerbench_evidence", new { operation = "task_journal", path }, "task-journal", path);
+                await Forward("killerbench_evidence", new { operation = "task_journal", path = task, completion = path }, "task-journal", task, "--completion", path);
+                foreach (var operation in new[] { "investigate", "workflow_journal", "capture" }) await Call("killerbench_evidence", new { operation, path }, true);
+                await Call("killerbench_evidence", new { operation = "batch", paths = new[] { workflow, path } }, true);
+            }
+            foreach (var path in noTasks.Concat(closed))
+            {
+                await Call("killerbench_evidence", new { operation = "task_journal", path }, true);
+                await Call("killerbench_evidence", new { operation = "task_journal", path = task, completion = path }, true);
+            }
             await Call("killerbench_knowledge", new { operation = "log", pack = file, context = "fixture", path = workflow }, true);
             await Call("killerbench_review", new { operation = "task_plan", path = workflow }, true);
             // An agent's call passes the server's own path check first.
@@ -211,11 +238,17 @@ internal static class BenchReadOnlyChecks
                 Require(!await Refused("killerbench_evidence", new { operation = "workflow_journal", path = workflow }));
                 Require(!await Refused("killerbench_evidence", new { operation = "investigate", path = triage }));
                 foreach (var path in closed) Require(await Refused("killerbench_evidence", new { operation = "investigate", path }));
+                Require(!await Refused("killerbench_evidence", new { operation = "task_journal", path = task, completion = verified }));
+                Require(await Refused("killerbench_evidence", new { operation = "task_journal", path = workflow }));
+                Require(await Refused("killerbench_evidence", new { operation = "investigate", path = task }));
+                Require(await Refused("killerbench_review", new { operation = "task_plan", path = task }));
+                foreach (var path in noTasks) Require(await Refused("killerbench_evidence", new { operation = "task_journal", path }));
                 Require(await Refused("killerbench_knowledge", new { operation = "log", pack = file, context = "fixture", path = workflow }));
                 Require(await Refused("encode_file_base64_local", new { path = workflow }));
             }
             finally { KillerMCP.Services.Mcp.ToolRegistry.SetAdapters([]); }
             Require(AgentPaths.ReadRefusal(workflow) is not null && AgentPaths.WriteRefusal(workflow) is not null && AgentPaths.IsProtectedLocation(triage));
+            Require(AgentPaths.ReadRefusal(task) is not null && AgentPaths.WriteRefusal(task) is not null && AgentPaths.IsProtectedLocation(task));
         }
         Directory.Delete(guarded, true);
         await Call("killerbench_review", new { operation = "task_plan", path = file, inspectExecutable = true }, true);

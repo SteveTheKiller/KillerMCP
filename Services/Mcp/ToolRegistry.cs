@@ -60,7 +60,8 @@ internal static class ToolRegistry
                 if (AgentPaths.AccessRefusal(path) is { } network) return network;
                 var writes = OutputArguments.Contains(property.Name) || name is "decode_file_base64_local" or "write_text_file_local" && property.Name == "path";
                 if (writes && AgentPaths.WriteRefusal(path) is { } refusal) return refusal;
-                if (!writes && (name == "killerbench_evidence" ? KillerBenchSettings.EvidenceRefusal(path) : AgentPaths.ReadRefusal(path)) is { } readRefusal) return readRefusal;
+                // Which journals an operation opens is up to the tool, which knows the operation.
+                if (!writes && (name == "killerbench_evidence" ? KillerBenchSettings.EvidenceRefusal(path, KillerBenchJournals.Reports | KillerBenchJournals.Tasks) : AgentPaths.ReadRefusal(path)) is { } readRefusal) return readRefusal;
             }
         }
         return null;
@@ -94,7 +95,11 @@ internal static class ToolRegistry
     {
         if (name is null) return null;
         var schema = SchemaOf(name);
-        return schema.ValueKind == JsonValueKind.Undefined ? null : ToolSchema.Validate(arguments, schema) is { } problem ? "Invalid arguments: " + problem : null;
+        if (schema.ValueKind == JsonValueKind.Undefined || ToolSchema.Validate(arguments, schema) is not { } problem) return null;
+        // The limit is easy to take for the length of the whole text.
+        if (name == "generate_lorem_ipsum" && problem.Contains("wordCount must be at ", StringComparison.Ordinal))
+            problem += ". It counts the words in each sentence. For longer text, raise sentencePerParagraph or paragraphCount.";
+        return "Invalid arguments: " + problem;
     }
 
     public static object Call(JsonElement parameters, JsonSerializerOptions json, CancellationToken cancellationToken = default)

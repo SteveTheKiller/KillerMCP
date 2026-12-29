@@ -28,7 +28,16 @@ internal static class ToolResultReviewChecks
                 return true;
             case "version-get": Console.Write(JsonSerializer.Serialize(new { content = new string('\u00fc', Value("--version-id")) })); return true;
             case "help": Console.Write("full-scan"); return true;
-            case "capabilities": Console.Write("{\"schemaVersion\":1,\"version\":\"fixture\",\"commands\":[\"winrm-listeners\",\"task-inventory\",\"device-check\"]}"); return true;
+            case "capabilities": Console.Write("{\"schemaVersion\":1,\"version\":\"fixture\",\"commands\":[\"winrm-listeners\",\"task-inventory\",\"device-check\",\"shadow-storage\",\"storage-reliability\"]}"); return true;
+            // From KillerBench 2.0.1 a check that Windows only answers for administrators says so, alone or in a list.
+            case "shadow-storage":
+                Console.Write(NeedsRights("Shadow storage"));
+                Environment.ExitCode = 3;
+                return true;
+            case "storage-reliability" or "device-check" when args[0] == "storage-reliability" || args[1] == "storage":
+                Console.Write($"[{NeedsRights("Disk 0")},{{\"name\":\"Disk 1\",\"state\":\"Clear\",\"detail\":\"No faults.\"}},{NeedsRights("Disk 2")}]");
+                Environment.ExitCode = 3;
+                return true;
             // KillerBench ends like this when an exception stops it: part of an answer at most, and an exit code of Windows' own.
             case "device-check" or "dhcp-renew" or "vitals-check":
                 Thread.Sleep(300);
@@ -37,11 +46,18 @@ internal static class ToolResultReviewChecks
                 Environment.ExitCode = -532462766;
                 return true;
             // A check whose app never finishes is stopped with the job, which then holds no report.
-            case "task-inventory": Thread.Sleep(Timeout.Infinite); return true;
+            case "task-inventory" or "crash-review": Thread.Sleep(Timeout.Infinite); return true;
+            // 1 says that KillerBench couldn't do it, and 130 that it stopped at a time limit of its own.
+            case "update-history": Console.Error.Write("Update history unavailable: fixture"); Environment.ExitCode = 1; return true;
+            case "update-search": Console.Write("{\"state\":\"Clear\"}"); Console.Error.Write("Diagnostic stopped."); Environment.ExitCode = 130; return true;
+            case "dns-cache": Console.Write("{\"outcome\":\"Preview\"}"); return true;
             case "winrm-listeners": Console.Write("{\"state\":\"Clear\"}"); return true;
         }
         return false;
     }
+
+    private const string RightsSentence = "This check needs administrator rights. Run KillerBench as administrator and check again.";
+    private static string NeedsRights(string name) => $"{{\"name\":\"{name}\",\"state\":\"Unknown\",\"requiresElevation\":true,\"detail\":\"{RightsSentence} Collection failed.\"}}";
 
     public static async Task RunAsync()
     {
@@ -131,6 +147,57 @@ internal static class ToolResultReviewChecks
                 do { await Task.Delay(50); polled = await Call(quick, "killerbench_job", new { jobId = started.GetProperty("jobId").GetString() }); }
                 while (!polled.IsError && attempt++ < 100 && Json(polled).GetProperty("status").GetString() == "running");
                 return Problem("job", polled);
+            });
+            await Check("a KillerBench check that needs administrator rights says so", async () =>
+            {
+                var bench = await KillerBenchAdapter.CreateAsync(app, null, new KillerBenchOptions { Wait = TimeSpan.FromSeconds(20) });
+                const string several = "These checks need administrator rights: Disk 0, Disk 2. Run KillerBench as administrator and check again.";
+                foreach (var (tool, input, says) in new (string, object, string)[]
+                {
+                    ("killerbench_check", new { check = "shadow_storage" }, RightsSentence),
+                    ("killerbench_check", new { check = "storage_reliability" }, several),
+                    ("killerbench_review", new { operation = "device", category = "storage" }, several),
+                })
+                {
+                    var result = Json(await Call(bench, tool, input)).GetProperty("result");
+                    if (!result.TryGetProperty("requiresElevation", out var needs) || !needs.GetBoolean() || !result.GetProperty("meaning").GetString()!.EndsWith(". " + says, StringComparison.Ordinal)
+                        || !result.GetProperty("data").GetRawText().Contains(RightsSentence, StringComparison.Ordinal)) return tool + ": " + result.GetRawText();
+                }
+                var clear = Json(await Call(bench, "killerbench_check", new { check = "winrm" })).GetProperty("result");
+                return clear.TryGetProperty("requiresElevation", out _) || clear.GetProperty("meaning").GetString() != "ok" ? clear.GetRawText() : null;
+            });
+            await Check("a KillerBench job that timed out or couldn't be done is an error", async () =>
+            {
+                foreach (var (check, limit, says) in new (string, int?, string)[] { ("update_history", null, "Update history unavailable"), ("update_search", null, "stopped before it finished"), ("crash_review", 1, "timed out"), ("task_inventory", 1, "timed out") })
+                {
+                    var bench = await KillerBenchAdapter.CreateAsync(app, app, new KillerBenchOptions { Wait = TimeSpan.FromSeconds(20), Limit = limit is { } seconds ? TimeSpan.FromSeconds(seconds) : null });
+                    var answer = await Call(bench, "killerbench_check", new { check });
+                    var job = JsonDocument.Parse(answer.Text).RootElement;
+                    if (!answer.IsError || !answer.Text.Contains(says, StringComparison.Ordinal) || job.GetProperty("status").GetString() != "failed") return check + ": " + answer.Text;
+                    var id = job.GetProperty("jobId").GetString();
+                    var polled = await Call(bench, "killerbench_job", new { jobId = id });
+                    if (!polled.IsError || polled.Text != answer.Text) return check + " polled: " + polled.Text;
+                    File.Delete(note);
+                    var saved = await Call(bench, "killerbench_save_scan_note", new { jobId = id });
+                    if (!saved.IsError || File.Exists(note)) return check + " saved: " + saved.Text;
+                }
+                return null;
+            });
+            await Check("a repair that timed out is an error, stays uncertain and locks repairs", async () =>
+            {
+                using var folders = KillerBenchSettings.UseTestFolders(Path.Combine(root, "state"), Path.Combine(root, "bench"));
+                KillerBenchSettings.WriteLevel(KillerBenchRepairLevel.Safe);
+                var bench = await KillerBenchAdapter.CreateAsync(app, null, new KillerBenchOptions
+                {
+                    Wait = TimeSpan.FromSeconds(20),
+                    Confirm = (_, _) => Task.FromResult(true),
+                    RunElevated = (_, _, _, _) => throw new TimeoutException("The application command timed out."),
+                });
+                var preview = Json(await Call(bench, "killerbench_repair_preview", new { action = "dns_cache_flush", options = new { host = "missing.example" } })).GetProperty("result");
+                var repair = await Call(bench, "killerbench_repair_execute", new { token = preview.GetProperty("token").GetString() });
+                var outcome = JsonDocument.Parse(repair.Text).RootElement.GetProperty("result");
+                return repair.IsError && outcome.GetProperty("outcome").GetString() == "Uncertain" && outcome.GetProperty("detail").GetString()!.Contains("killerbench_repair_recover", StringComparison.Ordinal)
+                    && KillerBenchSettings.ReadLock()?.Action == "dns_cache_flush" ? null : repair.Text;
             });
             await Check("a timed out app call says what that means", async () =>
             {

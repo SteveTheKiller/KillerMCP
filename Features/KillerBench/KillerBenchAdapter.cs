@@ -49,6 +49,9 @@ public sealed class KillerBenchOptions
     /// <summary>How long a call waits before it hands back a job ID instead of the finished result.</summary>
     public TimeSpan Wait { get; init; } = TimeSpan.FromSeconds(40);
 
+    /// <summary>Shortens the time limit of every command that runs without administrator rights. Only checks set it.</summary>
+    public TimeSpan? Limit { get; init; }
+
     public string? Notifier { get; init; }
 }
 
@@ -90,7 +93,6 @@ public static partial class KillerBenchAdapter
         public required DateTimeOffset Started { get; init; }
         public Task<JsonObject> Work { get; set; } = null!;
         public volatile string Status = "running";
-        public volatile bool Crashed;
     }
 
     private sealed record Ticket(KillerBenchRepairPlan Plan, DateTimeOffset Issued);
@@ -116,7 +118,7 @@ public static partial class KillerBenchAdapter
                 Tool(ToolSafety.ReadOnly, "killerbench_code_lookup", "Look up a Windows result code offline. Accepts decimal or 0x hexadecimal. MSI lookup requires a CLI that advertises msi-code.", Schema(new JsonObject { ["kind"] = commands.Contains("msi-code") ? Enum("device", "win32", "update", "setup", "msi") : Enum("device", "win32", "update", "setup"), ["code"] = Text(24) }, "kind", "code"), CodeLookup),
                 Tool(ToolSafety.ReadOnly, "killerbench_diagnostic_scopes", "List KillerBench diagnostic scopes for killerbench_scan. Set all to list every read-only diagnostic area instead of the recommended outcome groups.", Schema(new JsonObject { ["all"] = Boolean(false) }), Scopes),
                 // Some checks, scans and previews send network traffic.
-                Tool(ToolSafety.ReadOnlyOpenWorld, "killerbench_check", "Run one read-only KillerBench check on this PC and return its JSON evidence. Nothing is changed. dns needs host, tcp needs host and port, volume_capacity and storage need drive, printer_queue needs queues. dns, tcp, gateway_check and printer_endpoint_check send network traffic, only to the host named or to this PC's own gateways and printers. Long checks return a jobId to poll with killerbench_job.", CheckSchema([.. Checks, .. DiagnosticChecks.Where(pair => commands.Contains(pair.Value)).Select(pair => pair.Key)]), Check),
+                Tool(ToolSafety.ReadOnlyOpenWorld, "killerbench_check", "Run one read-only KillerBench check on this PC and return its JSON evidence. Nothing is changed. dns needs host, tcp needs host and port, volume_capacity and storage need drive, printer_queue needs queues. dns, tcp, gateway_check and printer_endpoint_check send network traffic, only to the host named or to this PC's own gateways and printers. requiresElevation in the answer means that Windows only tells administrators: the user has to run KillerBench as administrator for that check. Long checks return a jobId to poll with killerbench_job.", CheckSchema([.. Checks, .. DiagnosticChecks.Where(pair => commands.Contains(pair.Value)).Select(pair => pair.Key)]), Check),
                 Tool(ToolSafety.ReadOnlyOpenWorld, "killerbench_scan", "Run a read-only KillerBench diagnosis of this PC, either every area or the selected scopes from killerbench_diagnostic_scopes. Nothing is repaired; KillerBench saves the scan's workflow record in its own data folder. A full scan takes minutes, so this usually returns a jobId to poll with killerbench_job.", Schema(new JsonObject { ["scopes"] = new JsonObject { ["type"] = "array", ["items"] = Text(64), ["maxItems"] = 16 } }), Scan),
                 Tool(ToolSafety.ReadOnly, "killerbench_job", "Get the status or finished result of a KillerBench job started by another killerbench tool.", Schema(new JsonObject { ["jobId"] = Text(32) }, "jobId"), JobStatus),
                 Tool(ToolSafety.ReadOnly, "killerbench_repair_actions", $"List the KillerBench repairs KillerMCP can request, their safety tier and options, the repair level the user chose, and any repair lock. Repairs are off until the user turns them on under {KillerBenchSettings.OptionsPlace}.", Schema(new JsonObject()), Actions),
@@ -471,6 +473,7 @@ public static partial class KillerBenchAdapter
             catch (Exception exception) when (exception is TimeoutException or IOException or InvalidDataException or InvalidOperationException or Win32Exception or ArgumentException or OperationCanceledException)
             {
                 var saved = Lock(plan, "The repair did not report a result: " + exception.Message, null);
+                if (exception is TimeoutException) result["timedOut"] = true;
                 result["outcome"] = "Uncertain";
                 result["detail"] = $"KillerBench did not report a result. Repairs are locked until the user checks this PC with killerbench_repair_recover and clears the lock under {KillerBenchSettings.OptionsPlace}." + UnsavedNote(saved);
                 return result;
@@ -589,8 +592,7 @@ public static partial class KillerBenchAdapter
                 try
                 {
                     var result = await work(job).ConfigureAwait(false);
-                    job.Crashed = Crashed(result);
-                    job.Status = job.Crashed ? "failed" : "completed";
+                    job.Status = Failed(result) ? "failed" : "completed";
                     return result;
                 }
                 catch (Exception exception) when (exception is TimeoutException or IOException or InvalidOperationException or Win32Exception or UnauthorizedAccessException)
@@ -614,17 +616,17 @@ public static partial class KillerBenchAdapter
             return Answer(job);
         }
 
-        // What a crashed KillerBench left behind is still shown, but never as an answer.
+        // What a failed job left behind is still shown, but never as an answer.
         private AppCallResult Answer(Job job)
         {
-            var text = Describe(job);
-            return new AppCallResult(text, job.Work.IsCompletedSuccessfully && job.Crashed);
+            var finished = job.Work.IsCompletedSuccessfully;
+            return new AppCallResult(Describe(job, finished), finished && job.Status == "failed");
         }
 
-        private string Describe(Job job)
+        private static string Describe(Job job, bool finished)
         {
             var result = new JsonObject { ["jobId"] = job.Id, ["kind"] = job.Kind, ["name"] = job.Name, ["status"] = job.Status, ["startedUtc"] = job.Started.ToString("O") };
-            if (job.Work.IsCompletedSuccessfully) result["result"] = job.Work.Result.DeepClone();
+            if (finished) result["result"] = job.Work.Result.DeepClone();
             else result["next"] = "Call killerbench_job with this jobId to get the result.";
             return result.ToJsonString();
         }
@@ -643,7 +645,8 @@ public static partial class KillerBenchAdapter
 
         private async Task<KillerBenchRun> Direct(IReadOnlyList<string> args, int seconds, CancellationToken token)
         {
-            var result = await ProcessRunner.RunAsync(path, args, TimeSpan.FromSeconds(seconds), MaximumOutput, token).ConfigureAwait(false);
+            var limit = TimeSpan.FromSeconds(seconds);
+            var result = await ProcessRunner.RunAsync(path, args, options.Limit is { } shorter && shorter < limit ? shorter : limit, MaximumOutput, token).ConfigureAwait(false);
             return new KillerBenchRun(result.ExitCode, result.StandardOutput, result.StandardError, result.OutputExceeded);
         }
 
@@ -678,7 +681,7 @@ public static partial class KillerBenchAdapter
         var result = new JsonObject
         {
             ["exitCode"] = run.ExitCode,
-            ["meaning"] = run.ExitCode switch { 0 => "ok", 2 => "invalid arguments", 3 => "needs attention, incomplete, blocked or failed", 130 => "stopped", 1 => "unexpected exit code", _ => "KillerBench crashed, so this is not a result" },
+            ["meaning"] = run.ExitCode switch { 0 => "ok", 2 => "invalid arguments", 3 => "needs attention, incomplete, blocked or failed", 1 => "KillerBench couldn't do this", 130 => "stopped before it finished, so this is not a complete result", _ => "KillerBench crashed, so this is not a result" },
         };
         var text = run.Output.Replace("\r\n", "\n", StringComparison.Ordinal);
         var start = -1;
@@ -708,10 +711,26 @@ public static partial class KillerBenchAdapter
         }
         // KillerBench ends with 3 for everything that isn't all clear, so what it found says which it was.
         if (run.ExitCode == 3 && Finding(result["data"]) is { } finding) result["meaning"] = finding;
+        if (NeedsRights(result["data"]).Distinct(StringComparer.Ordinal).ToArray() is { Length: > 0 } blocked)
+        {
+            result["requiresElevation"] = true;
+            result["meaning"] += result["data"] is JsonObject alone && alone.ContainsKey("requiresElevation")
+                ? ". This check needs administrator rights. Run KillerBench as administrator and check again."
+                : ". These checks need administrator rights: " + Limit(string.Join(", ", blocked), MaximumMessage) + ". Run KillerBench as administrator and check again.";
+        }
         if (run.Truncated) result["truncated"] = true;
         if (run.Error.Trim().Length > 0) result["error"] = Limit(run.Error.Trim(), MaximumMessage);
         return result;
     }
+
+    /// <summary>The names of the checks that Windows only answers for administrators, which KillerBench 2.0.1 and later mark.</summary>
+    private static IEnumerable<string> NeedsRights(JsonNode? data) => data switch
+    {
+        JsonObject value => (value["requiresElevation"] is JsonValue needs && needs.TryGetValue<bool>(out var rights) && rights ? [value["name"]?.ToString() ?? "unnamed"] : Array.Empty<string>())
+            .Concat(value.SelectMany(property => NeedsRights(property.Value))),
+        JsonArray list => list.SelectMany(NeedsRights),
+        _ => [],
+    };
 
     private static string? Finding(JsonNode? data) => data is JsonObject value && value["partial"] is JsonValue partial && partial.TryGetValue<bool>(out var cut) && cut
         ? "finished without a clear result"
@@ -801,10 +820,11 @@ public static partial class KillerBenchAdapter
 
     private static string TierName(KillerBenchTier tier) => tier == KillerBenchTier.A ? "safe" : "disruptive";
     private static AppAdapter Tool(ToolSafety safety, string name, string description, JsonObject schema, Func<JsonElement, CancellationToken, Task<AppCallResult>> call) => new(new RuntimeTool(safety, name, description, schema), call);
-    // KillerBench itself ends with one of these. Anything else, such as Windows' negative codes, comes from the system
-    // after a crash. A preview and a repair keep the command's own result one level down.
-    private static bool Crashed(JsonObject result) => new[] { result, result["preview"] as JsonObject, result["result"] as JsonObject }
-        .Any(run => run?["exitCode"]?.GetValue<int>() is int code && code is not (0 or 1 or 2 or 3 or 130));
+    // KillerBench ends with 0, 2 or 3 when it has an answer, with 1 when it couldn't do the work and with 130 when it
+    // stopped at a time limit of its own, because KillerMCP never asks it to stop. Any other code, such as Windows'
+    // negative ones, comes from the system after a crash. A preview and a repair keep the command's own result one level down.
+    private static bool Failed(JsonObject result) => result.ContainsKey("timedOut") || new[] { result, result["preview"] as JsonObject, result["result"] as JsonObject }
+        .Any(run => run?["exitCode"]?.GetValue<int>() is int code && code is not (0 or 2 or 3));
     // KillerBench exits with 3 when something needs attention or wasn't completed, and still says what it found.
     private static AppCallResult Outcome(JsonObject result) => new(result.ToJsonString(), result["exitCode"]?.GetValue<int>() is int code && code is not (0 or 3));
 

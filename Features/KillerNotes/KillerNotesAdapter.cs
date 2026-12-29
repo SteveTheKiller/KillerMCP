@@ -110,6 +110,8 @@ public static class KillerNotesAdapter
                 _ => 65536,
             };
             var r = await Run(path, arguments, token, responseLimit, Deadline(name)).ConfigureAwait(false);
+            // A refused conversion names the option of KillerNotes' command line, and this tool spells it differently.
+            if (name == "killernotes_convert" && r.ExitCode != 0) return Error(FailureText("KillerNotes", r).Replace("--allow-loss", "`allowLoss: true`", StringComparison.Ordinal));
             if (r.ExitCode != 0 || r.OutputExceeded) return ProcessError("KillerNotes", r);
             using var doc = JsonDocument.Parse(r.StandardOutput);
             // The first lines of a note can hold a password, so a list has them only when they were asked for.

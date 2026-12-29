@@ -85,17 +85,17 @@ public static partial class KillerBenchAdapter
     };
 
     private sealed record ReadField(string Name, string Kind = "text", int Maximum = 256, string? Flag = null,
-        bool Optional = false, string[]? Values = null, int Minimum = 0, bool Journals = false, bool OwnList = false);
+        bool Optional = false, string[]? Values = null, int Minimum = 0, KillerBenchJournals Journals = KillerBenchJournals.None, bool OwnList = false);
     private sealed record ReadOperation(string Name, string Command, ReadField[] Fields, string[]? Prefix = null, string[]? Suffix = null);
 
     private static readonly Dictionary<string, ReadOperation[]> ReadCatalog = new(StringComparer.Ordinal)
     {
         ["evidence"] =
         [
-            new("investigate", "investigate", [new("path", "file", Journals: true)], Suffix: ["--json"]),
-            new("batch", "investigate-batch", [new("paths", "files", 12, Journals: true)]),
-            new("workflow_journal", "workflow-journal", [new("path", "file", Journals: true)]),
-            new("task_journal", "task-journal", [new("path", "file"), new("completion", "file", Flag: "--completion", Optional: true)]),
+            new("investigate", "investigate", [new("path", "file", Journals: KillerBenchJournals.Reports)], Suffix: ["--json"]),
+            new("batch", "investigate-batch", [new("paths", "files", 12, Journals: KillerBenchJournals.Reports)]),
+            new("workflow_journal", "workflow-journal", [new("path", "file", Journals: KillerBenchJournals.Reports)]),
+            new("task_journal", "task-journal", [new("path", "file", Journals: KillerBenchJournals.Tasks), new("completion", "file", Flag: "--completion", Optional: true, Journals: KillerBenchJournals.Tasks)]),
             new("capture", "open", [new("path", "file")], Suffix: ["--json"]),
         ],
         ["knowledge"] =
@@ -161,7 +161,7 @@ public static partial class KillerBenchAdapter
                     string.Join(", ", operation.Fields.Select(field => field.Name + (MayLeaveOut(field) ? "?" : ""))) + ")"));
                 var captured = domain;
                 yield return Tool(ToolSafety.ReadOnly, "killerbench_" + domain,
-                    "Read-only KillerBench " + domain + ". Each operation accepts only its own fields, and ? marks an optional one: " + takes + "." + (domain == "knowledge" ? " pack is the path of a knowledge pack file. " + (ownLists ? "Without it, the lists that come with KillerBench are used." : "KillerBench 2.0.0 comes without one.") : domain == "evidence" ? @" KillerBench's own records are %LOCALAPPDATA%\KillerBench\Workflows\workflow-*.json for workflow_journal, and %LOCALAPPDATA%\KillerBench\Triage\*.jsonl for investigate and batch. Give their absolute paths." : "") + " No repair, export or activation. Historical records do not establish current health. Evidence may contain private paths, identities or raw contents; share only as intended. Long reads return a jobId for killerbench_job.",
+                    "Read-only KillerBench " + domain + ". Each operation accepts only its own fields, and ? marks an optional one: " + takes + "." + (domain == "knowledge" ? " pack is the path of a knowledge pack file. " + (ownLists ? "Without it, the lists that come with KillerBench are used." : "KillerBench 2.0.0 comes without one.") : domain == "evidence" ? @" KillerBench's own records are %LOCALAPPDATA%\KillerBench\Workflows\workflow-*.json for workflow_journal, %LOCALAPPDATA%\KillerBench\TaskRegistration\*.json for task_journal and its completion, and %LOCALAPPDATA%\KillerBench\Triage\*.jsonl for investigate and batch. Give their absolute paths." : "") + " No repair, export or activation. Historical records do not establish current health. Evidence may contain private paths, identities or raw contents; share only as intended. Long reads return a jobId for killerbench_job.",
                     schema, (input, token) => ReadOnly(captured, input, token));
             }
         }
@@ -265,7 +265,7 @@ public static partial class KillerBenchAdapter
             if (!Path.IsPathFullyQualified(text)) return (null, "use a fully qualified path");
             // The KillerBench CLI opens these paths, so they get the full read guard, and folders it walks
             // may not contain the settings folders either.
-            var refusal = field.Journals ? KillerBenchSettings.EvidenceRefusal(text) : field.Kind == "file" ? AgentPaths.ReadRefusal(text) : AgentPaths.RecursiveReadRefusal(text);
+            var refusal = field.Journals != KillerBenchJournals.None ? KillerBenchSettings.EvidenceRefusal(text, field.Journals) : field.Kind == "file" ? AgentPaths.ReadRefusal(text) : AgentPaths.RecursiveReadRefusal(text);
             if (refusal is not null) return (null, refusal);
             try
             {

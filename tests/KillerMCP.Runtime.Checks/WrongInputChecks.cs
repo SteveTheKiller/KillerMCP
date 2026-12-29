@@ -43,6 +43,9 @@ internal static class WrongInputChecks
         // A dot stops at the end of a line unless dotAll is set, so this finds both lines.
         ("test_regex", new { pattern = "^error:\\s+(.+)$", text = "ok\nERROR: disk full\nerror: timeout", ignoreCase = true, multiline = true }, "\"ERROR: disk full\""),
         ("test_regex", new { pattern = "a.b", text = "a\nb", dotAll = true }, "\"a\\nb\""),
+        // The limit is for one sentence, which people took for the whole text.
+        ("generate_lorem_ipsum", new { wordCount = 25 }, "wordCount must be at most 20. It counts the words in each sentence"),
+        ("generate_lorem_ipsum", new { wordCount = 20, sentencePerParagraph = 10, paragraphCount = 10 }, "Lorem ipsum"),
         ("draw_ascii_text", new { text = "a", font = "No such font" }, "font"),
         // What the refusals tell people to use has to work.
         ("draw_ascii_text", new { text = "a", font = "Slant" }, "\"art\""),

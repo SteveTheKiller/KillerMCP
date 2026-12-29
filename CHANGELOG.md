@@ -26,12 +26,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - With KillerPDF 2.0.2 or later, document details, text search, accessibility and the other PDF reports open password-protected files.
 - Tools that save a report as a note ask for KillerNotes before they scan or read anything.
 - The `storage` check of `killerbench_check` works again. It failed for every drive.
-- When KillerBench crashes during a check, scan or review, the call comes back as an error instead of a finished job.
-- `killerbench_evidence` can open the workflow journals and problem records that KillerBench saves in its own folder.
+- When KillerBench crashes, runs out of time or can't do a check, scan or review, the call comes back as an error instead of a finished job.
+- With KillerBench 2.0.1 or later, an answer names the checks that need administrator rights.
+- `killerbench_evidence` can open the workflow journals, task journals and problem records that KillerBench saves in its own folder.
 - KillerBench results that only need attention are no longer called failed, and a check that didn't run is not saved as a note.
 - `killermcp_find_tools` also searches a tool's group and the values it takes, so "windows update failed" finds the KillerBench checks.
 - KillerBench tools name the option they don't take and the ones they do.
 - `killershell_hash_file` says when the path is a folder, and the PDF crop and region tools explain the four numbers of their `box`.
+- `generate_lorem_ipsum` says that its limit of 20 words is for each sentence.
+- When `killernotes_convert` would lose formatting, its answer names `allowLoss` instead of KillerNotes' own `--allow-loss`.
 - Colors and MAC addresses can have capital letters, fixed words can be in any case, and `tags` can be a list.
 - Tools accept the name a related tool uses for the same argument, such as `path` and `root`.
 - `killerpdf_export` lists what could not carry over exactly, and `killerpdf_set_bookmarks` describes the file it reads.
