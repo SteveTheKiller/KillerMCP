@@ -19,6 +19,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - Tools no longer take half a second longer when the call log can't be written.
 - PDFs made from HTML, notes and reports name KillerPDF as their creator, and no longer carry the browser's details.
 - `killerpdf_set_metadata` can empty a property, such as the author's name.
+- With KillerPDF 2.0.2 or later, document details, text search, accessibility and the other PDF reports open password-protected files.
+- `killerpdf_export` lists what could not carry over exactly, and `killerpdf_set_bookmarks` describes the file it reads.
 
 ### Changed
 

@@ -72,7 +72,8 @@ public static partial class KillerPdfAdapter
             }
         }
         AddReport(ToolSafety.ReadOnly, help, path!, adapters, "--preflight", "killerpdf_preflight", "Check a local PDF with KillerPDF preflight and return findings without changing the file.", PreflightSchema(installedVersion >= new Version(1, 9, 5)));
-        AddReport(ToolSafety.ReadOnly, help, path!, adapters, "--accessibility", "killerpdf_accessibility", "Check a local PDF for accessibility findings using KillerPDF without changing the file.", Schema(new JsonObject { ["path"] = PdfPath() }, "path"));
+        AddReport(ToolSafety.ReadOnly, help, path!, adapters, "--accessibility", "killerpdf_accessibility", "Check a local PDF for accessibility findings using KillerPDF without changing the file.",
+            Schema(installedVersion >= new Version(2, 0, 2) ? new JsonObject { ["path"] = PdfPath(), ["password"] = Password() } : new JsonObject { ["path"] = PdfPath() }, "path"));
         // --pdfua is new in KillerPDF 1.9.5; an older or unreadable version never gets the tool, whatever its help says.
         if (installedVersion is not null && installedVersion >= new Version(1, 9, 5))
             AddReport(ToolSafety.ReadOnly, help, path!, adapters, "--pdfua", "killerpdf_pdfua", "Check a local PDF against PDF/UA-1 (Matterhorn checkpoints), or PDF/UA-2 when the file declares part 2, using KillerPDF without changing the file.", Schema(new JsonObject { ["path"] = PdfPath() }, "path"));
@@ -131,6 +132,13 @@ public static partial class KillerPdfAdapter
         "killerpdf_add_form_fields", "killerpdf_run_macro", "killerpdf_benchmark_render",
     };
 
+    // The reports that could not open one until KillerPDF 2.0.2. killerpdf_accessibility is the same, see CreateAsync.
+    private static readonly HashSet<string> Release202Passwords = new(StringComparer.Ordinal)
+    {
+        "killerpdf_document_info", "killerpdf_search_text", "killerpdf_signatures", "killerpdf_layers",
+        "killerpdf_print_production", "killerpdf_navigation_audit", "killerpdf_portfolio",
+    };
+
     private static Operation Without(Operation operation, string property)
     {
         var schema = operation.Tool.InputSchema.DeepClone().AsObject();
@@ -142,6 +150,7 @@ public static partial class KillerPdfAdapter
         // An older KillerPDF saves without saying which pages lost content, and knows no option for it.
         if (version is null || version < new Version(2, 0, 0)) operation = Without(operation, "allowMissing");
         if ((version is null || version < new Version(1, 9, 5)) && Release195Passwords.Contains(operation.Tool.Name)) operation = Without(operation, "password");
+        if ((version is null || version < new Version(2, 0, 2)) && Release202Passwords.Contains(operation.Tool.Name)) operation = Without(operation, "password");
         if (version is null || version < new Version(1, 9, 5))
         {
             if (operation.Tool.Name is "killerpdf_redact" or "killerpdf_preview_redaction") return null;
@@ -240,11 +249,11 @@ public static partial class KillerPdfAdapter
             Schema(new JsonObject { ["path"] = PdfPath(), ["page"] = Integer(1, 100000), ["output"] = NewPdf() }, "path", "page", "output"),
             (input, output) => ["--duplicate-page", String(input, "path"), Number(input, "page"), output]);
         yield return Action(ToolSafety.ReadOnly, "killerpdf_document_info", "--document-info <in.pdf>", "Read page count, PDF version, metadata, language, and dates from a local PDF without changing it.",
-            Schema(new JsonObject { ["path"] = PdfPath() }, "path"), input => ["--document-info", String(input, "path")]);
+            Schema(new JsonObject { ["path"] = PdfPath(), ["password"] = Password() }, "path"), input => Append(["--document-info", String(input, "path")], input, "password", PasswordOption));
         // Exit 3 is a search that left unreadable pages out: the hits are real and unreadablePages names the rest.
         yield return Action(ToolSafety.ReadOnly, "killerpdf_search_text", "--search-text <in.pdf>", "Search text in a local PDF and return the matching page numbers without changing it. Pages it could not read are listed in unreadablePages.",
-            Schema(new JsonObject { ["path"] = PdfPath(), ["query"] = Positional(512) }, "path", "query"),
-            input => ["--search-text", String(input, "path"), String(input, "query")]) with { SuccessCodes = [0, 3] };
+            Schema(new JsonObject { ["path"] = PdfPath(), ["query"] = Positional(512), ["password"] = Password() }, "path", "query"),
+            input => Append(["--search-text", String(input, "path"), String(input, "query")], input, "password", PasswordOption)) with { SuccessCodes = [0, 3] };
         foreach (var operation in DocumentOperations()) yield return operation;
     }
 

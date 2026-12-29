@@ -13,6 +13,7 @@ internal static class PdfOptionReviewChecks
         "--optimize", "--to-image", "--flatten", "--print", "--batch-render", "--ocr-to-text", "--scan-to-text", "--separations", "--attachments", "--recognize-fields",
         "--set-layer", "--initial-view", "--redact", "--protect", "--export", "--comments", "--measurements", "--macro", "--sign", "--preflight", "--accessibility",
         "--set-metadata", "--set-bookmarks", "--add-comment", "--delete-comments", "--crop",
+        "--document-info", "--search-text", "--signatures", "--layers", "--print-production", "--navigation-audit", "--portfolio",
     ];
 
     public static bool Serve(string[] args)
@@ -73,16 +74,34 @@ internal static class PdfOptionReviewChecks
             var current = await Tools("1.9.5");
             foreach (var name in new[] { "killerpdf_set_metadata", "killerpdf_set_bookmarks", "killerpdf_add_comment", "killerpdf_delete_comments", "killerpdf_crop" })
                 Require(!ToolSafetyChecks.Hints(current[name]).GetProperty("destructiveHint").GetBoolean(), name + " writes a new PDF, so it is not destructive.");
-            foreach (var name in locked)
+            async Task Opens(Dictionary<string, AppAdapter> tools, string name)
             {
-                Require(current.ContainsKey(name), name + " is missing.");
-                Require(Has(current[name], "password"), name + " cannot open a protected PDF.");
-                var call = await Call(current[name], ("password", Secret));
+                (string, object)[] query = name == "killerpdf_search_text" ? [("query", "fixture")] : [];
+                Require(tools.ContainsKey(name), name + " is missing.");
+                Require(Has(tools[name], "password"), name + " cannot open a protected PDF.");
+                var call = await Call(tools[name], [.. query, ("password", Secret)]);
                 Require(!call.Arguments.Any(argument => argument.Contains(Secret, StringComparison.Ordinal)), name + " put the password on the command line.");
                 Require(call.Input.Contains("\"password\":\"" + Secret + "\"", StringComparison.Ordinal), name + " did not send the password: " + call.Input);
-                Require(!(await Call(current[name])).Arguments.Contains("--secrets-stdin"), name + " announced a password it was not given.");
+                Require(!(await Call(tools[name], query)).Arguments.Contains("--secrets-stdin"), name + " announced a password it was not given.");
             }
+            foreach (var name in locked) await Opens(current, name);
             Console.WriteLine("PASS protected PDFs open in every tool that can take a password (12 tools)");
+
+            // KillerPDF 2.0.2 takes a password in its other reports too.
+            string[] reports =
+            [
+                "killerpdf_document_info", "killerpdf_search_text", "killerpdf_accessibility", "killerpdf_signatures", "killerpdf_layers",
+                "killerpdf_print_production", "killerpdf_navigation_audit", "killerpdf_portfolio",
+            ];
+            var before = await Tools("2.0.1");
+            foreach (var name in reports) Require(before.ContainsKey(name) && !Has(before[name], "password"), name + " offered a password to KillerPDF 2.0.1.");
+            var latest = await Tools("2.0.2");
+            foreach (var name in reports) await Opens(latest, name);
+            Console.WriteLine("PASS KillerPDF 2.0.2 opens protected PDFs in its reports");
+
+            Environment.SetEnvironmentVariable(VersionVariable, "1.9.5");
+            Require((await Call(current["killerpdf_export"])).Arguments.Contains("--report"), "An export must name what it could not carry over.");
+            Require(current["killerpdf_set_bookmarks"].Tool.InputSchema["properties"]!["bookmarks"]!["description"]!.GetValue<string>().Contains("\"pageIndex\": 0", StringComparison.Ordinal), "The bookmark file's format is not described.");
 
             foreach (var name in new[] { "killerpdf_render_pages", "killerpdf_flatten", "killerpdf_print" })
             {

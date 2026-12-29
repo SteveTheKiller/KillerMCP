@@ -50,7 +50,7 @@ public static partial class KillerPdfAdapter
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["title"] = Field("Document title"), ["author"] = Field("Document author"), ["subject"] = Field("Document subject"), ["keywords"] = Field("Document keywords"), ["creator"] = Field("Creating application"), ["producer"] = Field("Application that wrote the PDF. KillerPDF when omitted.") }, "path", "output"),
             (input, output) => [.. new[] { "--set-metadata", String(input, "path"), output }, .. new[] { "title", "author", "subject", "keywords", "creator", "producer" }.Where(name => input.TryGetProperty(name, out _)).SelectMany(name => new[] { "--" + name, String(input, name) })]);
         yield return FileOperation(ToolSafety.Additive, "killerpdf_set_bookmarks", "--set-bookmarks <in.pdf>", "Import bookmarks from a bookmark data file into a new PDF, adding to or replacing the existing ones. Never changes the source.",
-            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["bookmarks"] = Text(1024, null, "Absolute path to a bookmark data JSON file"), ["replace"] = Boolean(false) }, "path", "output", "bookmarks"),
+            Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewPdf(), ["bookmarks"] = Text(1024, null, "Absolute path to a JSON file such as {\"schemaVersion\": 1, \"bookmarks\": [{\"title\": \"Cover\", \"pageIndex\": 0, \"children\": []}]}. pageIndex 0 is the first page, and children holds bookmarks of the same shape."), ["replace"] = Boolean(false) }, "path", "output", "bookmarks"),
             (input, output) => Options(["--set-bookmarks", String(input, "path"), output, String(input, "bookmarks")], input, ("replace", "--replace")))
             with { ExtraFiles = ["bookmarks"] };
         yield return FileOperation(ToolSafety.Additive, "killerpdf_add_comment", "--add-comment <in.pdf>", "Add a note comment to one page of a local PDF, into a new PDF. Never changes the source.",
@@ -80,10 +80,10 @@ public static partial class KillerPdfAdapter
         yield return ReportOperation(ToolSafety.ReadOnly, "killerpdf_signatures", "--signatures <in.pdf>", "Report each digital signature in a local PDF: signer, signing time, certificate trust, timestamp, and whether the document changed after signing. Changes nothing.");
         yield return ReportOperation(ToolSafety.ReadOnly, "killerpdf_layers", "--layers <in.pdf>", "List the layers of a local PDF with their visibility and locks without changing it.");
         yield return ReportOperation(ToolSafety.ReadOnly, "killerpdf_portfolio", "--portfolio <in.pdf>", "Report a local PDF portfolio's presentation, fields and folders without changing it.");
-        yield return ReportOperation(ToolSafety.ReadOnly, "killerpdf_comments", "--comments <in.pdf>", "List the review comments in a local PDF and their replies without changing it.", password: true);
+        yield return ReportOperation(ToolSafety.ReadOnly, "killerpdf_comments", "--comments <in.pdf>", "List the review comments in a local PDF and their replies without changing it.");
         yield return ReportOperation(ToolSafety.ReadOnly, "killerpdf_navigation_audit", "--navigation-audit <in.pdf>", "Check the links, bookmarks and destinations of a local PDF for unsafe or broken targets without changing it.");
-        yield return ReportOperation(ToolSafety.ReadOnly, "killerpdf_measurements", "--measurements <in.pdf>", "Report the distance, perimeter, area and angle measurements saved in a local PDF without changing it.", password: true);
-        yield return ReportOperation(ToolSafety.ReadOnly, "killerpdf_separations", "--separations <in.pdf>", "List the process and spot inks used on each page of a local PDF without changing it.", password: true);
+        yield return ReportOperation(ToolSafety.ReadOnly, "killerpdf_measurements", "--measurements <in.pdf>", "Report the distance, perimeter, area and angle measurements saved in a local PDF without changing it.");
+        yield return ReportOperation(ToolSafety.ReadOnly, "killerpdf_separations", "--separations <in.pdf>", "List the process and spot inks used on each page of a local PDF without changing it.");
         yield return DirectoryOperation(ToolSafety.Additive, "killerpdf_render_separations", "--separations <in.pdf>", "Write each page's ink plates of a local PDF as images into a new folder. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["outputFolder"] = NewFolder(), ["pages"] = PageRange(), ["dpi"] = Integer(36, 1200, 150), ["password"] = Password() }, "path", "outputFolder"),
             (input, output) => Append(Options(["--separations", String(input, "path"), output, "--dpi", Number(input, "dpi", 150)], input, ("pages", "--pages")), input, "password", PasswordOption), 600);
@@ -91,11 +91,11 @@ public static partial class KillerPdfAdapter
             Schema(new JsonObject { ["path"] = PdfPath(), ["changed"] = PdfPath() }, "path", "changed")),
             (input, _) => ["--compare-structure", String(input, "path"), String(input, "changed"), "--json"], 120)
             with { ExtraFiles = ["changed"], SuccessCodes = [0, 3] };
-        yield return ReportOperation(ToolSafety.ReadOnly, "killerpdf_list_attachments", "--attachments <in.pdf>", "List the files embedded in a local PDF without changing it.", password: true);
+        yield return ReportOperation(ToolSafety.ReadOnly, "killerpdf_list_attachments", "--attachments <in.pdf>", "List the files embedded in a local PDF without changing it.");
         yield return DirectoryOperation(ToolSafety.Additive, "killerpdf_extract_attachments", "--attachments <in.pdf>", "Extract the files embedded in a local PDF into a new folder. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["outputFolder"] = NewFolder(), ["password"] = Password() }, "path", "outputFolder"),
             (input, output) => Append(["--attachments", String(input, "path"), output], input, "password", PasswordOption));
-        yield return ReportOperation(ToolSafety.ReadOnly, "killerpdf_recognize_fields", "--recognize-fields <in.pdf>", "Find the places on a local PDF that look like form fields, such as text boxes and check boxes, without changing it.", password: true);
+        yield return ReportOperation(ToolSafety.ReadOnly, "killerpdf_recognize_fields", "--recognize-fields <in.pdf>", "Find the places on a local PDF that look like form fields, such as text boxes and check boxes, without changing it.");
 
         // ---- Document tools edits ---------------------------------------------------------------
         yield return FileOperation(ToolSafety.Additive, "killerpdf_add_form_fields", "--recognize-fields <in.pdf>", "Add the text fields and check boxes recognized on a local PDF as fillable form fields, in a new PDF. Never changes the source.",
@@ -168,7 +168,7 @@ public static partial class KillerPdfAdapter
             with { ExtraFiles = ["recipients"] };
         yield return FileOperation(ToolSafety.Additive, "killerpdf_export", "--export <in.pdf>", "Export a local PDF to Word, Excel, PowerPoint, HTML, Markdown, plain text, JSON or a reflowable EPUB 3 book, chosen by the output extension. Never changes the source.",
             Schema(new JsonObject { ["path"] = PdfPath(), ["output"] = NewFile("Absolute path for a new .docx, .xlsx, .pptx, .html, .md, .txt, .json or .epub file"), ["pages"] = PageRange(), ["password"] = Password() }, "path", "output"),
-            (input, output) => Options(["--export", String(input, "path"), output], input, ("pages", "--pages"), ("password", PasswordOption)), 600)
+            (input, output) => Options(["--export", String(input, "path"), output, "--report"], input, ("pages", "--pages"), ("password", PasswordOption)), 600)
             with { OutputExtensions = OfficeOutputs };
         yield return FileOperation(ToolSafety.Additive, "killerpdf_convert_office", "--convert-office <in.docx", "Convert a local Word or Excel file to a new PDF. Never changes the source.",
             Schema(new JsonObject { ["path"] = FilePath("Absolute path to a local .docx, .xlsx, .doc or .xls file"), ["output"] = NewPdf() }, "path", "output"),
@@ -388,8 +388,8 @@ public static partial class KillerPdfAdapter
     private static bool Flag(JsonElement input, string property) => input.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.True;
     private static string[] Strings(JsonElement input, string property) => [.. input.GetProperty(property).EnumerateArray().Select(item => item.GetString()!)];
 
-    private static Operation ReportOperation(ToolSafety safety, string name, string marker, string description, bool password = false) =>
-        new(marker, OutputKind.Report, new RuntimeTool(safety, name, description, Schema(password ? new JsonObject { ["path"] = PdfPath(), ["password"] = Password() } : new JsonObject { ["path"] = PdfPath() }, "path")),
+    private static Operation ReportOperation(ToolSafety safety, string name, string marker, string description) =>
+        new(marker, OutputKind.Report, new RuntimeTool(safety, name, description, Schema(new JsonObject { ["path"] = PdfPath(), ["password"] = Password() }, "path")),
             (input, _) => Append([marker[..marker.IndexOf(' ', StringComparison.Ordinal)], String(input, "path"), "--json"], input, "password", PasswordOption), 120) { SuccessCodes = [0, 3] };
 
     // Schema patterns are JSON Schema (ECMAScript) patterns, where $ is the end of the text. They spell

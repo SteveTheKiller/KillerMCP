@@ -213,7 +213,9 @@ Output paths must be absolute, their parent folder must already exist, and exist
 - Run general, attachment, or print preflight checks when the installed build supports them.
 - Run an accessibility report when the installed build supports it.
 - Change or empty a PDF's title, author, subject, keywords and creator in a new PDF, and its producer with KillerPDF 2.0.2 or newer. An older KillerPDF leaves the old values readable in the file, and the answer says so.
-- With KillerPDF 1.9.5 or newer, preview what a redaction would remove without writing a file, and open password-protected PDFs in the tools that read a document.
+- With KillerPDF 1.9.5 or newer, preview what a redaction would remove without writing a file, and open password-protected PDFs in most tools that read a document. Document details, text search, accessibility, signatures, layers, print production, links and portfolios need 2.0.2 for that.
+- Import bookmarks from a JSON file such as `{"schemaVersion": 1, "bookmarks": [{"title": "Cover", "pageIndex": 0, "children": []}]}`, where `pageIndex` 0 is the first page.
+- Export to Office, web, text and EPUB formats, with a list of what could not carry over exactly.
 - Refuse to overwrite existing files or output folders.
 - Limit each PDF and combined merge inputs to 512 MiB. Render and split tools require a new output folder.
 
