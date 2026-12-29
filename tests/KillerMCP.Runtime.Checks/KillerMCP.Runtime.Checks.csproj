@@ -5,6 +5,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../KillerMCP.csproj" />
+    <!-- Only built, not used in code: the AI app checks start it beside the host. -->
+    <ProjectReference Include="../../Configuration/KillerMCP.Configure.csproj" ReferenceOutputAssembly="false" />
     <!-- The approval window's translation, checked against the records the host really sends it. -->
     <Compile Include="../../Shell/Loc.cs" Link="Loc.cs" />
     <Compile Include="../../Shell/ApprovalTranslation.cs" Link="ApprovalTranslation.cs" />
