@@ -5,22 +5,37 @@
   </picture></a>
 </p>
 
-One local MCP server that connects AI agents to KillerTools and your installed Killer apps, on Windows and Linux.
-
-[Website](https://killertools.net/mcp) · [Tool guide](docs/CAPABILITIES.md) · [Changelog](CHANGELOG.md) · [Architecture](docs/ARCHITECTURE.md) · [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md)
+KillerMCP is a free, open-source MCP server for Windows and Linux. One local connection lets your AI agent use the Killer apps on your computer, plus 81 built-in KillerTools utilities.
 
 ## Features
 
-- 81 KillerTools utilities
-- PDF editing, conversion, and OCR with KillerPDF
-- Notes, network scans, and screenshots
-- Read-only file, process, and service details
-- Calendar entries and guarded Windows repairs
-- Tools load when the agent needs them
+- Edit, convert, and inspect PDFs with KillerPDF
+- Run OCR on scans, redact, print, and check accessibility
+- Scan your network and probe a host with KillerScan
+- Ping, trace routes, diagnose connections, and run speed tests
+- Look up MAC vendors and your own network details
+- Browse files and check hashes with KillerShell, without changing anything
+- Read processes, services, event logs, the registry, and storage reports
+- Search, read, write, and edit notes in KillerNotes
+- Organize, tag, and convert notes, and go back through their history
+- Import, export, and back up notes
+- Look up your agenda and add appointments in Killendar
+- Take screenshots and record MP4 or GIF with KillerShot
+- Read text and QR codes in images, and edit the images
+- Look up Windows error codes and run diagnostic scans with KillerBench
+- Run guarded Windows repairs that you approve first
+- Turn notes, scan reports, agendas, and folder listings into PDFs
+- Save reports from the other apps as notes
+- 81 utilities for networks, Windows, text, code, security, and photography
+- Finds your installed Killer apps and offers what each version can do
+- Loads tools when the agent needs them, or all at once
+- Connects Claude Code, Claude Desktop, Codex, Cursor, GitHub Copilot, Gemini CLI, Antigravity, and Windsurf
+- Updates itself on Windows, or asks you first
+- Checks every update's checksum and signature before it runs
 
 ## Install
 
-**Windows 10 or 11, x64**
+**Windows 10 or 11:** get it from [killertools.net](https://killertools.net/mcp), the [Microsoft Store](https://apps.microsoft.com/detail/XP8M0LV7XTWKG5), or a terminal:
 
 ```powershell
 winget install killermcp
@@ -30,27 +45,10 @@ winget install killermcp
 choco install killermcp
 ```
 
-Or get it from the [Microsoft Store](https://apps.microsoft.com/detail/XP8M0LV7XTWKG5) or the [latest release](https://github.com/SteveTheKiller/KillerMCP/releases/latest).
+**Linux:** install it with [KillerSetup](https://killertools.net/setup#linux), or download the .deb, .rpm, or .tar.gz from the [latest release](https://github.com/SteveTheKiller/KillerMCP/releases/latest) and run `killermcp-configure register`.
 
-**Linux, 64-bit**
-
-Download the `.deb`, `.rpm`, or `.tar.gz` from the [latest release](https://github.com/SteveTheKiller/KillerMCP/releases/latest), then run this without `sudo`:
-
-```bash
-killermcp-configure register
-```
-
-Restart your agent client afterward.
-
-## Build
-
-```powershell
-git clone --recurse-submodules https://github.com/SteveTheKiller/KillerMCP.git
-dotnet build KillerMCP/KillerMCP.slnx -c Release
-```
+Restart your agent afterward. The [tool guide](docs/CAPABILITIES.md) covers everything else. To build KillerMCP or help out, start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[GPLv3](LICENSE)
-
-Part of [killertools.net](https://killertools.net).
+KillerMCP is licensed under the [GPLv3](LICENSE).

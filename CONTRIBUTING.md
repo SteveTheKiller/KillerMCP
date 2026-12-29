@@ -26,6 +26,16 @@ Preserve behavior outside the approved scope. Reuse the existing architecture, c
 
 Do not bump versions, change release dates, prepare packages, or rewrite release notes unless the contribution is specifically approved release work. Ask which branch to target before starting an approved feature.
 
+## Build from source
+
+```powershell
+git clone --recurse-submodules https://github.com/SteveTheKiller/KillerMCP.git
+cd KillerMCP
+dotnet build KillerMCP.slnx -c Release
+```
+
+See [Architecture](docs/ARCHITECTURE.md) for the project layout, test suites, and release process.
+
 ## Testing
 
 Follow the repository's build and test instructions. Add a focused regression test for a reproducible bug when there is a useful test boundary.
