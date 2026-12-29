@@ -19,7 +19,7 @@ internal static class BenchReadOnlyChecks
         }
         if (Environment.GetEnvironmentVariable("KILLERMCP_BENCH_CALL_LOG") is { } log) File.AppendAllText(log, JsonSerializer.Serialize(args) + "\n");
         if (BenchAnswerSizeChecks.Serve(args)) return true;
-        if (args.Contains("truncated-fixture")) { Console.Write(new string('X', 4 * 1024 * 1024 + 1000)); return true; }
+        if (args.Contains("truncated-fixture")) { Console.Write(new string('X', 16 * 1024 * 1024 + 1000)); return true; }
         if (args.Contains("attention-fixture")) { Environment.ExitCode = 3; Console.Write("{\"state\":\"Attention\"}"); return true; }
         if (args.Contains("unclear-fixture")) { Environment.ExitCode = 3; Console.Write("{\"state\":\"Unknown\"}"); return true; }
         if (args[^1] is "FF:FF:FF:00:11:22" or "FFFF" or "65535") { Environment.ExitCode = 3; Console.Write("{\"match\":null,\"note\":\"No matching vendor\"}"); return true; }
@@ -288,6 +288,8 @@ internal static class BenchReadOnlyChecks
         Require(partial.GetProperty("exitCode").GetInt32() == 3 && partial.GetProperty("data").GetProperty("partial").GetBoolean());
         var truncated = await Call("killerbench_knowledge", new { operation = "search", pack = file, context = "fixture", query = "truncated-fixture" });
         Require(truncated.GetProperty("truncated").GetBoolean() && !truncated.TryGetProperty("data", out _));
+        // Asking for everything wouldn't bring back what was never read.
+        Require(truncated.GetProperty("leftOut").GetProperty("note").GetString() is { } unread && unread.Contains("16 MB", StringComparison.Ordinal) && !unread.Contains("fullEvidence", StringComparison.Ordinal));
 
         string record = Path.Combine(scratch, "record.json");
         File.WriteAllText(record, "{\"artifacts\":[{\"name\":\"evidence.json\"}]}");

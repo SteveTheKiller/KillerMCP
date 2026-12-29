@@ -224,6 +224,7 @@ public static partial class KillerBenchAdapter
                         var records = new JsonArray();
                         foreach (var line in run.Output.Split('\n').Where(line => !string.IsNullOrWhiteSpace(line))) records.Add(JsonNode.Parse(line));
                         result["records"] = records;
+                        result.Remove("text");
                     }
                     catch (JsonException) { result["incomplete"] = true; }
                 }

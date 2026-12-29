@@ -57,9 +57,9 @@ public sealed class KillerBenchOptions
 
 public static partial class KillerBenchAdapter
 {
-    private const int MaximumOutput = 4 * 1024 * 1024;
-    // With all evidence, KillerBench's largest answers are about 8 MB.
-    private const int MaximumFullOutput = 16 * 1024 * 1024;
+    // With all evidence, KillerBench's largest answers are about 8 MB. They are read whole even when the agent gets a
+    // short answer, because half an answer can't be shortened.
+    private const int MaximumOutput = 16 * 1024 * 1024;
     // KillerBench's notes and errors run longer than the other apps'.
     private const int MaximumMessage = 4096;
     internal static Func<ProcessStartInfo, Process?>? ElevatedProcessStartForChecks { get; set; }
@@ -668,7 +668,7 @@ public static partial class KillerBenchAdapter
             // A KillerBench that shortens its answers names the switch that stops it. An older one refuses the switch.
             if (full && fullSwitch is not null) args = [.. args, fullSwitch];
             var limit = TimeSpan.FromSeconds(seconds);
-            var result = await ProcessRunner.RunAsync(path, args, options.Limit is { } shorter && shorter < limit ? shorter : limit, full ? MaximumFullOutput : MaximumOutput, token).ConfigureAwait(false);
+            var result = await ProcessRunner.RunAsync(path, args, options.Limit is { } shorter && shorter < limit ? shorter : limit, MaximumOutput, token).ConfigureAwait(false);
             return new KillerBenchRun(result.ExitCode, result.StandardOutput, result.StandardError, result.OutputExceeded);
         }
 

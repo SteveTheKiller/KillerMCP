@@ -14,6 +14,8 @@ internal static class KillerBenchShortAnswer
     internal const int Ceiling = 128 * 1024;
     internal const string Parameter = "fullEvidence";
     internal const string Description = " Answers are short, and leftOut says what is missing. fullEvidence returns everything.";
+    // The answer often comes from killerbench_job, which can't ask KillerBench again.
+    private const string Repeat = $"Repeat the call that started this job with {Parameter}: true";
     // Room for the job around the result and for the note about what is missing.
     private const int Target = Ceiling - 4096;
     private const int WholeOutput = 200;
@@ -61,8 +63,11 @@ internal static class KillerBenchShortAnswer
         if (missing.Entries > 0) { parts.Add($"{Number(missing.Entries)} list entries"); left["entries"] = missing.Entries; }
         if (missing.Texts > 0) { parts.Add($"the end of {Number(missing.Texts)} long texts"); left["texts"] = missing.Texts; }
         if (missing.Everything) parts.Add("the data, which is too large for a short answer");
+        // KillerMCP stopped reading here, so asking for everything wouldn't bring it back.
+        bool unread = result["truncated"] is JsonValue cutOff && cutOff.TryGetValue(out bool stopped) && stopped;
+        if (unread) parts.Add("everything after the beginning, because KillerBench printed more than the 16 MB KillerMCP reads");
         if (parts.Count == 0) return;
-        left["note"] = $"This is a short answer. Left out: {string.Join("; ", parts)}. Make the same call with {Parameter}: true to get everything.";
+        left["note"] = $"This is a short answer. Left out: {string.Join("; ", parts)}." + (unread ? "" : $" {Repeat} to get everything.");
         result["leftOut"] = left;
     }
 
@@ -119,7 +124,7 @@ internal static class KillerBenchShortAnswer
     /// <summary>KillerBench names its own switch, and an agent has the parameter instead.</summary>
     private static void NameParameter(JsonObject result)
     {
-        foreach (var part in new[] { result["data"], (result["preview"] as JsonObject)?["data"] })
+        foreach (var part in (result["records"] as JsonArray ?? []).Append(result["data"]).Append((result["preview"] as JsonObject)?["data"]))
         {
             var holder = part as JsonObject ?? (part as JsonArray)?.LastOrDefault() as JsonObject;
             if (holder?["leftOut"] is not JsonObject left) continue;
@@ -128,7 +133,7 @@ internal static class KillerBenchShortAnswer
         }
 
         static string Reworded(string note) => note
-            .Replace("Add --full to the same command", $"Make the same call with {Parameter}: true", StringComparison.Ordinal)
+            .Replace("Add --full to the same command", Repeat, StringComparison.Ordinal)
             .Replace("workflow-journal FILE --full", $"killerbench_evidence, operation workflow_journal and {Parameter}: true", StringComparison.Ordinal)
             .Replace("--full", $"{Parameter}: true", StringComparison.Ordinal);
     }

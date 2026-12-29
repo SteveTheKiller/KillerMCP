@@ -14,6 +14,12 @@ internal static class BenchAnswerSizeChecks
         // KillerBench 2.0.0 refuses an option it doesn't know.
         if (full && !shortens) { Environment.ExitCode = 2; Console.Error.Write("Unknown option --full"); return true; }
         static object Result(string name, string state, string output) => new { name, state, detail = "Fixture detail", repair = (string?)null, evidence = new { exitCode = 0, output, error = "", truncated = false }, effectiveState = state };
+        if (args[0] == "investigate-batch")
+        {
+            foreach (var path in args.Skip(1).Where(path => path != "--full"))
+                Console.WriteLine(shortens && !full ? JsonSerializer.Serialize(new { path, leftOut = new { note = "This is the short answer. Add --full to the same command to get everything." } }) : JsonSerializer.Serialize(new { path }));
+            return true;
+        }
         object? answer = args[0] switch
         {
             // The same list in every result, as in KillerBench 2.0.0.
@@ -24,7 +30,7 @@ internal static class BenchAnswerSizeChecks
             // Nothing here that a rule knows: one deep, wide tree of texts.
             "profiles" => new { tree = Enumerable.Range(1, 300).ToDictionary(item => "branch" + item, _ => Enumerable.Range(1, 40).ToDictionary(leaf => "leaf" + leaf, _ => new string('t', 90))) },
             "time-plan" => new { state = "Clear", evidence = new { exitCode = 0, output = "short", error = "", truncated = false } },
-            // More than the 4 MB an ordinary answer may have.
+            // As long as a servicing log can get.
             "duplicate-files" => new { files = new string('f', 5 * 1024 * 1024) },
             _ => null,
         };
@@ -85,13 +91,13 @@ internal static class BenchAnswerSizeChecks
                     Require(text.Length <= Bound, $"{command} answered with {text.Length} characters, more than {Bound}");
                     Require(!LastCall(log).Contains("--full"), command + " must not ask for everything by itself");
                     bool own = shortens && command is "device-check" or "servicing-logs";
-                    if (!own && command != "duplicate-files")
+                    if (!own)
                     {
                         var note = result.GetProperty("leftOut").GetProperty("note").GetString()!;
-                        Require(note.Contains("fullEvidence", StringComparison.Ordinal) && note.Contains("Left out", StringComparison.Ordinal), command + " must say what is missing and how to get it: " + note);
+                        Require(note.Contains("fullEvidence", StringComparison.Ordinal) && note.Contains("Left out", StringComparison.Ordinal) && note.Contains("the call that started this job", StringComparison.Ordinal), command + " must say what is missing and how to get it: " + note);
                     }
                     Require(!text.Contains("--full", StringComparison.Ordinal), command + " must name the parameter and not KillerBench's option: " + text[..Math.Min(600, text.Length)]);
-                    if (own) Require(text.Contains("fullEvidence", StringComparison.Ordinal), command + " must say how an agent gets everything");
+                    if (own) Require(text.Contains("the call that started this job with fullEvidence", StringComparison.Ordinal), command + " must say how an agent gets everything");
 
                     var (whole, wholeResult) = await Call(tool, askedFull);
                     Require(whole.Length > Bound && !wholeResult.TryGetProperty("leftOut", out _) && !wholeResult.TryGetProperty("truncated", out _), command + " must be whole when the call asks for it");
@@ -111,6 +117,12 @@ internal static class BenchAnswerSizeChecks
                     int kept = applications.GetProperty("applications").GetArrayLength();
                     Require(kept > 100 && kept + applications.GetProperty("applicationsLeftOut").GetInt32() == 4000, "A cut list says how many entries are missing: " + kept);
                 }
+
+                // A batch has one answer for each file, and KillerBench shortens each on its own.
+                string first = Path.Combine(scratch, "evidence.json");
+                var batch = (await Call("killerbench_evidence", new { operation = "batch", paths = new[] { first, first } })).Result;
+                Require(batch.GetProperty("records").GetArrayLength() == 2 && !batch.TryGetProperty("text", out _), "A batch is not in the answer twice");
+                Require(!batch.GetRawText().Contains("--full", StringComparison.Ordinal) && batch.GetRawText().Contains("fullEvidence", StringComparison.Ordinal) == shortens, "A record names the parameter: " + batch.GetRawText());
 
                 // A small answer is not touched.
                 var plan = (await Call("killerbench_review", new { operation = "time_plan" })).Result;
