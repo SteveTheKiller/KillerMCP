@@ -209,7 +209,19 @@ internal static class NotesWorkflowReviewChecks
             var result = await tool.CallAsync(JsonSerializer.SerializeToElement(new { path = source, pages = "5-6" }), CancellationToken.None);
             if (!result.IsError || !result.Text.Contains("Open and unlock KillerNotes", StringComparison.Ordinal) || File.Exists(log))
                 throw new InvalidOperationException("Closed Notes must stop the page workflow before rendering or import: " + result.Text);
-            Console.WriteLine("PASS closed Notes preflight stops cross-app workflow (1 selected regression)");
+            // The others would scan the network, read the calendar or list the folder before they found out.
+            foreach (var (name, input) in new (string, object)[]
+            {
+                ("killerscan_save_report_note", new { }), ("killershell_save_directory_note", new { path = root }),
+                ("killerpdf_save_text_as_note", new { path = source }), ("killerpdf_save_report_as_note", new { path = source, report = "signatures" }),
+            })
+            {
+                var saves = IntegrationAdapter.Create(Environment.ProcessPath, null, Environment.ProcessPath, Environment.ProcessPath, Environment.ProcessPath).Single(item => item.Tool.Name == name);
+                var refused = await saves.CallAsync(JsonSerializer.SerializeToElement(input), CancellationToken.None);
+                if (!refused.IsError || !refused.Text.Contains("Open and unlock KillerNotes", StringComparison.Ordinal))
+                    throw new InvalidOperationException(name + " must ask for KillerNotes before it does anything: " + refused.Text);
+            }
+            Console.WriteLine("PASS closed Notes preflight stops cross-app workflow (5 selected regressions)");
         }
         finally { Environment.SetEnvironmentVariable("KILLERMCP_NOTES_WORKFLOW", null); Environment.SetEnvironmentVariable("KILLERMCP_NOTES_WORKFLOW_LOG", null); Directory.Delete(root, true); }
     }

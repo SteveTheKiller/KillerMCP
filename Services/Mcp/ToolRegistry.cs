@@ -113,7 +113,7 @@ internal static class ToolRegistry
         // that are given must be an object.
         var hasArguments = parameters.TryGetProperty("arguments", out var given) && given.ValueKind != JsonValueKind.Null;
         if (hasArguments && given.ValueKind != JsonValueKind.Object) throw new McpRequestException(-32602, "tools/call arguments must be an object.");
-        var arguments = hasArguments ? given : EmptyArguments;
+        var arguments = ToolAliases.Apply(name, hasArguments ? given : EmptyArguments);
         var loggedName = name is not null && (CoreToolNames.Contains(name) || Adapters.ContainsKey(name))
             ? name : "(unknown)";
         ToolCallLog.Record(loggedName, "started");

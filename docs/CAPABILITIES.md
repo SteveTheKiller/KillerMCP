@@ -261,7 +261,7 @@ All KillerShell MCP tools are read-only. They cannot run terminal commands, star
 ### KillerNotes
 
 - Search note titles, tags, and Markdown content.
-- List notes by group or tag, read a note by ID, and inspect groups, tags, backlinks, outgoing links, history, and vault statistics.
+- List notes by group or tag, with their text only when `previews` asks for it, read a note by ID, and inspect groups, tags, backlinks, outgoing links, history, and vault statistics.
 - Create Markdown notes of up to 500,000 characters when the installed app supports content files, and update their title, content, group, tags, or title color. Older command-line-only versions accept content that fits their command line.
 - Create nested groups and set or clear group and note title colors.
 - Save a local image as a new rich note.

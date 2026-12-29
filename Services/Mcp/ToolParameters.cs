@@ -240,6 +240,7 @@ internal static class ToolParameters
         ["killernotes_search.query"] = "Words to find. Must not start with --.",
         ["killernotes_list.group"] = "Only notes in this group",
         ["killernotes_list.tag"] = "Only notes with this tag",
+        ["killernotes_list.previews"] = "Also return the first text of each note. It can hold passwords or other private text.",
         ["killernotes_get.maxChars"] = "Most characters of the note to return",
         ["killernotes_create.title"] = "Title for the new note",
         ["killernotes_create.content"] = "Note text as Markdown",

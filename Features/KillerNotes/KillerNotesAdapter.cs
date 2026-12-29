@@ -21,7 +21,7 @@ public static class KillerNotesAdapter
         List<AppAdapter> tools =
         [
             Make(path!, ToolSafety.ReadOnly, "killernotes_search", "Search notes by title, tags, and content.", Schema(new() { ["query"] = Text(200), ["limit"] = Integer(1, 20, 10) }, "query"), i => ["search", String(i, "query"), "--limit", Number(i, "limit", 10)]),
-            Make(path!, ToolSafety.ReadOnly, "killernotes_list", "List notes, optionally filtered by group or tag.", Schema(new() { ["group"] = Text(240), ["tag"] = Text(240), ["limit"] = Integer(1, 50, 20) }), i => Optional(["list", "--limit", Number(i, "limit", 20)], i, ("group", "--group"), ("tag", "--tag"))),
+            Make(path!, ToolSafety.ReadOnly, "killernotes_list", "List notes with their titles, groups, tags and dates, optionally filtered by group or tag.", Schema(new() { ["group"] = Text(240), ["tag"] = Text(240), ["limit"] = Integer(1, 50, 20), ["previews"] = Boolean(false) }), i => Optional(["list", "--limit", Number(i, "limit", 20)], i, ("group", "--group"), ("tag", "--tag"))),
             Make(path!, ToolSafety.ReadOnly, "killernotes_get", "Read one note by ID.", Schema(new() { ["id"] = Id(), ["maxChars"] = Integer(1, 50000, 12000) }, "id"), i => ["get", Number(i, "id"), "--max-chars", Number(i, "maxChars", 12000)]),
             Make(path!, ToolSafety.ReadOnly, "killernotes_groups", "List note groups, colors, and note counts.", Schema(new()), _ => ["groups"]),
             Make(path!, ToolSafety.ReadOnly, "killernotes_tags", "List tags, colors, and note counts.", Schema(new()), _ => ["tags"]),
@@ -112,6 +112,13 @@ public static class KillerNotesAdapter
             var r = await Run(path, arguments, token, responseLimit, Deadline(name)).ConfigureAwait(false);
             if (r.ExitCode != 0 || r.OutputExceeded) return ProcessError("KillerNotes", r);
             using var doc = JsonDocument.Parse(r.StandardOutput);
+            // The first lines of a note can hold a password, so a list has them only when they were asked for.
+            if (name == "killernotes_list" && !(input.TryGetProperty("previews", out var previews) && previews.ValueKind == JsonValueKind.True))
+            {
+                var list = JsonNode.Parse(doc.RootElement.GetRawText())!;
+                WithoutPreviews(list);
+                return new AppCallResult(list.ToJsonString());
+            }
             return new AppCallResult(doc.RootElement.GetRawText());
         }
         catch (Exception ex) when (dispatched && !safety.IsReadOnly && ex is TimeoutException or OperationCanceledException)
@@ -119,6 +126,14 @@ public static class KillerNotesAdapter
         catch (Exception ex) when (ex is JsonException or TimeoutException or InvalidOperationException or IOException or UnauthorizedAccessException) { return new AppCallResult(Limit(ex.Message), true); }
         finally { NotesContent.Delete(folder); }
     });
+
+    private static void WithoutPreviews(JsonNode? node)
+    {
+        if (node is JsonArray items) foreach (var item in items) WithoutPreviews(item);
+        if (node is not JsonObject note) return;
+        note.Remove("snippet");
+        foreach (var (_, value) in note) WithoutPreviews(value);
+    }
 
     /// <summary>A little longer than KillerNotes itself waits, which is 10 minutes for a whole notepad and 30 seconds for the rest.</summary>
     internal static TimeSpan Deadline(string name) => name is "killernotes_export_all" or "killernotes_import_folder" ? TimeSpan.FromSeconds(610) : TimeSpan.FromSeconds(40);

@@ -75,7 +75,10 @@ public static partial class IntegrationAdapter
         if (IsFile(pdf) && IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killerpdf_save_pages_as_notes", "Render up to 100 selected KillerPDF pages and save each PNG of up to 32 MiB as a new KillerNotes note.", PdfNotesSchema(), (input, token) => PdfPagesToNotes(pdf!, notes!, input, token)));
         // The tools that create a PDF are Windows tools for now, because Microsoft Edge is only looked for there.
         if (!OperatingSystem.IsWindows() && pdfOptions?.EdgePath is null) tools.RemoveAll(tool => tool.Tool.Name.EndsWith("_pdf", StringComparison.Ordinal));
-        return tools;
+        // A tool that ends in a new note asks for KillerNotes first, not after a scan of several minutes.
+        return [.. tools.Select(tool => tool.Tool.Name.EndsWith("_note", StringComparison.Ordinal) || tool.Tool.Name.EndsWith("_notes", StringComparison.Ordinal)
+            ? new AppAdapter(tool.Tool, (input, token) => NotesContent.AvailabilityRefusal(notes!) is { } unavailable ? Task.FromResult(Error(unavailable)) : tool.CallAsync(input, token))
+            : tool)];
     }
 
     private static AppAdapter Tool(ToolSafety safety, string name, string description, JsonObject schema, Func<JsonElement, CancellationToken, Task<AppCallResult>> call) => new(new RuntimeTool(safety, name, description, schema), call);

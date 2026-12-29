@@ -16,6 +16,7 @@ internal static class NotesBridgeReviewChecks
         { Console.Write("agenda <yyyy-MM-dd>\ncreate <json> appointment-request-id-v1\napp-pipe-v1"); return true; }
         if (args.SequenceEqual(["--help"])) Console.Write("create --title title --content-file path\n" + (Environment.GetEnvironmentVariable("KILLERMCP_NOTES_BRIDGE_SLOW") == "1" ? "" : "app-pipe-v1\n") + "search <query>\n" +
             (Environment.GetEnvironmentVariable("KILLERMCP_NOTES_BRIDGE_EXTRA") == "1" ? "templates trash-list version-get tag-definitions create-from-template today restore pin unpin version-restore rename-group create-tag rename-tag set-tag-color template-group daily-group trash convert export-all import-folder backup-now" : ""));
+        else if (args[0] == "list") Console.Write("""[{"id":7,"title":"Router","group":"Work","tags":"lan","snippet":"password fixture","modified":"2026-01-02"}]""");
         else
         {
             if (Environment.GetEnvironmentVariable("KILLERMCP_NOTES_BRIDGE_LOG") is { } log) File.WriteAllText(log, JsonSerializer.Serialize(args));
@@ -123,6 +124,13 @@ internal static class NotesBridgeReviewChecks
                     throw new InvalidOperationException("Wrong arguments for " + item.Name + ": " + result.Text);
             }
             Console.WriteLine($"PASS capability-gated Notes extensions and exact arguments ({cases.Length} selected cases)");
+            // Notes can hold passwords, so a list has their text only when the caller asks for it.
+            var plain = await tools["killernotes_list"].CallAsync(JsonSerializer.SerializeToElement(new { limit = 5 }), CancellationToken.None);
+            if (plain.IsError || plain.Text.Contains("password fixture", StringComparison.Ordinal) || !plain.Text.Contains("Router", StringComparison.Ordinal))
+                throw new InvalidOperationException("A list must leave note text out: " + plain.Text);
+            var previews = await tools["killernotes_list"].CallAsync(JsonSerializer.SerializeToElement(new { previews = true }), CancellationToken.None);
+            if (!previews.Text.Contains("password fixture", StringComparison.Ordinal)) throw new InvalidOperationException("Previews were asked for: " + previews.Text);
+            Console.WriteLine("PASS a list of notes has their text only when asked");
             // A folder that holds a credential store is refused before KillerNotes reads any of it.
             var profile = await tools["killernotes_import_folder"].CallAsync(JsonSerializer.SerializeToElement(new { path = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) }), CancellationToken.None);
             if (!profile.IsError) throw new InvalidOperationException("The whole user profile was offered to a note import: " + profile.Text);

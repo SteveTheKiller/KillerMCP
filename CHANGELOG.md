@@ -20,10 +20,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - PDFs made from HTML, notes and reports name KillerPDF as their creator, and no longer carry the browser's details.
 - `killerpdf_set_metadata` can empty a property, such as the author's name.
 - With KillerPDF 2.0.2 or later, document details, text search, accessibility and the other PDF reports open password-protected files.
+- Tools that save a report as a note ask for KillerNotes before they scan or read anything.
+- Tools accept the name a related tool uses for the same argument, such as `path` and `root`.
 - `killerpdf_export` lists what could not carry over exactly, and `killerpdf_set_bookmarks` describes the file it reads.
 
 ### Changed
 
+- `killernotes_list` leaves out the text of the notes unless `previews` asks for it.
 - With a KillerPDF older than 2.0.2, `killerpdf_set_metadata` says that the old values can still be read in the new file.
 - When you move through setup, updates, and repair approvals with the keyboard, the marked button has a frame on its own round edge, as in the other Killer apps. Clicking a marked button hides the frame.
 - Under a Windows contrast theme, the tray menu takes the theme's own colors.
