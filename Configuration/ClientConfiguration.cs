@@ -9,10 +9,12 @@ public static partial class ClientConfiguration
     private static readonly string[] SettingsOverrides = ["KILLERMCP_TEST_CLAUDE_CONFIG", "KILLERMCP_TEST_CURSOR_CONFIG", "KILLERMCP_TEST_COPILOT_CONFIG",
         "KILLERMCP_TEST_GEMINI_CONFIG", "KILLERMCP_TEST_ANTIGRAVITY_CONFIG", "KILLERMCP_TEST_WINDSURF_CONFIG", "KILLERMCP_TEST_CLAUDE_DESKTOP_CONFIG"];
 
-    public static IReadOnlyList<string> RegisterAll(string executablePath, IReadOnlyDictionary<string, string?>? environment = null) => Configure(executablePath, remove: false, environment);
-    public static IReadOnlyList<string> RemoveAll(string executablePath, IReadOnlyDictionary<string, string?>? environment = null) => Configure(executablePath, remove: true, environment);
+    public static IReadOnlyList<string> RegisterAll(string executablePath, IReadOnlyDictionary<string, string?>? environment = null) => Configure(executablePath, remove: false, update: false, environment);
+    /// <summary>Refreshes the apps that have KillerMCP. An app without it waits for the user, who didn't start this.</summary>
+    public static IReadOnlyList<string> UpdateAll(string executablePath, IReadOnlyDictionary<string, string?>? environment = null) => Configure(executablePath, remove: false, update: true, environment);
+    public static IReadOnlyList<string> RemoveAll(string executablePath, IReadOnlyDictionary<string, string?>? environment = null) => Configure(executablePath, remove: true, update: false, environment);
 
-    private static IReadOnlyList<string> Configure(string executablePath, bool remove, IReadOnlyDictionary<string, string?>? environment)
+    private static IReadOnlyList<string> Configure(string executablePath, bool remove, bool update, IReadOnlyDictionary<string, string?>? environment)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(executablePath);
         if (!Path.IsPathFullyQualified(executablePath)) throw new ArgumentException("KillerMCP executable path must be absolute.");
@@ -29,15 +31,19 @@ public static partial class ClientConfiguration
         else
         {
             var alone = LeftAlone(choices, codex, clients, executablePath);
-            JsonClient[] wanted = [.. clients.Where(client => !alone.Contains(client.Name))];
-            messages = RegisterEverywhere(alone.Contains("Codex") ? null : codex, wanted, executablePath);
-            var codexConnected = codex is not null && !alone.Contains("Codex") && !messages.Any(message => message.StartsWith(WarningPrefix + "Codex", StringComparison.Ordinal));
+            // Status saves each of these as new, so the user can still be asked.
+            var undecided = update ? Status(executablePath, values).Where(app => app.State == NotConnected && !alone.Contains(app.Name)).Select(app => app.Name).ToHashSet(StringComparer.Ordinal) : [];
+            bool Wanted(string name) => !alone.Contains(name) && !undecided.Contains(name);
+            JsonClient[] wanted = [.. clients.Where(client => Wanted(client.Name))];
+            messages = RegisterEverywhere(Wanted("Codex") ? codex : null, wanted, executablePath);
+            var codexConnected = codex is not null && Wanted("Codex") && !messages.Any(message => message.StartsWith(WarningPrefix + "Codex", StringComparison.Ordinal));
             choices.Update(saved =>
             {
                 foreach (var client in wanted.Where(client => JsonState(client, executablePath).State == Connected)) saved[client.Name] = ClientChoices.Connected;
                 if (codexConnected) saved["Codex"] = ClientChoices.Connected;
             });
-            messages = [.. messages, .. SupportedApps.Where(alone.Contains).Select(name => $"{name} was left alone, because you chose not to connect it.")];
+            messages = [.. messages, .. SupportedApps.Where(alone.Contains).Select(name => $"{name} was left alone, because you chose not to connect it."),
+                .. SupportedApps.Where(undecided.Contains).Select(name => $"{name} was left alone, because nobody has chosen to connect it yet.")];
         }
         // Codex is installed, but not in a form KillerMCP can run, so the user makes the change.
         if (codex is null && CodexScript(values) is { } script)

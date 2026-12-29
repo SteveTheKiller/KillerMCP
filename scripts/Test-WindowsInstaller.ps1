@@ -100,6 +100,15 @@ try {
         }
     }
 
+    # An unattended update connects no app that doesn't have KillerMCP, and leaves the connected ones connected.
+    $cursorConnected = [IO.File]::ReadAllText($env:KILLERMCP_TEST_CURSOR_CONFIG)
+    Write-Utf8NoBom $env:KILLERMCP_TEST_CURSOR_CONFIG '{"preservedSetting":"keep"}'
+    $update = Invoke-SetupCheck -FilePath $setup -ArgumentList '/silent' -Wait -PassThru -WindowStyle Hidden
+    if ($update.ExitCode -ne 0) { throw "The unattended update failed with exit code $($update.ExitCode): $($update.Error)" }
+    if ([IO.File]::ReadAllText($env:KILLERMCP_TEST_CURSOR_CONFIG) -ne '{"preservedSetting":"keep"}') { throw 'An unattended update connected an app by itself.' }
+    if (-not (Get-Content -LiteralPath $env:KILLERMCP_TEST_WINDSURF_CONFIG -Raw | ConvertFrom-Json).mcpServers.killermcp) { throw 'An unattended update disconnected an app.' }
+    Write-Utf8NoBom $env:KILLERMCP_TEST_CURSOR_CONFIG $cursorConnected
+
     $runningStart = [Diagnostics.ProcessStartInfo]::new((Join-Path $installed 'KillerMCP.exe'))
     $runningStart.UseShellExecute = $false
     $runningStart.CreateNoWindow = $true

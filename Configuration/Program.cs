@@ -8,13 +8,14 @@ string beside = Path.Combine(AppContext.BaseDirectory, program);
 string version = "KillerMCP " + typeof(ClientConfiguration).Assembly.GetName().Version!.ToString(3);
 if (args is ["version"]) { Console.WriteLine(version); return 0; }
 if (args.Length == 1 && OperatingSystem.IsLinux() && args[0] is "register" or "unregister") args = [args[0], beside];
-bool allApps = args is ["register" or "unregister", _] && Path.IsPathFullyQualified(args[1]);
+// Setup says update instead of register when it replaces a version without anybody at the window.
+bool allApps = args is ["register" or "update" or "unregister", _] && Path.IsPathFullyQualified(args[1]);
 // These work with one app or only look, and always for the KillerMCP beside this configurator.
 bool oneApp = args is ["connect" or "disconnect" or "decline", _, ..];
 if (!allApps && !oneApp && args is not (["status"] or ["status", "--json"]))
 {
     Console.Error.WriteLine(OperatingSystem.IsLinux() ? "Usage: killermcp-configure register|unregister"
-        : "Usage: KillerMCP.Configure register|unregister <absolute KillerMCP executable path>");
+        : "Usage: KillerMCP.Configure register|update|unregister <absolute KillerMCP executable path>");
     Console.Error.WriteLine("       status [--json] | connect <app> | disconnect <app> | decline <app> | version");
     Console.Error.WriteLine("Apps:  " + string.Join(", ", ClientConfiguration.SupportedApps));
     return 2;
@@ -46,7 +47,7 @@ else if (!isolated && Environment.IsPrivilegedProcess)
     return 11;
 }
 
-if (args[0] == "register" && !string.Equals(Path.GetFullPath(args[1]), Path.GetFullPath(beside),
+if (args[0] is "register" or "update" && !string.Equals(Path.GetFullPath(args[1]), Path.GetFullPath(beside),
     OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
 {
     Console.Error.WriteLine($"KillerMCP.Configure registers only the {program} installed beside it.");
@@ -94,9 +95,14 @@ try
         return 0;
     }
     Console.WriteLine(version);
-    var messages = args[0] == "register" ? ClientConfiguration.RegisterAll(args[1]) : ClientConfiguration.RemoveAll(args[1]);
+    var messages = args[0] switch
+    {
+        "register" => ClientConfiguration.RegisterAll(args[1]),
+        "update" => ClientConfiguration.UpdateAll(args[1]),
+        _ => ClientConfiguration.RemoveAll(args[1]),
+    };
     foreach (var message in messages) Console.WriteLine(message);
-    if (args[0] == "register" && ClientConfiguration.NotFound() is { Count: > 0 } missing) Console.WriteLine("Not found on this computer: " + string.Join(", ", missing) + ".");
+    if (args[0] != "unregister" &&ClientConfiguration.NotFound() is { Count: > 0 } missing) Console.WriteLine("Not found on this computer: " + string.Join(", ", missing) + ".");
     return 0;
 }
 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or ArgumentException or TimeoutException or System.ComponentModel.Win32Exception)

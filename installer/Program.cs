@@ -198,7 +198,8 @@ namespace KillerMCP.Setup
                 try
                 {
                     // Clients with commented settings are left for the user, with the exact entry to add.
-                    InstallWarnings = Configure(destination, "register").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Where(line => line.StartsWith("Warning: ", StringComparison.Ordinal)).ToArray();
+                    // An update nobody is watching connects no app that doesn't have KillerMCP yet.
+                    InstallWarnings = Configure(destination, enforceVersion && movedPrevious ? "update" : "register").Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).Where(line => line.StartsWith("Warning: ", StringComparison.Ordinal)).ToArray();
                     foreach (string warning in InstallWarnings) Console.Error.WriteLine(warning);
                 }
                 catch

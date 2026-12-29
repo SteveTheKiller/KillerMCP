@@ -59,7 +59,7 @@ KillerMCP connects to Claude Code, Claude Desktop, Codex, Cursor, GitHub Copilot
 
 - `killermcp_list_ai_apps` shows which of the eight are on this computer and which are connected.
 - `killermcp_connect_ai_app` connects or disconnects one app. It changes that app's MCP settings, so clients ask before using it, and the app has to be restarted afterwards.
-- Setup and updates leave an app alone that you disconnected.
+- Setup and updates leave an app alone that you disconnected. An update connects no app that didn't have KillerMCP before.
 - An entry that isn't KillerMCP's own, or a settings file with comments, is never changed. The answer says what to add by hand.
 
 In a Linux terminal, `killermcp-configure status` shows the same list, and `killermcp-configure connect Cursor` and `killermcp-configure disconnect Cursor` change one app.

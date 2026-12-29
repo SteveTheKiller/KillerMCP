@@ -249,6 +249,25 @@ internal static class ConnectionChecks
         Equal(false, HasEntry(settings["KILLERMCP_TEST_WINDSURF_CONFIG"]));
         Equal(host, Command(settings["KILLERMCP_TEST_GEMINI_CONFIG"]));
 
+        // An update refreshes what is connected and leaves an app nobody was asked about to the offer.
+        settings["KILLERMCP_TEST_AI_APPS"] = Path.Combine(root, "update", "ai-apps.json");
+        File.Delete(settings["KILLERMCP_TEST_GEMINI_CONFIG"]);
+        var updated = Run("update", host);
+        Equal(0, updated.Code);
+        Equal(false, HasEntry(settings["KILLERMCP_TEST_GEMINI_CONFIG"]));
+        Equal(false, HasEntry(settings["KILLERMCP_TEST_CURSOR_CONFIG"]));
+        Equal(host, Command(settings["KILLERMCP_TEST_CLAUDE_CONFIG"]));
+        Equal(true, updated.Output.Contains("Gemini CLI was left alone, because nobody has chosen to connect it yet.", StringComparison.Ordinal));
+        Equal(true, JsonNode.Parse(Run("status", "--json").Output)!["apps"]!.AsArray().Single(app => app!["name"]!.GetValue<string>() == "Gemini CLI")!["offer"]!.GetValue<bool>());
+        // That holds when the choices cannot be read, too. Setup, which the user starts, does connect it.
+        File.WriteAllText(settings["KILLERMCP_TEST_AI_APPS"], "{ not json");
+        Equal(0, Run("update", host).Code);
+        Equal(false, HasEntry(settings["KILLERMCP_TEST_GEMINI_CONFIG"]));
+        File.Delete(settings["KILLERMCP_TEST_AI_APPS"]);
+        Equal(0, Run("register", host).Code);
+        Equal(host, Command(settings["KILLERMCP_TEST_GEMINI_CONFIG"]));
+        Equal(2, Run("update", Path.Combine(root, Path.GetFileName(host))).Code);
+
         var missing = Run("connect", "Codex");
         Equal(1, missing.Code);
         Equal("Codex was not found on this computer.", missing.Error);

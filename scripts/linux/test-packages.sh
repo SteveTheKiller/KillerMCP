@@ -68,6 +68,15 @@ python3 "$work/host-check.py" "$work/killermcp" "$version" || fail "the installe
 grep -q "\"$app/KillerMCP\"" "$HOME/.cursor/mcp.json" || fail "Cursor was not connected"
 "$work/killermcp-configure" unregister
 if grep -q KillerMCP "$HOME/.cursor/mcp.json"; then fail "Cursor is still connected"; fi
+# One app by itself, and the no that connecting every app respects.
+"$work/killermcp-configure" status | grep -q '^Cursor: not connected' || fail "status does not list Cursor as not connected"
+"$work/killermcp-configure" connect Cursor
+"$work/killermcp-configure" status | grep -q '^Cursor: connected' || fail "Cursor was not connected by name"
+"$work/killermcp-configure" disconnect Cursor
+"$work/killermcp-configure" register
+if grep -q KillerMCP "$HOME/.cursor/mcp.json"; then fail "Cursor was connected again after disconnecting it"; fi
+"$work/killermcp-configure" unregister
+[ ! -e "$HOME/.killermcp" ] || fail "disconnecting every app left KillerMCP's own notes"
 if unshare --user --map-root-user true 2>/dev/null; then
     if unshare --user --map-root-user "$work/killermcp-configure" register 2>"$work/refusal"; then fail "root connected the clients"; fi
     grep -q "without sudo" "$work/refusal" || fail "root was refused with: $(cat "$work/refusal")"

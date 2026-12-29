@@ -110,7 +110,7 @@ public static partial class ClientConfiguration
     {
         var choices = Choices(values);
         return !choices.Active || choices.Update(saved => saved[name] = ClientChoices.Declined, replaceUnreadable: true) is not null ? string.Empty
-            : $" KillerMCP could not save your choice, so the next update can connect {name} again.";
+            : $" KillerMCP could not save your choice, so setup can connect {name} again.";
     }
 
     /// <summary>The app's own spelling of a name, so claude-code and Claude Code mean the same one.</summary>
