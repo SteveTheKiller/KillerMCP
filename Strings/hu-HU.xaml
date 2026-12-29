@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">A Codex nem mentette el a natív KillerMCP kapcsolatot. A korábbi Codex-kapcsolat továbbra is be van állítva.</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">A Codex nem mentette el a natív KillerMCP kapcsolatot. Az aktuális kapcsolatot a codex mcp get killermcp paranccsal tekintheti meg.</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">A Codex nem tudta hozzáadni a KillerMCP kapcsolatot: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">A KillerMCP bekerült a Codexbe, de az nem, hogy a Codex mennyi ideig várjon a válaszra: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">A Codex nem mentette el a várt KillerMCP kapcsolatot.</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">A Codex nem tudta eltávolítani a KillerMCP kapcsolatot: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">A Codex nem indítható innen: {0} ({1})</sys:String>

@@ -37,6 +37,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 - On Windows, Connect AI apps in the Start menu connects or disconnects each AI app, and KillerMCP asks about new ones.
 - Your agent can connect or disconnect an AI app too. On Linux, `killermcp-configure` does it for a single app.
+- KillerMCP's windows and menu speak Dutch and Thai, for 30 languages in all.
 - `killer_create_pdf` takes a local HTML file with its pictures, fonts and CSS, and sets the author, subject and keywords.
 - `killermcp_describe_tool` shows everything one tool takes.
 - With KillerPDF 2.1.0 or later, `killerpdf_import_form_data` also fills a form from a JSON or CSV file.

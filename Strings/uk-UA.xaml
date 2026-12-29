@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">Codex не зберіг нативне підключення KillerMCP. Попереднє підключення Codex досі налаштоване.</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">Codex не зберіг нативне підключення KillerMCP. Перевірте поточне підключення командою codex mcp get killermcp.</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">Codex не вдалося додати підключення KillerMCP: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">KillerMCP додано до Codex, але не вдалося задати, скільки Codex чекає на відповідь: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">Codex не зберіг очікуване підключення KillerMCP.</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">Codex не вдалося видалити своє підключення KillerMCP: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">Не вдалося запустити Codex із {0}: {1}</sys:String>

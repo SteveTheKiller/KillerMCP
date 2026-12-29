@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">Codex neuložil nativní připojení KillerMCP. Předchozí připojení je v Codex stále nakonfigurováno.</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">Codex neuložil nativní připojení KillerMCP. Aktuální připojení zobrazíte příkazem codex mcp get killermcp.</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">Codex nemohl přidat připojení KillerMCP: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">KillerMCP byl přidán do Codexu, ale nepodařilo se nastavit, jak dlouho Codex čeká na odpověď: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">Codex neuložil očekávané připojení KillerMCP.</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">Codex nemohl odebrat své připojení KillerMCP: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">Codex nelze spustit z umístění {0}: {1}</sys:String>

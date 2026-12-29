@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">Codex가 네이티브 KillerMCP 연결을 저장하지 않았습니다. 이전 Codex 연결이 그대로 구성되어 있습니다.</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">Codex가 네이티브 KillerMCP 연결을 저장하지 않았습니다. 현재 연결은 codex mcp get killermcp로 확인하세요.</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">Codex가 KillerMCP 연결을 추가할 수 없습니다: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">KillerMCP를 Codex에 추가했지만 Codex가 응답을 기다리는 시간은 설정하지 못했습니다: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">Codex가 예상한 KillerMCP 연결을 저장하지 않았습니다.</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">Codex가 KillerMCP 연결을 제거할 수 없습니다: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">{0}에서 Codex를 시작할 수 없습니다: {1}</sys:String>

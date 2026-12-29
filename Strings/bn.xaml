@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">Codex নেটিভ KillerMCP সংযোগ সংরক্ষণ করেনি। Codex-এর আগের সংযোগ এখনও কনফিগার করা আছে।</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">Codex নেটিভ KillerMCP সংযোগ সংরক্ষণ করেনি। বর্তমান সংযোগ দেখতে codex mcp get killermcp চালান।</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">Codex KillerMCP সংযোগ যোগ করতে পারেনি: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">Codex-এ KillerMCP যোগ হয়েছে, কিন্তু Codex উত্তরের জন্য কতক্ষণ অপেক্ষা করবে তা সেট হয়নি: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">Codex প্রত্যাশিত KillerMCP সংযোগ সংরক্ষণ করেনি।</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">Codex তার KillerMCP সংযোগ সরাতে পারেনি: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">Codex {0} থেকে চালু করা যায়নি: {1}</sys:String>

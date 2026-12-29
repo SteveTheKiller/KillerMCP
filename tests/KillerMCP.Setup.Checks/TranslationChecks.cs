@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using KillerMCP.Localization;
 
-// The setup, update and approval windows speak 28 languages. A missing key, a lost placeholder or a command that
+// The setup, update and approval windows speak 30 languages. A missing key, a lost placeholder or a command that
 // was translated would only show up on that language's PC, so every file is checked here. The same goes for a message
 // reworded in the code but not in Strings, which the window would silently show in English.
 internal static class TranslationChecks
@@ -20,7 +20,8 @@ internal static class TranslationChecks
     };
 
     // Messages no window shows: a programming error, the test-only install folder and an app name typed wrong in a terminal.
-    private static readonly string[] NeverShown = { "KillerMCP can connect", "Unknown update behavior.", "A product name is required.","The test install directory must be inside the tempo", "KillerMCP executable path must be absolute.", "Client configuration and executable paths must be absolute." };
+    private static readonly string[] NeverShown = { "KillerMCP can connect", "Unknown update behavior.", "A product name is required.","The test install directory must be inside the tempo", "KillerMCP executable path must be absolute.", "Client configuration and executable paths must be absolute.",
+        "its killermcp entry was not found." };
 
     public static void Run()
     {
@@ -68,15 +69,18 @@ internal static class TranslationChecks
     {
         var root = AppDomain.CurrentDomain.BaseDirectory;
         while (!File.Exists(Path.Combine(root, "KillerMCP.slnx"))) root = Path.GetDirectoryName(root.TrimEnd('\\')) ?? throw new InvalidOperationException("The repository was not found.");
-        var files = new[] { "installer", "Configuration" }.SelectMany(folder => Directory.GetFiles(Path.Combine(root, folder), "*.cs")).Concat(new[] { Path.Combine(root, "Shell", "UpdateInstaller.cs") }).ToArray();
+        var files = new[] { "installer", "Configuration", "AiApps" }.SelectMany(folder => Directory.GetFiles(Path.Combine(root, folder), "*.cs")).Concat(new[] { Path.Combine(root, "Shell", "UpdateInstaller.cs") }).ToArray();
         string Unescape(string text) => Regex.Replace(text, "\\\\([\\\\\"])", "$1");
-        var code = Unescape(string.Join("\n", files.Select(File.ReadAllText)));
+        // The code for AI apps works for any Killer app, so it takes the names from KillerMCP's entry. Here they are filled in.
+        // KillerMCP has no arguments, which picks the end of one message.
+        string ReadCode(string file) => Regex.Replace(File.ReadAllText(file), "\"\\s*\\+ \\(entry\\.Arguments\\.Count == 0 \\? \"", string.Empty).Replace("{entry.DisplayName}", "KillerMCP").Replace("{entry.Name}", "killermcp").Replace("{serverName}", "killermcp").Replace("{CodexRemoveCommand}", "codex mcp remove killermcp");
+        var code = Unescape(string.Join("\n", files.Select(ReadCode)));
         var messages = Loc.Read(Loc.EnglishTag).Where(item => Loc.MessagePrefixes.Any(prefix => item.Key.StartsWith(prefix, StringComparison.Ordinal))).ToArray();
         foreach (var message in messages)
             foreach (var part in Regex.Split(message.Value, @"\{\d\}|(?<=\.) "))
                 if (!code.Contains(part.Trim())) problems.Add(message.Key + " is not worded this way in the code: " + part);
         foreach (var file in files)
-            foreach (Match thrown in Regex.Matches(File.ReadAllText(file), "new [A-Za-z0-9.]*Exception\\((?:[A-Za-z.]+, )?\\$?\"((?:[^\"\\\\]|\\\\.)*)\""))
+            foreach (Match thrown in Regex.Matches(ReadCode(file), "new [A-Za-z0-9.]*Exception\\((?:[A-Za-z.]+, )?\\$?\"((?:[^\"\\\\]|\\\\.)*)\""))
             {
                 // A message the code joins from pieces starts the one in Strings; a whole one matches it with its values filled in.
                 var part = Regex.Replace(Unescape(thrown.Groups[1].Value), @"\{[^}]*\}", "value").Trim();
@@ -137,7 +141,7 @@ internal static class TranslationChecks
 
     private static void Cultures(List<string> problems)
     {
-        foreach (var (culture, tag) in new[] { ("en-GB", "en-US"), ("de-AT", "de-DE"), ("es-MX", "es"), ("pt-PT", "pt-BR"), ("zh-HK", "zh-TW"), ("zh-SG", "zh-CN"), ("nn-NO", "nb-NO"), ("ar-EG", "ar"), ("sw-KE", "en-US"), ("fil-PH", "en-US") })
+        foreach (var (culture, tag) in new[] { ("en-GB", "en-US"), ("de-AT", "de-DE"), ("es-MX", "es"), ("pt-PT", "pt-BR"), ("zh-HK", "zh-TW"), ("zh-SG", "zh-CN"), ("nn-NO", "nb-NO"), ("nl-BE", "nl-NL"), ("th-TH", "th-TH"),("ar-EG", "ar"), ("sw-KE", "en-US"), ("fil-PH", "en-US") })
             if (Loc.TagFor(CultureInfo.GetCultureInfo(culture)) is var picked && picked != tag) problems.Add(culture + " picked " + picked + " instead of " + tag);
     }
 

@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">Codex לא שמר את חיבור KillerMCP המקומי. החיבור הקודם של Codex עדיין מוגדר.</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">Codex לא שמר את חיבור KillerMCP המקומי. בדקו את החיבור הנוכחי באמצעות codex mcp get killermcp.</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">Codex לא הצליח להוסיף את חיבור KillerMCP: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">KillerMCP נוסף ל-Codex, אבל לא הוגדר כמה זמן Codex ממתין לתשובה: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">Codex לא שמר את חיבור KillerMCP הצפוי.</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">Codex לא הצליח להסיר את חיבור KillerMCP שלו: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">לא ניתן היה להפעיל את Codex מ-{0}: {1}</sys:String>

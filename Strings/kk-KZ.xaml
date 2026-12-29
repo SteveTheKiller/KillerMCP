@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">Codex жергілікті KillerMCP қосылымын сақтамады. Алдыңғы Codex қосылымы әлі де бапталған.</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">Codex жергілікті KillerMCP қосылымын сақтамады. Ағымдағы қосылымды codex mcp get killermcp пәрменімен тексеріңіз.</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">Codex KillerMCP қосылымын қоса алмады: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">KillerMCP Codex-ке қосылды, бірақ Codex жауапты қанша күтетіні орнатылмады: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">Codex күтілетін KillerMCP қосылымын сақтамады.</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">Codex өзінің KillerMCP қосылымын жоя алмады: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">Codex {0} орнынан іске қосыла алмады: {1}</sys:String>

@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">Codex ni shranil nativne povezave KillerMCP. Prejšnja povezava je v Codex še vedno nastavljena.</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">Codex ni shranil nativne povezave KillerMCP. Trenutno povezavo preglejte z ukazom codex mcp get killermcp.</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">Codex ni mogel dodati povezave KillerMCP: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">KillerMCP je dodan v Codex, ni pa bilo mogoče nastaviti, kako dolgo Codex čaka na odgovor: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">Codex ni shranil pričakovane povezave KillerMCP.</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">Codex ni mogel odstraniti svoje povezave KillerMCP: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">Codex ni bilo mogoče zagnati iz {0}: {1}</sys:String>

@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">Codex lagret ikke den innebygde KillerMCP-tilkoblingen. Den forrige Codex-tilkoblingen er fortsatt konfigurert.</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">Codex lagret ikke den innebygde KillerMCP-tilkoblingen. Se på den gjeldende tilkoblingen med codex mcp get killermcp.</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">Codex kunne ikke legge til KillerMCP-tilkoblingen: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">KillerMCP ble lagt til i Codex, men ikke hvor lenge Codex venter på svar: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">Codex lagret ikke den forventede KillerMCP-tilkoblingen.</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">Codex kunne ikke fjerne KillerMCP-tilkoblingen sin: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">Codex kunne ikke startes fra {0}: {1}</sys:String>

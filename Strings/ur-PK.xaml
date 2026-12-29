@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">Codex نے نیٹو KillerMCP کنکشن محفوظ نہیں کیا۔ Codex کا پچھلا کنکشن اب بھی ترتیب شدہ ہے۔</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">Codex نے نیٹو KillerMCP کنکشن محفوظ نہیں کیا۔ موجودہ کنکشن codex mcp get killermcp سے دیکھیں۔</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">Codex KillerMCP کنکشن شامل نہیں کر سکا: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">KillerMCP کو Codex میں شامل کر دیا گیا، لیکن Codex جواب کا کتنا انتظار کرے، یہ سیٹ نہیں ہو سکا: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">Codex نے مطلوبہ KillerMCP کنکشن محفوظ نہیں کیا۔</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">Codex اپنا KillerMCP کنکشن ہٹا نہیں سکا: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">Codex {0} سے شروع نہیں ہو سکا: {1}</sys:String>

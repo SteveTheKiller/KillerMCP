@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">لم يحفظ Codex اتصال KillerMCP الأصلي. ما زال اتصال Codex السابق مكوّنًا.</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">لم يحفظ Codex اتصال KillerMCP الأصلي. افحص الاتصال الحالي باستخدام codex mcp get killermcp.</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">تعذّرت على Codex إضافة اتصال KillerMCP: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">أُضيف KillerMCP إلى Codex، لكن لم تُضبط مدة انتظار Codex للرد: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">لم يحفظ Codex اتصال KillerMCP المتوقع.</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">تعذّرت على Codex إزالة اتصال KillerMCP الخاص به: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">تعذّر تشغيل Codex من {0}: {1}</sys:String>

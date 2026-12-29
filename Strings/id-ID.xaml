@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">Codex tidak menyimpan koneksi KillerMCP native. Koneksi Codex sebelumnya masih terkonfigurasi.</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">Codex tidak menyimpan koneksi KillerMCP native. Periksa koneksi saat ini dengan codex mcp get killermcp.</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">Codex tidak dapat menambahkan koneksi KillerMCP: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">KillerMCP telah ditambahkan ke Codex, tetapi lama Codex menunggu jawaban tidak dapat diatur: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">Codex tidak menyimpan koneksi KillerMCP yang diharapkan.</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">Codex tidak dapat menghapus koneksi KillerMCP miliknya: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">Codex tidak dapat dijalankan dari {0}: {1}</sys:String>

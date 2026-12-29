@@ -10,7 +10,7 @@ using System.Xml.Linq;
 namespace KillerMCP.Localization
 {
     /// <summary>
-    /// The text of the setup, update and approval windows in the family's 28 languages. The Strings files are
+    /// The text of the setup, update and approval windows in the family's 30 languages. The Strings files are
     /// embedded in each program, because setup is one file and refuses any file its manifest does not list.
     /// Errors and console output stay English in the code, since scripts and package managers read them.
     /// A window translates such a message only as it shows it, through <see cref="Translate"/>.
@@ -22,7 +22,7 @@ namespace KillerMCP.Localization
         internal static readonly string[] Tags =
         {
             EnglishTag, "ar", "bn", "cs-CZ", "de-DE", "es", "fa-IR", "fr-FR", "he-IL", "hi-IN", "hu-HU", "id-ID", "it-IT", "ja-JP",
-            "kk-KZ", "ko-KR", "nb-NO", "pl-PL", "pt-BR", "ru-RU", "sl-SI", "sv-SE", "tr-TR", "uk-UA", "ur-PK", "vi-VN", "zh-CN", "zh-TW",
+            "kk-KZ", "ko-KR", "nb-NO", "nl-NL", "pl-PL", "pt-BR", "ru-RU", "sl-SI", "sv-SE", "th-TH", "tr-TR", "uk-UA", "ur-PK", "vi-VN", "zh-CN", "zh-TW",
         };
 
         // The keys of messages that other code words in English and a window shows.

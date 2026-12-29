@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">Codex 未保存原生 KillerMCP 连接。之前的 Codex 连接仍保持配置。</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">Codex 未保存原生 KillerMCP 连接。请使用 codex mcp get killermcp 检查当前连接。</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">Codex 无法添加 KillerMCP 连接：{0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">KillerMCP 已添加到 Codex，但未能设置 Codex 等待响应的时间：{0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">Codex 未保存预期的 KillerMCP 连接。</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">Codex 无法移除其 KillerMCP 连接：{0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">无法从 {0} 启动 Codex：{1}</sys:String>

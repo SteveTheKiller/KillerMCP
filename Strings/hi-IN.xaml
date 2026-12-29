@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">Codex ने नेटिव KillerMCP कनेक्शन सहेजा नहीं। Codex का पिछला कनेक्शन अब भी कॉन्फ़िगर है।</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">Codex ने नेटिव KillerMCP कनेक्शन सहेजा नहीं। मौजूदा कनेक्शन देखने के लिए codex mcp get killermcp चलाएँ।</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">Codex KillerMCP कनेक्शन नहीं जोड़ सका: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">KillerMCP को Codex में जोड़ दिया गया, लेकिन Codex जवाब का कितनी देर इंतज़ार करे, यह सेट नहीं हुआ: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">Codex ने अपेक्षित KillerMCP कनेक्शन नहीं सहेजा।</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">Codex अपना KillerMCP कनेक्शन नहीं हटा सका: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">Codex को {0} से शुरू नहीं किया जा सका: {1}</sys:String>

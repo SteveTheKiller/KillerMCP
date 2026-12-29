@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">Codex yerel KillerMCP bağlantısını kaydetmedi. Önceki Codex bağlantısı hâlâ yapılandırılmış durumda.</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">Codex yerel KillerMCP bağlantısını kaydetmedi. Geçerli bağlantıyı codex mcp get killermcp komutuyla inceleyin.</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">Codex KillerMCP bağlantısını ekleyemedi: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">KillerMCP Codex'e eklendi ancak Codex'in yanıt için ne kadar bekleyeceği ayarlanamadı: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">Codex beklenen KillerMCP bağlantısını kaydetmedi.</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">Codex KillerMCP bağlantısını kaldıramadı: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">Codex {0} konumundan başlatılamadı: {1}</sys:String>

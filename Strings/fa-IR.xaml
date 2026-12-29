@@ -230,6 +230,7 @@
     <sys:String x:Key="Str_Codex_NotSavedPrevious">Codex اتصال بومی KillerMCP را ذخیره نکرد. اتصال قبلی Codex همچنان پیکربندی شده است.</sys:String>
     <sys:String x:Key="Str_Codex_NotSavedInspect">Codex اتصال بومی KillerMCP را ذخیره نکرد. اتصال فعلی را با codex mcp get killermcp بررسی کنید.</sys:String>
     <sys:String x:Key="Str_Codex_NotAdded">Codex نتوانست اتصال KillerMCP را اضافه کند: {0}</sys:String>
+    <sys:String x:Key="Str_Codex_NoTimeLimit">KillerMCP به Codex اضافه شد، اما مدت انتظار Codex برای پاسخ تنظیم نشد: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotExpected">Codex اتصال مورد انتظار KillerMCP را ذخیره نکرد.</sys:String>
     <sys:String x:Key="Str_Codex_NotRemoved">Codex نتوانست اتصال KillerMCP خود را حذف کند: {0}</sys:String>
     <sys:String x:Key="Str_Codex_NotStarted">Codex از {0} شروع نشد: {1}</sys:String>
