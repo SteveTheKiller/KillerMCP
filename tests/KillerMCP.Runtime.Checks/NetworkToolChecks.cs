@@ -89,6 +89,23 @@ internal static class NetworkToolChecks
             Set("_EXIT", "2");
             var kept = await Test(tool, new { location = "Nowhere" });
             if (!kept.TryGetProperty("download", out _) || kept.GetProperty("history").GetProperty("saved").GetBoolean() || !kept.GetProperty("history").GetProperty("reason").GetString()!.Contains("Nowhere", StringComparison.Ordinal)) failures.Add("The answer says why nothing was saved: " + kept);
+
+            // KillerScan names its own command line option, which an agent doesn't have.
+            Set("_EXIT", "3");
+            var reason = (await Test(tool, new { })).GetProperty("history").GetProperty("reason").GetString()!;
+            if (!reason.EndsWith("or name a Place with the location parameter.", StringComparison.Ordinal)) failures.Add("The reason names the tool's parameter: " + reason);
+            foreach (var (said, expected) in new[]
+            {
+                ("Add /place to pick one.", "Add the location parameter to pick one."),
+                ("Leave out /adapter to scan it.", "Leave out the adapter parameter to scan it."),
+                ("Use /place and /adapter.", "Use location and adapter."),
+                ("No such folder: /place/adapter or C:/place, and /json is no parameter.", "No such folder: /place/adapter or C:/place, and /json is no parameter."),
+            })
+            {
+                var schema = new System.Text.Json.Nodes.JsonObject { ["properties"] = new System.Text.Json.Nodes.JsonObject { ["location"] = "", ["adapter"] = "" } };
+                var told = AdapterHelpers.ParameterNames(said, schema);
+                if (told != expected) failures.Add($"'{said}' became '{told}'");
+            }
         }
         finally
         {

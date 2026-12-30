@@ -42,7 +42,8 @@ internal static partial class AdapterHelpers
                 "--out" => "output",
                 "--content-file" => "content",
                 "--no-sanitize" => "keepHidden",
-                _ => JsonNamingPolicy.CamelCase.ConvertName(string.Concat(option[2..].Split('-').Select(word => char.ToUpperInvariant(word[0]) + word[1..]))),
+                "/place" => "location",
+                _ => JsonNamingPolicy.CamelCase.ConvertName(string.Concat(option.TrimStart('-', '/').Split('-').Select(word => char.ToUpperInvariant(word[0]) + word[1..]))),
             };
             return properties.ContainsKey(name) ? name : null;
         }
@@ -50,7 +51,8 @@ internal static partial class AdapterHelpers
         return OptionPattern().Replace(text, option => Parameter(option.Value) is not { } name ? option.Value : several || name == "output" ? name : $"the {name} parameter");
     }
 
-    [GeneratedRegex(@"(?<![\w\[-])--[a-z]+(?:-[a-z]+)*(?![\w-]|\.\w| <)", RegexOptions.CultureInvariant)] private static partial Regex OptionPattern();
+    // KillerScan writes its options with a slash. They are listed, because any other word after a slash can be a path.
+    [GeneratedRegex(@"(?<![\w\[-])--[a-z]+(?:-[a-z]+)*(?![\w-]|\.\w| <)|(?<![\w\[/\\.:~-])/(?:place|location|adapter|skip|limit|timeout|ports|count|interval|max-hops|max-seconds)(?![\w/\\-]|\.\w| <)", RegexOptions.CultureInvariant)] private static partial Regex OptionPattern();
 
     /// <summary>Offers a tool only when the installed app's help lists the command behind it.</summary>
     internal static void Add(ProcessResult help, string marker, List<AppAdapter> adapters, RuntimeTool tool, Func<JsonElement, CancellationToken, Task<AppCallResult>> call)

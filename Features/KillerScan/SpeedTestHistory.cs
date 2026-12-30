@@ -42,7 +42,7 @@ public static partial class KillerScanAdapter
                 elapsedSeconds = elapsed.TotalSeconds, downloadStreams = 2, uploadStreams = 2, completed = !result.Download.EndedEarly && !result.Upload.EndedEarly, source = "KillerMCP",
             }), token).ConfigureAwait(false);
             var response = await Run(path, ["/speedtest", "/record", file, .. location, "/json"], 30, 65_536, token).ConfigureAwait(false);
-            if (response.ExitCode != 0) return NotSaved(FailureText("KillerScan", response));
+            if (response.ExitCode != 0) return NotSaved(ParameterNames(FailureText("KillerScan", response), SpeedTestTool().InputSchema));
             var saved = new JsonObject { ["saved"] = true };
             using var entry = JsonDocument.Parse(response.StandardOutput);
             if (entry.RootElement.ValueKind == JsonValueKind.Object && entry.RootElement.TryGetProperty("location", out var name) && name.ValueKind == JsonValueKind.String) saved["location"] = name.GetString();

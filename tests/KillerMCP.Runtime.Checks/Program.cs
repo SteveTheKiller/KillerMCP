@@ -266,7 +266,7 @@ if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_SHOT") == "1" || Environm
     if (arguments.Length > 2 && arguments[0] == "/speedtest" && arguments[1] == "/record")
     {
         if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_SCAN_ARGS_LOG") is { Length: > 0 } recordLog) File.WriteAllText(recordLog, string.Join(" ", arguments[3..]) + "\n" + File.ReadAllText(arguments[2]));
-        if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_SCAN_EXIT") is { Length: > 0 } recordExit) { Console.Error.Write("Error: no saved Location is named \"Nowhere\"."); Environment.ExitCode = int.Parse(recordExit); return; }
+        if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_SCAN_EXIT") is { Length: > 0 } recordExit) { Console.Error.Write(recordExit == "3" ? "Error: nothing was saved, because no Place knows this network's router. Scan this network in KillerScan once, or name a Place with /place." : "Error: no saved Location is named \"Nowhere\"."); Environment.ExitCode = int.Parse(recordExit); return; }
         Console.Write("{\"kind\":\"speedtest\",\"location\":\"Main Office\"}");
         return;
     }
