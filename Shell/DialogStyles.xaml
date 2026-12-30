@@ -21,7 +21,7 @@
         <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
         <Setter Property="TextOptions.TextRenderingMode" Value="ClearType"/>
         <Setter Property="shell:WindowChrome.WindowChrome">
-            <Setter.Value><shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="0" CornerRadius="4" GlassFrameThickness="0" UseAeroCaptionButtons="False"/></Setter.Value>
+            <Setter.Value><shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="0" CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/></Setter.Value>
         </Setter>
         <Setter Property="Template">
             <Setter.Value>

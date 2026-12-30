@@ -9,7 +9,7 @@
         FontFamily="./Assets/#Killer Sans UI, Segoe UI" Foreground="{DynamicResource TextBrush}" TextOptions.TextFormattingMode="Display"
         TextOptions.TextRenderingMode="ClearType" UseLayoutRounding="True" SnapsToDevicePixels="True">
     <shell:WindowChrome.WindowChrome>
-        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="0" CornerRadius="4" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
+        <shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="0" CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
     </shell:WindowChrome.WindowChrome>
     <Window.Resources>
         <ResourceDictionary>
@@ -24,9 +24,9 @@
         <Grid ClipToBounds="True">
             <Grid.ColumnDefinitions><ColumnDefinition Width="152"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <Border x:Name="FrameGrain" Grid.ColumnSpan="2" CornerRadius="{DynamicResource WindowCornerRadius}" IsHitTestVisible="False" Opacity="0.24"/>
-            <Border Grid.Column="0" Background="{DynamicResource BackgroundBrush}" CornerRadius="4,0,0,4">
+            <Border Grid.Column="0" Background="{DynamicResource BackgroundBrush}">
                 <Grid>
-                    <Border x:Name="SidebarGrain" CornerRadius="4,0,0,4" IsHitTestVisible="False" Opacity="0.24"/>
+                    <Border x:Name="SidebarGrain" IsHitTestVisible="False" Opacity="0.24"/>
                     <icons:BrandPane x:Name="Brand"/>
                 </Grid>
             </Border>

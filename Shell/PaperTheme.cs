@@ -33,10 +33,10 @@ namespace KillerMCP.Controls
 
             // Windows' contrast themes get straight edges, as in every Killer app.
             if (SystemParameters.HighContrast) this["CutPaper"] = false;
-            // What isn't cut has one corner. The windows draw their own frame, with Windows' small round corner.
-            this["ControlCornerRadius"] = this["SmallCornerRadius"] = this["PanelCornerRadius"];
-            this["WindowCornerRadius"] = new CornerRadius(4);
+            // What isn't cut has square corners, windows too.
+            this["WindowCornerRadius"] = this["PanelCornerRadius"] = this["ControlCornerRadius"] = this["SmallCornerRadius"] = new CornerRadius(0);
             this["GrainTileBrush"] = CreateGrain();
+            this["GrainOpacity"] = 0.24;   // CutFace draws the grain itself on what can't be clicked
         }
 
         /// <summary>The film grain on every window, menu and open list.</summary>
