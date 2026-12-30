@@ -426,6 +426,7 @@ public static partial class IntegrationAdapter
             var parts = new List<string>();
             var remark = MadeByKillerPdf(NoteColorsLost);
             var usual = remark.Length;
+            int? pages = 0;
             for (int i = 0; i < list.Count; i++)
             {
                 var html = Path.Combine(temp, $"note-{i + 1}.html");
@@ -434,8 +435,11 @@ public static partial class IntegrationAdapter
                 var part = Path.Combine(temp, $"note-{i + 1}.pdf");
                 var rendered = await RenderPdf(maker, await File.ReadAllTextAsync(html, token).ConfigureAwait(false), part, token, options, NoteColorsLost, NoteParagraphSpace).ConfigureAwait(false);
                 if (rendered.IsError) return Error($"Note {list[i]}: {rendered.Text}");
+                var said = JsonNode.Parse(rendered.Text)!;
+                // One note whose pages could not be counted leaves the sum out.
+                pages += said["pages"]?.GetValue<int>();
                 // What one note lost is told under its ID, after the sentence that is true for all of them.
-                if (!maker.IsEdge && JsonNode.Parse(rendered.Text)!["note"]!.GetValue<string>()[usual..] is { Length: > 0 } own) remark += $" Note {list[i]}:{own}";
+                if (!maker.IsEdge && said["note"]!.GetValue<string>()[usual..] is { Length: > 0 } own) remark += $" Note {list[i]}:{own}";
                 parts.Add(part);
             }
             var combined = parts[0];
@@ -447,6 +451,8 @@ public static partial class IntegrationAdapter
             }
             await PublishPdf(combined, output!, token).ConfigureAwait(false);
             var answer = new JsonObject { ["output"] = output, ["notes"] = parts.Count };
+            if (pages is { } counted) answer["pages"] = counted;
+            CreatedFiles.Describe(answer, output!);
             if (!maker.IsEdge) { answer["createdWith"] = "KillerPDF"; answer["note"] = remark; }
             return Ok(answer.ToJsonString(PlainText));
         }
@@ -643,8 +649,11 @@ public static partial class IntegrationAdapter
             CreateTemporaryFolder(temp);
             var rendered = Path.Combine(temp, "report.pdf");
             var result = await render(temp, rendered, timeout, deadline.Token).ConfigureAwait(false);
-            if (!result.IsError) await PublishPdf(rendered, output, deadline.Token, options?.CopyPdf).ConfigureAwait(false);
-            return result;
+            if (result.IsError) return result;
+            await PublishPdf(rendered, output, deadline.Token, options?.CopyPdf).ConfigureAwait(false);
+            var answer = JsonNode.Parse(result.Text)!.AsObject();
+            CreatedFiles.Describe(answer, output);
+            return Ok(answer.ToJsonString(PlainText));
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested) { return Error("PDF creation timed out"); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TimeoutException or InvalidOperationException) { return Error(Limit(ex.Message)); }

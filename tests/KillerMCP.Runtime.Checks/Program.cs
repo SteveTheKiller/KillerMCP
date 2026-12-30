@@ -32,7 +32,9 @@ if (args.SequenceEqual(["--review-scan-time-limit"])) { await ScanTimeLimitCheck
 if (PdfFromPageChecks.Serve(args)) return;
 if (IntegrationPdfReviewChecks.Serve(args)) return;
 if (PdfOptionReviewChecks.Serve(args)) return;
-if (args.SequenceEqual(["--review-pdf-options"])) { await PdfOptionReviewChecks.RunAsync(); return; }
+if (PdfAnswerChecks.Serve(args)) return;
+if (args.SequenceEqual(["--review-pdf-answers"])) { await PdfAnswerChecks.RunAsync(); return; }
+if (args.SequenceEqual(["--review-pdf-options"])) { await PdfOptionReviewChecks.RunAsync(); await PdfAnswerChecks.RunAsync(); return; }
 if (ToolResultReviewChecks.Serve(args)) return;
 if (args.SequenceEqual(["--review-tool-results"])) { await ToolResultReviewChecks.RunAsync(); return; }
 if (AdapterSafetyReviewChecks.Serve(args)) return;

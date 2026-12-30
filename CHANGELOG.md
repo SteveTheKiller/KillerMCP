@@ -48,6 +48,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - Your agent can connect or disconnect an AI app too. On Linux, `killermcp-configure` does it for a single app.
 - KillerMCP's windows and menu speak Dutch and Thai, for 30 languages in all.
 - `killer_create_pdf` takes a local HTML file with its pictures, fonts and CSS, and sets the author, subject and keywords.
+- PDF tools that fill a folder name the files they made, and a new PDF's answer has its size. PDFs of several notes also give their page count.
 - `killermcp_describe_tool` shows everything one tool takes.
 - With KillerPDF 2.1.0 or later, `killerpdf_import_form_data` also fills a form from a JSON or CSV file.
 - `killerpdf_set_metadata` can empty a property, and with KillerPDF 2.0.2 or later it also sets the producer.

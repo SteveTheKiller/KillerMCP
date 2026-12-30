@@ -25,6 +25,9 @@ internal static class PdfFromPageChecks
             if (!installed.EndsWith("nothing", StringComparison.Ordinal)) File.WriteAllText(to, $"{File.ReadAllText(from, Encoding.Latin1)}stamped by KillerPDF {installed}, creator {creator}", Encoding.Latin1);
             return true;
         }
+        // It also stands in for KillerNotes, which exports a note as a page, and for the KillerPDF that combines the notes.
+        if (args is ["export", "--id", _, "--output", var note]) { File.WriteAllText(note, "<title>Note</title><p>x</p>"); return true; }
+        if (args is ["--merge", var combined, var firstPart, ..]) { File.Copy(firstPart, combined); return true; }
         var output = args.FirstOrDefault(value => value.StartsWith("--print-to-pdf=", StringComparison.Ordinal));
         if (output is null) return false;
         File.Copy(new Uri(args[^1]).LocalPath, kept, true);
@@ -127,7 +130,21 @@ internal static class PdfFromPageChecks
             var entries = Regex.Matches(pdf[start..], @"(\d{10}) 00000 n").Select(entry => int.Parse(entry.Groups[1].Value, CultureInfo.InvariantCulture)).ToArray();
             Require(entries.Length == 5 && entries.Select((offset, index) => string.CompareOrdinal(pdf, offset, $"{index + 1} 0 obj", 0, 7) == 0).All(found => found), "An object of the PDF is not where the table says.");
             Require(answer.GetProperty("pages").GetInt32() == 2 && !answer.TryGetProperty("warnings", out _), "The answer must have the page count and nothing to warn about: " + answer.GetRawText());
-            Console.WriteLine("PASS properties and page count");
+            Require(answer.TryGetProperty("bytes", out var size) && size.GetInt64() == pdf.Length, "The answer must have the size of the PDF: " + answer.GetRawText());
+            Console.WriteLine("PASS properties, page count and size");
+
+            // One note, and several combined into one PDF. Every note is two pages here.
+            var noteTools = IntegrationAdapter.Create(Environment.ProcessPath!, null, null, null, Environment.ProcessPath!, new IntegrationPdfOptions { EdgePath = Environment.ProcessPath!, TemporaryRoot = root }).ToDictionary(item => item.Tool.Name);
+            foreach (var (name, argument, value, pages) in new (string, string, object, int)[] { ("killernotes_export_pdf", "id", 1, 2), ("killernotes_export_notes_pdf", "ids", new[] { 1 }, 2), ("killernotes_export_notes_pdf", "ids", new[] { 1, 2, 3 }, 6) })
+            {
+                var made = Path.Combine(root, ++serial + ".pdf");
+                var result = await noteTools[name].CallAsync(JsonSerializer.SerializeToElement(new Dictionary<string, object> { [argument] = value, ["output"] = made }), CancellationToken.None);
+                Require(!result.IsError, name + ": " + result.Text);
+                var said = JsonDocument.Parse(result.Text).RootElement;
+                Require(said.TryGetProperty("pages", out var counted) && counted.GetInt32() == pages, $"{name} must say that its PDF has {pages} pages: {result.Text}");
+                Require(said.TryGetProperty("bytes", out size) && size.GetInt64() == new FileInfo(made).Length, name + " must say how large its PDF is: " + result.Text);
+            }
+            Console.WriteLine("PASS a PDF of notes comes with its page count and size");
 
             // With KillerPDF installed the finished file goes through it, and it names itself and its version.
             var withKillerPdf = IntegrationAdapter.Create(null, null, null, null, Environment.ProcessPath!, new IntegrationPdfOptions { EdgePath = Environment.ProcessPath!, TemporaryRoot = root }).Single(item => item.Tool.Name == "killer_create_pdf");

@@ -337,7 +337,9 @@ public static partial class KillerPdfAdapter
             if (new FileInfo(staged).Length > MaxPdfBytes) return Error("The merged PDF exceeds the 512 MiB tool limit.");
             var output = String(input, "output");
             await IntegrationAdapter.PublishPdf(staged, output, deadline.Token).ConfigureAwait(false);
-            return Ok(JsonSerializer.Serialize(new { output, inputCount = inputs.Length }));
+            var answer = new JsonObject { ["output"] = output, ["inputCount"] = inputs.Length };
+            CreatedFiles.Describe(answer, output);
+            return Ok(answer.ToJsonString());
         }
         catch (IOException exception) { return Error(File.Exists(String(input, "output")) ? "Output already exists" : Limit(exception.Message)); }
         catch (Exception exception) when (exception is UnauthorizedAccessException or ArgumentException) { return Error(Limit(exception.Message)); }
@@ -420,11 +422,12 @@ public static partial class KillerPdfAdapter
                 .Replace(staged, destination, StringComparison.OrdinalIgnoreCase)
                 // KillerPDF up to 2.0.2 says this even when the list follows.
                 .Replace("; run with --report to list them", "", StringComparison.Ordinal);
-            if (definition.Warning is { } warning) return Ok(JsonSerializer.Serialize(new { output = destination, created, messages = Limit(messages), warning }));
-            if (messages.Length == 0) return Ok(JsonSerializer.Serialize(new { output = destination, created }));
-            return Ok(JsonSerializer.Serialize(messages.Length <= MessageLimit
-                ? (object)new { output = destination, created, messages }
-                : new { output = destination, created, messages = messages[..MessageLimit], truncated = true }));
+            var said = new JsonObject { ["output"] = destination, ["created"] = created };
+            CreatedFiles.Describe(said, destination);
+            if (definition.Warning is { } warning) { said["messages"] = Limit(messages); said["warning"] = warning; }
+            else if (messages.Length > MessageLimit) { said["messages"] = messages[..MessageLimit]; said["truncated"] = true; }
+            else if (messages.Length > 0) said["messages"] = messages;
+            return Ok(said.ToJsonString());
         }
         catch (IOException exception) { return Error(DestinationExists(input, definition) ? "Output already exists" : Limit(exception.Message)); }
         catch (Exception exception) when (exception is UnauthorizedAccessException or ArgumentException) { return Error(Limit(exception.Message)); }
