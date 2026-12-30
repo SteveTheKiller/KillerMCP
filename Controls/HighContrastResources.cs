@@ -175,7 +175,7 @@ namespace KillerFamily.Accessibility
                 "CheckBoxCheckedBackgroundBrush", "CheckBoxCheckedBrush", "FocusedPaneBrush", "SettingsOpenRowBg");
             Brushes(highlightTextBrush, "OnPrimaryBrush", "PrimaryButtonTextBrush", "PrimaryButtonHoverTextBrush", "ToggleOnTextBrush", "SelectionFg", "OutlineHoverTextBrush",
                 "ComboHighlightTextBrush", "CaptionHoverTextBrush", "CaptionCloseHoverTextBrush", "MenuHoverTextBrush",
-                "MenuTrackTextBrush");
+                "MenuTrackTextBrush", "DayPickedTextBrush");
             Brushes(highlightTextBrush, "CaptionCloseHoverFgBrush", "AboutCloseHoverFg", "CaptionPressedTextBrush",
                 "DatabaseSelectionTextBrush", "TextSelectionTextBrush", "GridSelectedTextBrush", "GridSelectedTypeTextBrush", "CheckMarkBrush",
                 "CheckBoxCheckBrush", "OnOutlineBtnBrush", "TileCheckedTextBrush");

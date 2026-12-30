@@ -19,7 +19,9 @@ namespace KillerMCP.Controls
     /// The face of a button, a row or a field, cut from paper by hand like the open tab (CutTab.cs): four straight edges, none of them quite level.
     /// It takes the place of the rounded Border in a button's template and is used like one:
     /// <code>&lt;kui:CutFace x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}"/&gt;</code>
-    /// Every layer of one template that fills the button is a CutFace, so the hover tint and the grain have the same shape.
+    /// Every layer of one template that fills the button is a CutFace, so the hover tint has the same shape.
+    /// <para>What can be clicked is one clean color or gradient. While its control is disabled the piece has the film grain over its
+    /// fill, which it draws itself, so a template has no grain layer of its own.</para>
     /// In 98SE and in a Windows contrast theme (the theme's CutPaper key is false) it is a Border and nothing else.
     /// <para>The drawn piece covers the button's box and reaches a little past it, by 2 at most. The box itself, what it takes
     /// up in a layout and where it can be clicked, stays as it is. Which of the five cuts it has goes by the button's name in the
@@ -39,6 +41,9 @@ namespace KillerMCP.Controls
             this.SetResourceReference(PaperProperty, "CutPaper");
             this.SetResourceReference(RimProperty, "CutEdgeBrush");
             this.SetResourceReference(ArtworkProperty, "ThemeMotif");
+            this.SetResourceReference(TileProperty, "GrainTileBrush");
+            this.SetResourceReference(GrainProperty, "GrainOpacity");
+            this.IsEnabledChanged += (_, _) => InvalidateVisual();
         }
 
         // ---- what a template says ------------------------------------------------------------------------------------
@@ -92,14 +97,34 @@ namespace KillerMCP.Controls
             nameof(Joined), typeof(object), typeof(CutFace), new PropertyMetadata(null, Redraw));
         public object? Joined { get => GetValue(JoinedProperty); set => SetValue(JoinedProperty, value); }
 
+        /// <summary>On a card's tile (CardQuickButton), whose Tag is its caption: it is on, and has the selection's color.</summary>
+        public static readonly DependencyProperty TileOnProperty = DependencyProperty.RegisterAttached(
+            "TileOn", typeof(bool), typeof(CutFace), new PropertyMetadata(false));
+        public static bool GetTileOn(DependencyObject tile) => tile.GetValue(TileOnProperty) is true;
+        public static void SetTileOn(DependencyObject tile, bool value) => tile.SetValue(TileOnProperty, value);
+
         // ---- what the theme says -------------------------------------------------------------------------------------
 
         private static readonly DependencyProperty PaperProperty = DependencyProperty.Register(
-            "Paper", typeof(object), typeof(CutFace), new PropertyMetadata(null, (d, e) => { Redraw(d, e); (d as CutFace)?.Move(); }));
+            "Paper", typeof(object), typeof(CutFace), new PropertyMetadata(null, (d, e) => { Redraw(d, e); (d as CutFace)?.PaperChanged(); }));
         private static readonly DependencyProperty RimProperty = DependencyProperty.Register(
             "Rim", typeof(Brush), typeof(CutFace), new PropertyMetadata(null, Redraw));
         private static readonly DependencyProperty ArtworkProperty = DependencyProperty.Register(
             "Artwork", typeof(object), typeof(CutFace), new PropertyMetadata(null, Redraw));
+        // The film grain and its strength, which is 0 while it is turned off.
+        private static readonly DependencyProperty TileProperty = DependencyProperty.Register(
+            "Tile", typeof(object), typeof(CutFace), new PropertyMetadata(null, Redraw));
+        private static readonly DependencyProperty GrainProperty = DependencyProperty.Register(
+            "Grain", typeof(object), typeof(CutFace), new PropertyMetadata(null, Redraw));
+
+#if NET48 || WINDOWS
+        private protected bool CanBeClicked => IsEnabled;
+#else
+        private protected bool CanBeClicked => IsEffectivelyEnabled;
+#endif
+
+        // The theme cuts its pieces now, or it no longer does.
+        private protected virtual void PaperChanged() => Move();
 
         private static void Redraw(DependencyObject d, DependencyPropertyChangedEventArgs e) => (d as CutFace)?.InvalidateVisual();
 
@@ -146,7 +171,7 @@ namespace KillerMCP.Controls
         }
 
         /// <summary>Its corners now, in its own units.</summary>
-        internal Point[] Corners()
+        internal virtual Point[] Corners()
         {
             CornerRadius r = CornerRadius;
             bool atLeft = r.TopLeft > 0 || r.BottomLeft > 0, atRight = r.TopRight > 0 || r.BottomRight > 0;
@@ -216,8 +241,8 @@ namespace KillerMCP.Controls
             for (int i = 0; i < 4; i++)
             {
                 Vector before = corners[i] - corners[(i + 3) % 4], after = corners[(i + 1) % 4] - corners[i];
-                before.Normalize();
-                after.Normalize();
+                before /= before.Length;   // not Normalize, which changes nothing on Linux: it returns another one there
+                after /= after.Length;
                 Vector one = new(-before.Y, before.X), other = new(-after.Y, after.X);
                 moved[i] = corners[i] + (one + other) / (1 + one.X * other.X + one.Y * other.Y) * by;
             }
@@ -241,12 +266,22 @@ namespace KillerMCP.Controls
             if (up > 0) Edge(dc, corners, up, fill);
             if (Shows(fill)) dc.DrawGeometry(fill, null, piece);
             if (Shows(Tint)) dc.DrawGeometry(Tint, null, piece);
+            if (Shows(fill)) Grained(dc, piece, fill);
             if (BorderThickness.Top <= 0 || !Shows(BorderBrush) || NoLine && GetValue(ArtworkProperty) is not true) return;
             double line = CutTab.Hairline(this) * BorderThickness.Top;
             Point[] middle = Inside(corners, line / 2);
             dc.DrawGeometry(null, new Pen(BorderBrush!, line) { LineJoin = PenLineJoin.Miter }, CutTab.Shape(middle));
             if (Joined is CutFace { IsCut: true } field && Shows(field.BorderBrush))
                 dc.DrawLine(new Pen(field.BorderBrush!, line), middle[Above ? 3 : 0], middle[Above ? 2 : 1]);
+        }
+
+        // The film grain over a piece that can't be clicked. A layer that is the grain, as on a dropdown's list, doesn't get it twice.
+        private protected void Grained(DrawingContext dc, Geometry piece, Brush? fill)
+        {
+            if (CanBeClicked || GetValue(TileProperty) is not Brush tile || ReferenceEquals(tile, fill) || GetValue(GrainProperty) is not (double strength and > 0)) return;
+            dc.PushOpacity(strength);
+            dc.DrawGeometry(tile, null, piece);
+            dc.Pop();
         }
 
         // The paper's own edge, seen below a piece that is up: the strip between where its foot is and where it was.
