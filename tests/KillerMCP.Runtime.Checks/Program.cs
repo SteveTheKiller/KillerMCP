@@ -52,6 +52,7 @@ if (args.SequenceEqual(["--review-integration-pdf-real"])) { await IntegrationPd
 if (args.SequenceEqual(["--review-download-paths"])) { DownloadWriteReviewChecks.Run(); PathPolicyReviewChecks.Run(); ProtectedReadReviewChecks.Run(); return; }
 if (args.SequenceEqual(["--review-linux"])) { LinuxReviewChecks.Run(); return; }
 if (args.SequenceEqual(["--review-agent-writes"])) { AgentWriteBoundaryChecks.Run(); return; }
+if (args.SequenceEqual(["--review-network-tools"])) { await NetworkToolChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-dns-caps"])) { await DnsCapReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-sign-confirm"])) { await SignConfirmReviewChecks.RunAsync(); return; }
 if (args.SequenceEqual(["--review-data-moves"])) { DataMoveLimitReviewChecks.Run(); await PdfDataMoveReviewChecks.RunAsync(); return; }
@@ -195,6 +196,9 @@ if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_SHOT") == "1" || Environm
         // KillerScan 1.9.6 and later answer network and vendor as JSON and read History.
         else if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_SCAN_HELP_STYLE") == "history")
             Console.WriteLine("KillerScan command line\r\n  killerscan scan [targets]        scan one or several CIDRs, hosts, or ranges\r\n  killerscan probe <IPv4>          deep-probe one host, including ports 1-1024\r\n  killerscan network               show the detected interface, subnet, gateway, and DNS\r\n  killerscan locations             list saved Locations and their IDs; changes nothing\r\n  killerscan history [run]         list saved scans, or show one run's devices\r\n  killerscan vendor <MAC>          look up a MAC address in the offline OUI database\r\n  killerscan ping <target>         send a bounded set of ICMP checks\r\n  killerscan trace <target>        trace the network path to an IPv4 target\r\n  killerscan diagnose <target>     check reverse DNS, ping, route, and TCP ports\r\n  killerscan watch <targets>       sample up to 16 IPv4 targets for availability\r\n  killerscan speedtest             run the native KillerSpeed test\r\n  /location <name|id>    use and record into a saved Location; without it nothing is saved\r\n  /skip <check,...>      turn checks off: neighbor-cache, arp, icmp, tcp-liveness, dns, mdns, ssdp, ports, http, tls, ssh, snmp, netbios\r\n  /adapter <name|ip>     send every probe from one adapter; only its own network is reachable\r\nEXAMPLES\r\n  killerscan network /json\r\n  killerscan vendor 00:11:22:33:44:55 /json\r\n");
+        // The first version that takes a speed test measured by another program.
+        else if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_SCAN_HELP_STYLE") == "record")
+            Console.WriteLine("KillerScan command line\r\n  killerscan speedtest             run the native KillerSpeed test\r\n  killerscan speedtest --record <file>  save a speed test another program measured in History");
         else Console.WriteLine("/network /scan [targets] /probe <IPv4> /vendor <MAC> /ping <target> /trace <target> /diagnose <target> /watch <targets> /speedtest");
         return;
     }
@@ -255,6 +259,13 @@ if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_SHOT") == "1" || Environm
     {
         if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_SCAN_ARGS_LOG") is { Length: > 0 } probeLog) File.WriteAllText(probeLog, string.Join(" ", arguments));
         Console.Write("[{\"IpAddress\":\"192.168.50.20\",\"Hostname\":\"probe.example\"}]");
+        return;
+    }
+    if (arguments.Length > 2 && arguments[0] == "/speedtest" && arguments[1] == "/record")
+    {
+        if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_SCAN_ARGS_LOG") is { Length: > 0 } recordLog) File.WriteAllText(recordLog, string.Join(" ", arguments[3..]) + "\n" + File.ReadAllText(arguments[2]));
+        if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_SCAN_EXIT") is { Length: > 0 } recordExit) { Console.Error.Write("Error: no saved Location is named \"Nowhere\"."); Environment.ExitCode = int.Parse(recordExit); return; }
+        Console.Write("{\"kind\":\"speedtest\",\"location\":\"Main Office\"}");
         return;
     }
     if (arguments.Length > 0 && arguments[0] is "/ping" or "/trace" or "/diagnose" or "/watch" or "/speedtest")
@@ -1440,7 +1451,8 @@ try
     Equal(false, (await scanByName["killerscan_diagnose_host"].CallAsync(probe.RootElement, CancellationToken.None)).IsError);
     using var targets = JsonDocument.Parse("{\"targets\":[\"192.168.50.20\"]}");
     Equal(false, (await scanByName["killerscan_watch_hosts"].CallAsync(targets.RootElement, CancellationToken.None)).IsError);
-    Equal(false, (await scanByName["killerscan_speed_test"].CallAsync(empty.RootElement, CancellationToken.None)).IsError);
+    // KillerMCP has one speed test, in its network group.
+    Equal(false, scanByName.Keys.Any(name => name.Contains("speed", StringComparison.Ordinal)));
     using var badTarget = JsonDocument.Parse("{\"target\":\"example.com\"}");
     Equal(true, (await scanByName["killerscan_probe_host"].CallAsync(badTarget.RootElement, CancellationToken.None)).IsError);
     // A MAC address has a fixed shape, and a vendor lookup that fails is an error even if it printed something.

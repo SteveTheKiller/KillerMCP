@@ -227,6 +227,8 @@ internal static partial class BuiltInTools
             return new { text = converted };
         }
         catch (ToolCallException) { throw; }
+        // The engine says what it can't do with YAML, such as an alias without its anchor.
+        catch (FormatException exception) when (from == "yaml") { throw new ToolCallException(exception.Message); }
         catch (Exception) { throw new ToolCallException("Invalid structured text"); }
     }
     private static object YamlFormat(JsonElement arguments)
@@ -238,6 +240,7 @@ internal static partial class BuiltInTools
             return new { text };
         }
         catch (ToolCallException) { throw; }
+        catch (FormatException exception) { throw new ToolCallException(exception.Message); }
         catch (Exception) { throw new ToolCallException("Invalid structured text"); }
     }
     private static object MetaTagResult(JsonElement arguments)
@@ -281,15 +284,18 @@ internal static partial class BuiltInTools
         try
         {
             var value = arguments.GetProperty("value").GetString()!;
+            var warning = PasswordBcrypt.LengthWarning(value);
             if (arguments.GetProperty("action").GetString() == "compare")
             {
                 if (!arguments.TryGetProperty("hash", out var hash) || string.IsNullOrEmpty(hash.GetString())) throw new ToolCallException("A bcrypt hash is required");
                 // The hash names its own cost, and each step doubles the work, so a compare is held to the
                 // same 4 to 14 that hashing allows before bcrypt starts.
                 if (BcryptCost(hash.GetString()!) is not (>= 4 and <= 14)) throw new ToolCallException("The bcrypt hash must be a $2a$, $2b$, $2x$ or $2y$ hash with a cost from 4 to 14");
-                return new { matches = PasswordBcrypt.Verify(value, hash.GetString()!) };
+                var matches = PasswordBcrypt.Verify(value, hash.GetString()!);
+                return warning is null ? new { matches } : new { matches, warning };
             }
-            return new { hash = PasswordBcrypt.Hash(value, OptionalInteger(arguments, "rounds", 10)) };
+            var hashed = PasswordBcrypt.Hash(value, OptionalInteger(arguments, "rounds", 10));
+            return warning is null ? new { hash = hashed } : new { hash = hashed, warning };
         }
         catch (ToolCallException) { throw; }
         catch (Exception) { throw new ToolCallException("Invalid bcrypt input"); }
@@ -324,7 +330,7 @@ internal static partial class BuiltInTools
         try
         {
             var result = await DomainDnsLookup.LookupAsync(arguments.GetProperty("name").GetString()!, OptionalString(arguments, "type", "A"), client, cancellationToken).ConfigureAwait(false);
-            return new { status = result.Status, answers = result.Answers.Select(answer => new { name = answer.Name, type = answer.Type, ttl = answer.Ttl, data = answer.Data }) };
+            return new { status = result.Status, answers = result.Answers.Select(answer => new { name = answer.Name, type = answer.Type, typeName = answer.TypeName, ttl = answer.Ttl, data = answer.Data }) };
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception) { throw new ToolCallException("DNS lookup is unavailable"); }
@@ -357,6 +363,33 @@ internal static partial class BuiltInTools
         try { return await GifSearch.SearchAsync(arguments.GetProperty("query").GetString()!, Limit(arguments), client, cancellationToken).ConfigureAwait(false); }
         catch (OperationCanceledException) { throw; }
         catch (Exception) { throw new ToolCallException("GIF search is unavailable"); }
+    }
+    private static async Task<object> CompareResolvers(JsonElement arguments, HttpClient? client, CancellationToken cancellationToken)
+    {
+        var name = arguments.GetProperty("name").GetString()!;
+        if ((DnsNameGuard.Refusal(name) ?? DnsNameGuard.Take()) is { } refusal) throw new ToolCallException(refusal);
+        try { return await DomainDnsLookup.CompareResolversAsync(name, OptionalString(arguments, "type", "A"), client, cancellationToken).ConfigureAwait(false); }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception) { throw new ToolCallException("DNS lookup is unavailable"); }
+    }
+    private static async Task<object> IpAddress(JsonElement arguments, HttpClient? client, CancellationToken cancellationToken)
+    {
+        var address = OptionalNullableString(arguments, "address");
+        try
+        {
+            return address is null ? await IpAddressLookup.OwnAsync(client, cancellationToken).ConfigureAwait(false) : await IpAddressLookup.LookupAsync(address, client, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (FormatException) { throw new ToolCallException("address isn't an IPv4 or IPv6 address, such as 8.8.8.8 or 2001:4860:4860::8888. Leave it out for this computer's own."); }
+        // The registry has no such address, which the engine says in full.
+        catch (KeyNotFoundException exception) { throw new ToolCallException(exception.Message); }
+        catch (Exception) { throw new ToolCallException(address is null ? "The service that tells this computer's public address is unavailable" : "The registry is unavailable for this address"); }
+    }
+    private static async Task<object> InternetSpeed(HttpClient? client, CancellationToken cancellationToken)
+    {
+        try { return await InternetSpeedTest.RunAsync(client, cancellationToken).ConfigureAwait(false); }
+        // The engine says what happened, such as how long the server wants to rest.
+        catch (HttpRequestException exception) { throw new ToolCallException(exception.StatusCode is null ? "The speed server can't be reached, or the connection broke off." : exception.Message); }
     }
     private static async Task<object> RdapLookup(JsonElement arguments, HttpClient? client, CancellationToken cancellationToken)
     {

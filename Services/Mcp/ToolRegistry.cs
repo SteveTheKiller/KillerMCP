@@ -80,7 +80,8 @@ internal static class ToolRegistry
         var byName = adapters.ToDictionary(adapter => adapter.Tool.Name, StringComparer.Ordinal);
         AdapterSchemas = byName.ToDictionary(item => item.Key, item => JsonSerializer.SerializeToElement(item.Value.Tool.InputSchema), StringComparer.Ordinal);
         Adapters = byName;
-        catalog = new(() => [.. BuiltInTools.Definitions, .. byName.Values.Select(adapter => new
+        // An app can bring a built-in tool with more options, such as the speed test that KillerScan keeps in its History.
+        catalog = new(() => [.. BuiltInTools.Definitions.Where(tool => !byName.ContainsKey(ToolSession.NameOf(tool))), .. byName.Values.Select(adapter => new
         {
             name = adapter.Tool.Name,
             description = adapter.Tool.Description,

@@ -7,6 +7,8 @@ namespace KillerMCP.Features.Tools;
 
 internal static partial class BuiltInTools
 {
+    internal const string SpeedTestDescription = "Test the internet speed of this computer: download, upload, latency idle and under load, and jitter, to Cloudflare's nearest server. Takes about 30 seconds and can use up to 200 MB of data, so run it only when asked.";
+
     private static readonly bool HasUpdatedSecurityFormats = typeof(Bip39).Assembly
         .GetCustomAttributes<AssemblyMetadataAttribute>()
         .Any(attribute => attribute.Key == "KillerTools.SecurityFormats" && attribute.Value == "2");
@@ -22,8 +24,8 @@ internal static partial class BuiltInTools
         Tool(ToolSafety.ReadOnly, "convert_case", "Write text in every common case at once, such as lower, UPPER, camelCase, PascalCase, snake_case, CONSTANT_CASE and kebab-case.", new { text = StringSchema() }, ["text"]),
         Tool(ToolSafety.ReadOnly, "encode_base64", "Encode text as Base64.", new { text = StringSchema(), urlSafe = BooleanSchema(false) }, ["text"]),
         Tool(ToolSafety.ReadOnly, "decode_base64", "Decode Base64 as text.", new { encoded = StringSchema(), urlSafe = BooleanSchema(false) }, ["encoded"]),
-        Tool(ToolSafety.ReadOnly, "text_to_ascii_binary", "Convert text to ASCII binary.", new { text = StringSchema() }, ["text"]),
-        Tool(ToolSafety.ReadOnly, "ascii_binary_to_text", "Convert ASCII binary to text.", new { binary = StringSchema() }, ["binary"]),
+        Tool(ToolSafety.ReadOnly, "text_to_ascii_binary", "Convert text to binary, eight bits for each byte. Letters outside ASCII are written as UTF-8.", new { text = StringSchema() }, ["text"]),
+        Tool(ToolSafety.ReadOnly, "ascii_binary_to_text", "Convert binary to text, from ASCII or UTF-8 bytes.", new { binary = StringSchema() }, ["binary"]),
         Tool(ToolSafety.ReadOnly, "draw_ascii_text", "Draw text as large ASCII art letters in a bundled FIGlet font.", new { text = new { type = "string", minLength = 1, maxLength = 128 }, font = new { type = "string", minLength = 1, maxLength = 40, pattern = "^[A-Za-z0-9_ '-]+$", @default = "Standard" }, width = new { type = "integer", minimum = 20, maximum = 200, @default = 80 } }, ["text"]),
         Tool(ToolSafety.ReadOnly, "search_emoji", "Find emoji characters by name, group, keyword, or Unicode code point.", new { query = new { type = "string", minLength = 1, maxLength = 80 }, limit = new { type = "integer", minimum = 1, maximum = 30, @default = 10 } }, ["query"]),
         Tool(ToolSafety.ReadOnly, "arabic_to_roman", "Convert an integer to Roman numerals.", new { number = IntegerSchema(1, 3999) }, ["number"]),
@@ -56,7 +58,7 @@ internal static partial class BuiltInTools
         Tool(ToolSafety.ReadOnly, "convert_xml_json", "Convert XML to JSON or JSON5-compatible text to XML.", new { text = StructuredTextSchema(), direction = EnumSchema("xml_to_json", "json_to_xml") }, ["text", "direction"]),
         Tool(ToolSafety.ReadOnly, "format_xml", "Indent XML so it is easy to read.", new { text = StructuredTextSchema(), indentSize = new { type = "integer", minimum = 0, maximum = 10, @default = 2 }, collapseContent = BooleanSchema(true) }, ["text"]),
         Tool(ToolSafety.ReadOnly, "convert_json", "Convert JSON5-compatible text of up to 1,000,000 characters to YAML or TOML.", new { text = LargeTextSchema(), to = EnumSchema("yaml", "toml") }, ["text", "to"]),
-        Tool(ToolSafety.ReadOnly, "convert_yaml", "Convert YAML text to JSON or TOML.", new { text = StructuredTextSchema(), to = EnumSchema("json", "toml") }, ["text", "to"]),
+        Tool(ToolSafety.ReadOnly, "convert_yaml", "Convert YAML text to JSON or TOML. Aliases and merge keys (<<) are written out.", new { text = StructuredTextSchema(), to = EnumSchema("json", "toml") }, ["text", "to"]),
         Tool(ToolSafety.ReadOnly, "convert_toml", "Convert TOML text to JSON or YAML.", new { text = StructuredTextSchema(), to = EnumSchema("json", "yaml") }, ["text", "to"]),
         Tool(ToolSafety.ReadOnly, "format_yaml", "Prettify YAML with optional key sorting.", new { text = StructuredTextSchema(), indentSize = new { type = "integer", minimum = 2, maximum = 9, @default = 2 }, sortKeys = BooleanSchema(false) }, ["text"]),
         Tool(ToolSafety.ReadOnly, "generate_meta_tags", "Generate Open Graph and Twitter card meta tags for a web page.", new { type = EnumSchema("website", "article", "book", "profile", "music.song", "music.album", "music.playlist", "music.radio_station", "video.movie", "video.episode", "video.tv_show", "video.other"), fields = new { type = "object", maxProperties = 30, additionalProperties = new { type = "string", maxLength = 1024 } } }, []),
@@ -85,8 +87,11 @@ internal static partial class BuiltInTools
         Tool(ToolSafety.ReadOnly, "lookup_mac_vendor", "Find the maker of a network device from its MAC address. Works offline.", new { macAddress = new { type = "string", minLength = 6, maxLength = 24, pattern = "^[0-9a-fA-F.:-]+$" } }, ["macAddress"]),
         Tool(ToolSafety.ReadOnlyOpenWorld, "lookup_domain_dns", "Query a domain's public DNS records through Cloudflare DNS.", new { name = new { type = "string", minLength = 4, maxLength = 253 }, type = EnumSchema("A", "AAAA", "MX", "TXT", "CNAME", "NS", "CAA", "SRV") }, ["name"]),
         Tool(ToolSafety.ReadOnlyOpenWorld, "lookup_domain_rdap", "Look up a domain's public registration through RDAP: status, registration and expiry dates, nameservers and DNSSEC.", new { domain = new { type = "string", minLength = 4, maxLength = 253 } }, ["domain"]),
+        Tool(ToolSafety.ReadOnlyOpenWorld, "compare_dns_resolvers", "Ask Cloudflare and Google for the same DNS record and say whether their answers agree, with the time to live of each. Shows whether a DNS change has arrived.", new { name = new { type = "string", minLength = 4, maxLength = 253 }, type = EnumSchema("A", "AAAA", "MX", "TXT", "CNAME", "NS", "CAA", "SRV") }, ["name"]),
+        Tool(ToolSafety.ReadOnlyOpenWorld, "lookup_ip_address", "Find who an IP address belongs to, from the registry that gave it out. That is mostly an internet provider, not the person using it, and registries have no city. Without an address, get this computer's own public IP address, provider and approximate city, which can be missing.", new { address = new { type = "string", minLength = 2, maxLength = 45 } }, []),
+        Tool(ToolSafety.AdditiveOpenWorld, "test_internet_speed", SpeedTestDescription, new { }, []),
         Tool(ToolSafety.ReadOnlyOpenWorld, "lookup_cve", "Look up a CVE ID or search terms in the National Vulnerability Database through a KillerTools service. Returns bounded vulnerability summaries and named multi-CVE exploit chains.", new { query = new { type = "string", minLength = 2, maxLength = 80 } }, ["query"]),
-        Tool(ToolSafety.ReadOnly, "generate_spf_record", "Build an SPF TXT record.", new { providers = StringArraySchema(15), ipAddresses = StringArraySchema(20), enforcement = EnumSchema("-all", "~all", "?all") }, []),
+        Tool(ToolSafety.ReadOnly, "generate_spf_record", "Build an SPF TXT record and count the DNS lookups it needs.", new { providers = StringArraySchema(15), ipAddresses = StringArraySchema(20), enforcement = EnumSchema("-all", "~all", "?all") }, []),
         Tool(ToolSafety.ReadOnly, "generate_dmarc_record", "Build a DMARC TXT record.", new { policy = EnumSchema("reject", "quarantine", "none"), subdomainPolicy = EnumSchema("reject", "quarantine", "none", ""), percentage = new { type = "integer", minimum = 0, maximum = 100, @default = 100 }, ruaEmails = StringArraySchema(5), rufEmails = StringArraySchema(5), adkim = EnumSchema("", "s"), aspf = EnumSchema("", "s") }, []),
         Tool(ToolSafety.ReadOnly, "parse_email_headers", "Parse message headers, delivery hops, authentication results, and spam signals.", new { headers = new { type = "string", minLength = 1, maxLength = 16_384 } }, ["headers"]),
         Tool(ToolSafety.ReadOnly, "test_regex", "Match text using safe RE2 syntax.", new { pattern = new { type = "string", minLength = 1, maxLength = 256 }, text = new { type = "string", maxLength = 4096 }, global = BooleanSchema(true), ignoreCase = BooleanSchema(false), multiline = BooleanSchema(false), dotAll = BooleanSchema(false) }, ["pattern", "text"]),

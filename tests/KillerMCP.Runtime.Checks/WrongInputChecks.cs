@@ -13,7 +13,7 @@ internal static class WrongInputChecks
     // These reach the network, open a browser, or write a file where they are told to. Their own checks cover them.
     private static readonly HashSet<string> LeftOut = new(StringComparer.Ordinal)
     {
-        "lookup_domain_dns", "lookup_domain_rdap", "lookup_cve", "search_gifs", "list_killer_scripts", "open_browser_companion_local",
+        "lookup_domain_dns", "lookup_domain_rdap", "compare_dns_resolvers", "lookup_ip_address", "test_internet_speed", "lookup_cve", "search_gifs", "list_killer_scripts", "open_browser_companion_local",
         "decode_file_base64_local", "write_text_file_local",
         // These read and change the settings of the AI apps on this computer. AiAppChecks calls them with every file redirected.
         "killermcp_list_ai_apps", "killermcp_connect_ai_app",
@@ -62,7 +62,32 @@ internal static class WrongInputChecks
         ("convert_date_time", new { inputFormat = "mongo_object_id", value = "69a44d680000000000000000" }, "1772375400000"),
         ("convert_date_time", new { inputFormat = "excel", value = "46082.604166666664" }, "1772375400000"),
         ("ascii_binary_to_text", new { binary = "01001000 01101001" }, "Hi"),
+        ("text_to_ascii_binary", new { text = "\u00e9" }, "11000011 10101001"),
+        ("evaluate_math", new { expression = "17 % 5" }, "{\"value\":2}"),
+        ("evaluate_math", new { expression = "2^-3" }, "0.125"),
+        ("convert_yaml", new { text = "defaults: &def\n  timeout: 30\nservice:\n  <<: *def\n  name: api\n", to = "json" }, "api"),
+        ("format_yaml", new { text = "a: &a {x: 1}\nb: *a" }, "but not formatted"),
+        ("convert_yaml", new { text = "a: *missing", to = "json" }, "has no anchor"),
+        ("generate_spf_record", new { providers = new[] { "Google", "mx" } }, "\"lookupCount\":2"),
+        ("generate_spf_record", new { providers = Enumerable.Range(1, 12).Select(number => $"include:s{number}.example.com") }, "SPF allows 10 DNS lookups"),
+        ("parse_email_headers", new { headers = "Received: from mail.example.org ([2001:db8::1]) by mx.example.com; Tue, 29 Dec 2026 10:00:05 EST" }, "2001:db8::1"),
+        ("generate_spf_record", new { providers = new[] { "Microsoft 365" }, ipAddresses = new[] { "203.0.113.5" } }, "v=spf1 include:spf.protection.outlook.com ip4:203.0.113.5 -all"),
+        ("generate_spf_record", new { providers = new[] { "No such service" } }, "is not a mail service"),
+        ("generate_spf_record", new { ipAddresses = new[] { "300.1.1.1" } }, "is not an IP address"),
+        ("generate_dmarc_record", new { ruaEmails = new[] { "not an address" } }, "is not an email address"),
+        ("generate_meta_tags", new { fields = new { unknown = "a" } }, "It takes"),
+        ("analyze_password_private", new { password = "Secret123!" }, "wellKnown"),
+        ("roman_to_arabic", new { roman = "mmxxvi" }, "2026"),
+        ("convert_temperature", new { value = -300, scale = "celsius" }, "Nothing is colder than absolute zero, which is -273.15 on the celsius scale."),
+        ("convert_temperature", new { value = -273.15, scale = "celsius" }, "\"kelvin\":0"),
+        // bcrypt stops reading after 72 bytes, so a longer value comes back with a warning and a shorter one without.
+        ("bcrypt_private", new { value = new string('a', 80), action = "hash", rounds = 4 }, "bcrypt reads only the first 72 bytes, and this value has 80."),
+        ("bcrypt_private", new { value = new string('a', 80), action = "compare", hash = BcryptHash }, "bcrypt reads only the first 72 bytes, and this value has 80."),
+        ("bcrypt_private", new { value = new string('a', 72), action = "compare", hash = BcryptHash }, "{\"matches\":false}"),
+        ("generate_meta_tags", new { type = "article", fields = new Dictionary<string, string> { ["article:author"] = "Ops" } }, "property=\\u0022article:author"),
+        ("convert_json", new { text = "{\"at\":\"12:30:45\"}", to = "yaml" }, "at: \\u002212:30:45\\u0022"),
     ];
+    private const string BcryptHash = "$2a$04$abcdefghijklmnopqrstuuKGQeXj/1sQqQ5dDQnmCzdBoSg3PlMS6";
 
     /// <summary>A log that can't be written, because a file stands where its folder belongs, costs a call no time. It has to
     /// come before any other call, since the log's place is read once.</summary>

@@ -24,10 +24,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - Arguments can have capital letters or the name a related tool uses, and `tags` can be a list.
 - Answers from the event log, process details and the PDF tools say what was left out or not checked.
 - `killermcp_find_tools` also searches a tool's group and the values it takes.
+- The policy, license, error code and film tables are corrected from their official sources.
+- SPF and DMARC records are always valid. `generate_spf_record` takes mail services by name and counts the DNS lookups.
+- `lookup_cve` puts the newest first, `lookup_domain_rdap` says when a domain isn't registered, and unsigned PDFs report no signatures.
+- Email headers, YAML, CSV, temperatures, meta tags and math give correct results.
+- Well-known passwords never count as strong, and `bcrypt_private` warns past 72 bytes.
 
 ### Changed
 
 - KillerBench answers are short, and `fullEvidence` returns everything.
+- `test_internet_speed` replaces `killerscan_speed_test`.
 - `killerscan_list_history` lists the newest 50 scans, and `killernotes_list` leaves out the text unless `previews` is set.
 - Every name in a KillerScan answer starts with a small letter, such as `ipAddress`.
 - In `test_regex`, a dot stops at the end of a line unless `dotAll` is set.
@@ -35,6 +41,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ### Added
 
+- `lookup_ip_address` shows who an IP address belongs to, or your own public address, provider and approximate city.
+- `test_internet_speed` measures download, upload, and latency idle and under load. With KillerScan 2.1.0 or later it saves the result in its History.
+- `compare_dns_resolvers` asks Cloudflare and Google for the same record and says whether they agree.
 - On Windows, Connect AI apps in the Start menu connects or disconnects each AI app, and KillerMCP asks about new ones.
 - Your agent can connect or disconnect an AI app too. On Linux, `killermcp-configure` does it for a single app.
 - KillerMCP's windows and menu speak Dutch and Thai, for 30 languages in all.

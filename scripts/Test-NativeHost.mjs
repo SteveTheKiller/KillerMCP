@@ -194,7 +194,7 @@ assert.deepEqual(listed.tools.map(tool => tool.name), [
   'describe_cron', 'calculate_nd_exposure', 'calculate_exposure_equivalence',
   'calculate_depth_of_field', 'generate_svg_placeholder', 'generate_qr_code', 'calculate_chmod',
   'expand_ipv4_range', 'calculate_ipv4_subnet', 'generate_ipv6_ula', 'json_to_csv',
-  'parse_url', 'parse_user_agent', 'parse_phone_number', 'convert_color', 'lookup_mac_vendor', 'lookup_domain_dns', 'lookup_domain_rdap', 'lookup_cve', 'generate_spf_record', 'generate_dmarc_record', 'parse_email_headers',
+  'parse_url', 'parse_user_agent', 'parse_phone_number', 'convert_color', 'lookup_mac_vendor', 'lookup_domain_dns', 'lookup_domain_rdap', 'compare_dns_resolvers', 'lookup_ip_address', 'test_internet_speed', 'lookup_cve', 'generate_spf_record', 'generate_dmarc_record', 'parse_email_headers',
   'test_regex',
   'encode_file_base64_local', 'decode_file_base64_local', 'write_text_file_local', 'check_pdf_signatures_local',
   'otp_private', 'generate_otp_secret_private',
@@ -217,7 +217,7 @@ assert.deepEqual(listed.tools.map(tool => tool.name), [
   'killershell_read_registry_key', 'killershell_list_drives', 'killershell_hash_file',
   'killerscan_local_network', 'killerscan_scan_network', 'killerscan_probe_host',
   'killerscan_mac_vendor', 'killerscan_ping', 'killerscan_trace_route',
-  'killerscan_diagnose_host', 'killerscan_watch_hosts', 'killerscan_speed_test',
+  'killerscan_diagnose_host', 'killerscan_watch_hosts',
   'killerpdf_merge', 'killerpdf_extract_pages', 'killerpdf_split', 'killerpdf_decrypt',
   'killerpdf_render_pages', 'killerpdf_flatten', 'killerpdf_print', 'killerpdf_ocr',
   'killerpdf_resave', 'killerpdf_benchmark_render', 'killerpdf_rotate_pages',
@@ -420,7 +420,7 @@ assert.equal(JSON.parse(cron.content[0].text).description, 'Every 5 minutes, eve
 const subnet = await request('tools/call', { name: 'calculate_ipv4_subnet', arguments: { address: '198.51.100.27/24' } });
 assert.equal(JSON.parse(subnet.content[0].text).cidr, '198.51.100.0/24');
 const spf = await request('tools/call', { name: 'generate_spf_record', arguments: { providers: ['include:_spf.google.com'], ipAddresses: ['198.51.100.7'], enforcement: '-all' } });
-assert.deepEqual(JSON.parse(spf.content[0].text), { record: 'v=spf1 include:_spf.google.com ip4:198.51.100.7 -all' });
+assert.deepEqual(JSON.parse(spf.content[0].text), { record: 'v=spf1 include:_spf.google.com ip4:198.51.100.7 -all', lookupCount: 1, note: 'This record needs 1 DNS lookup, plus those inside the records it includes. Receivers fail it when all of them together are more than 10.' });
 const regex = await request('tools/call', { name: 'test_regex', arguments: { pattern: 'a+', text: 'caaab' } });
 assert.equal(JSON.parse(regex.content[0].text).matches.length, 1);
 const pdfSignatures = JSON.parse((await request('tools/call', { name: 'check_pdf_signatures_local', arguments: { path: signedPdf } })).content[0].text);
@@ -538,7 +538,7 @@ assert.equal(JSON.parse(reciprocity.content[0].text).noFailure, true);
 const developmentOptions = await request('tools/call', { name: 'list_film_development_options', arguments: {} });
 assert.ok(JSON.parse(developmentOptions.content[0].text).developers.some(developer => developer.id === 'd76'));
 const development = await request('tools/call', { name: 'calculate_film_development', arguments: { filmName: 'Ilford HP5 Plus', developerId: 'd76' } });
-assert.equal(JSON.parse(development.content[0].text).displayTime, '6m 30s');
+assert.equal(JSON.parse(development.content[0].text).displayTime, '7m 30s');
 const update = await request('tools/call', { name: 'killermcp_update_status', arguments: {} });
 assert.equal(JSON.parse(update.content[0].text).updateAvailable, true);
 assert.equal(updateRequests, 1);

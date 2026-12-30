@@ -5,7 +5,7 @@
   </picture></a>
 </p>
 
-KillerMCP is a free, open-source MCP server for Windows and Linux. One local connection lets your AI agent use the Killer apps on your computer, plus 81 built-in KillerTools utilities.
+KillerMCP is a free, open-source MCP server for Windows and Linux. One local connection lets your AI agent use the Killer apps on your computer, plus 83 built-in KillerTools utilities.
 
 ## Features
 
@@ -26,7 +26,7 @@ KillerMCP is a free, open-source MCP server for Windows and Linux. One local con
 - Run guarded Windows repairs that you approve first
 - Turn notes, scan reports, agendas, and folder listings into PDFs
 - Save reports from the other apps as notes
-- 81 utilities for networks, Windows, text, code, security, and photography
+- 83 utilities for networks, Windows, text, code, security, and photography
 - Finds your installed Killer apps and offers what each version can do
 - Loads tools when the agent needs them, or all at once
 - Connects Claude Code, Claude Desktop, Codex, Cursor, GitHub Copilot, Gemini CLI, Antigravity, and Windsurf

@@ -1,6 +1,6 @@
 # KillerMCP for Claude
 
-KillerMCP gives Claude one local connection to KillerTools and the Killer apps installed on your Windows computer. It includes 81 KillerTools utilities, such as subnet math, DNS and RDAP lookups, Windows error and event codes, PowerShell building and data formatting. It also adds tools from each supported app it finds: KillerPDF, KillerNotes, KillerScan, KillerShell, Killendar, KillerBench and KillerShot.
+KillerMCP gives Claude one local connection to KillerTools and the Killer apps installed on your Windows computer. It includes 83 KillerTools utilities, such as subnet math, DNS and RDAP lookups, Windows error and event codes, PowerShell building and data formatting. It also adds tools from each supported app it finds: KillerPDF, KillerNotes, KillerScan, KillerShell, Killendar, KillerBench and KillerShot.
 
 ## Requirements
 
@@ -27,7 +27,8 @@ Each tool carries read-only, destructive and open-world annotations, so review a
 - KillerPDF tools can create new PDF files and print. They refuse to overwrite an existing file.
 - KillerNotes tools can create and change notes and export files.
 - Killendar can create an appointment in the open app.
-- KillerScan probes your local network, and its speed test can transfer a large amount of data.
+- KillerScan probes your local network.
+- The internet speed test can use up to 200 MB of data.
 - KillerBench checks only read Windows state. KillerBench repairs change Windows and stay off until you turn them on. Most of them ask for administrator approval.
 - KillerShot tools take screenshots and screen recordings and save them as new files. They never replace an existing file.
 
@@ -36,9 +37,11 @@ Each tool carries read-only, destructive and open-world annotations, so review a
 KillerMCP contacts these services only when a tool needs them:
 
 - GitHub, to check for KillerMCP updates and to list KillerScripts and Killer modules.
-- Cloudflare DNS over HTTPS and public RDAP registries, for domain lookups.
+- Cloudflare DNS and Google DNS over HTTPS and public RDAP registries, for domain and IP address lookups.
+- A KillerTools service on Cloudflare, which tells this computer's own public address and keeps nothing.
+- Cloudflare's speed test server, which exchanges only test data.
 - The KillerTools CVE and GIF proxies, which receive only your search text.
-- The hosts and networks you ask KillerScan to probe, Cloudflare's speed test and the KillerScan speed test server, and the public Nmap and Wireshark MAC vendor lists.
+- The hosts and networks you ask KillerScan to probe, and the public Nmap and Wireshark MAC vendor lists.
 
 KillerMCP keeps a local log of tool names and timings in `%LOCALAPPDATA%\KillerMCP\tool-calls.jsonl`. The log never includes arguments or results, and it is never uploaded. See the [privacy policy](https://github.com/SteveTheKiller/KillerMCP/blob/main/PRIVACY.md) for details.
 

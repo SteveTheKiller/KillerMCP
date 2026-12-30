@@ -16,7 +16,7 @@ The agent chooses a matching available tool from the request and context. `kille
 
 ## How KillerMCP works
 
-The installed native .NET 10 host includes 81 KillerTools website utilities from the pinned KillerTools engine, plus tools supplied by supported Killer apps found on the computer. It runs as one local stdio MCP connection.
+The installed native .NET 10 host includes 83 KillerTools website utilities from the pinned KillerTools engine, plus tools supplied by supported Killer apps found on the computer. It runs as one local stdio MCP connection.
 
 ### Finding tools
 
@@ -34,10 +34,11 @@ Clients on the 2026-07-28 protocol are told when they subscribe to changes of th
 
 KillerMCP exposes each action as a separate MCP tool with its own name, description, and JSON input schema. The schema tells a client which arguments the action accepts. Each tool also includes `readOnlyHint`, `destructiveHint`, and `openWorldHint` annotations so clients can distinguish reads, changes, and external interaction. These are advisory metadata. Client approval behavior still depends on the client, and users should review the tool arguments before approving a call.
 
-The 81 KillerTools utilities include calculations, lookups, and generated output. Some lookups contact public services, and local utilities can read files or private values. App tools add other effects:
+The 83 KillerTools utilities include calculations, lookups, and generated output. Some lookups contact public services, and local utilities can read files or private values. App tools add other effects:
 
 - KillerShell tools inspect local files and Windows information. They cannot run commands or modify the system.
-- KillerScan probes the local network. Its speed test can transfer substantial data.
+- KillerScan probes the local network.
+- The internet speed test can use up to 200 MB of data.
 - KillerPDF tools can create new files and send pages to a printer. They refuse to overwrite existing output paths.
 - KillerNotes tools can create and change notes and export files.
 - Killendar can create an appointment in the open, unlocked app.
@@ -80,7 +81,9 @@ The tools that create a PDF with Microsoft Edge, or with KillerPDF on a PC witho
 
 ### Network, Windows, email, and technician references
 
-- `domain-lookup`: Check DNS records and domain registration through RDAP.
+- `domain-lookup`: Check DNS records, compare them between Cloudflare and Google, and check domain registration through RDAP.
+- `ip-lookup`: Find who an IP address belongs to, or this computer's own public address.
+- `speed-test`: Measure download, upload, latency idle and under load, and jitter to Cloudflare's nearest server. With a KillerScan that keeps speed tests, the result goes into its History unless `saveToHistory` is false. A test can use up to 200 MB of data.
 - `ipv4-subnet-calculator`: Calculate IPv4 networks, host ranges, masks, and broadcast addresses.
 - `ipv4-range-expander`: Expand a bounded IPv4 address range.
 - `ipv6-ula-generator`: Generate an IPv6 unique local address prefix.
@@ -246,11 +249,10 @@ Output paths must be absolute, their parent folder must already exist, and exist
 - Trace the route to one IPv4 address or hostname. Public hosts are contacted directly from this PC.
 - Diagnose DNS, ping, route selection, and selected TCP ports for this PC or one private, link-local or carrier-grade NAT target. A hostname must resolve only to such addresses, and public hosts are refused.
 - Watch up to 16 IPv4 addresses for bounded availability and latency samples. Public addresses are contacted directly from this PC.
-- Run KillerScan's native KillerSpeed test when explicitly requested.
 - Return no more than 100 discovered devices.
 - Take a `timeout` of 10 to 300 seconds. Without one, a direct scan gets 60 seconds, and a scan report gets 60 seconds up to a `/24`, 120 for a `/23` and 180 for a `/22`. With KillerScan 2.0.2 or later, a result marked `timedOut` lists the devices found before the time ran out, `scanNote` names the ones KillerScan had no time to check, and a scan into a Location is not saved in its history. Older versions return no devices then.
 
-Network tools send probes from the local computer. Only test networks that the user is authorized to test. KillerMCP cannot create Locations, so a Location must already exist in KillerScan. Scan reports stay unsaved and use every check. KillerSpeed contacts speed.killerscan.net and can transfer up to 6 GiB of generated test data plus network overhead.
+Network tools send probes from the local computer. Only test networks that the user is authorized to test. KillerMCP cannot create Locations, so a Location must already exist in KillerScan. Scan reports stay unsaved and use every check.
 
 ### KillerShell
 
@@ -367,6 +369,6 @@ The MCP client and its model provider can receive tool arguments and results, in
 ## Source and exact operation names
 
 - [KillerMCP](https://github.com/SteveTheKiller/KillerMCP) contains the native host, app adapters, client registration, installer, and integration checks.
-- [KillerTools](https://github.com/SteveTheKiller/KillerTools) contains the native engine for the 81 website utilities, parity checks, and migration inventory.
+- [KillerTools](https://github.com/SteveTheKiller/KillerTools) contains the native engine for the 83 website utilities, parity checks, and migration inventory.
 
 The signed public installer is available from [KillerMCP releases](https://github.com/SteveTheKiller/KillerMCP/releases). App tools appear only when the installed app advertises the required command.

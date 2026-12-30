@@ -12,7 +12,7 @@ internal static class ToolGroups
     public static readonly IReadOnlyList<ToolGroupInfo> Definitions =
     [
         new("windows", "Windows", "Windows errors, events, Group Policy, Exchange NDRs, M365 SKUs, PowerShell cmdlets, KillerModules and KillerScripts"),
-        new("network", "Network", "DNS, RDAP, CVE lookup, IPv4 subnets and ranges, IPv6 ULA, MAC vendors, ports, email headers, SPF and DMARC"),
+        new("network", "Network", "DNS, RDAP, IP address and CVE lookup, internet speed test, IPv4 subnets and ranges, IPv6 ULA, MAC vendors, ports, email headers, SPF and DMARC"),
         new("conversion", "Conversion", "Base64, local file read/write helpers, case, color, date/time, JSON/YAML/TOML/XML, Markdown, math, Roman numerals, temperature, binary and NATO"),
         new("web", "Web", "URL, User-Agent, phone numbers, HTML entities, HTTP status codes, JSON diff, JWT, OTP, meta tags and browser companion"),
         new("text", "Text", "ASCII art, emoji search, Lorem Ipsum, text diff and text statistics"),
@@ -23,7 +23,7 @@ internal static class ToolGroups
         new("killerpdf", "KillerPDF", "PDF inspection, editing, conversion, OCR, forms, redaction, signing, printing and accessibility"),
         new("killernotes", "KillerNotes", "Search, read, create, edit, organize, tag, convert, history, import, export and vault backups"),
         new("killershot", "KillerShot", "Screenshots, MP4 and GIF recording, OCR, QR reading, image edits and capture collections"),
-        new("killerscan", "KillerScan", "Local network discovery, host probes, MAC lookup, ping, route tracing, diagnostics, history and speed tests"),
+        new("killerscan", "KillerScan", "Local network discovery, host probes, MAC lookup, ping, route tracing, diagnostics and history"),
         new("killerbench", "KillerBench", "Windows code lookups, diagnostic checks and scans, evidence/knowledge reviews and guarded repairs"),
         new("killershell", "KillerShell", "Read-only file search, directory listing, file info and hashing, processes, services, event logs, registry and storage reports"),
         new("killendar", "Killendar", "Calendar agenda lookup and single appointments while Killendar is open and unlocked"),
@@ -79,6 +79,9 @@ internal static class ToolGroups
         ["lookup_cve"] = ["network"],
         ["lookup_domain_dns"] = ["network"],
         ["lookup_domain_rdap"] = ["network"],
+        ["compare_dns_resolvers"] = ["network"],
+        ["lookup_ip_address"] = ["network"],
+        ["test_internet_speed"] = ["network"],
         ["parse_email_headers"] = ["network"],
         ["generate_spf_record"] = ["network"],
         ["generate_dmarc_record"] = ["network"],

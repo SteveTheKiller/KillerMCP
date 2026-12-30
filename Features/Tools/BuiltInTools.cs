@@ -42,13 +42,16 @@ internal static partial class BuiltInTools
         cancellationToken.ThrowIfCancellationRequested();
         if (name == "killermcp_list_ai_apps") return await ListAiAppsAsync(cancellationToken).ConfigureAwait(false);
         if (name == "killermcp_connect_ai_app") return await ConnectAiAppAsync(arguments, cancellationToken).ConfigureAwait(false);
-        if (name is not ("lookup_domain_dns" or "lookup_domain_rdap" or "lookup_cve" or "search_gifs" or "list_killer_scripts"))
+        if (name is not ("lookup_domain_dns" or "lookup_domain_rdap" or "compare_dns_resolvers" or "lookup_ip_address" or "test_internet_speed" or "lookup_cve" or "search_gifs" or "list_killer_scripts"))
             return CallLocal(name, arguments);
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(networkTimeout ?? TimeSpan.FromSeconds(name switch
         {
             "list_killer_scripts" => 5,
             "lookup_cve" => 15,
+            // Two servers one after the other, and a registry can send the lookup on.
+            "lookup_ip_address" => 25,
+            "test_internet_speed" => 90,
             "lookup_domain_dns" or "search_gifs" => 8,
             _ => 10,
         }));
@@ -58,6 +61,9 @@ internal static partial class BuiltInTools
             {
                 "lookup_domain_dns" => await DnsLookup(arguments, client, deadline.Token).ConfigureAwait(false),
                 "lookup_domain_rdap" => await RdapLookup(arguments, client, deadline.Token).ConfigureAwait(false),
+                "compare_dns_resolvers" => await CompareResolvers(arguments, client, deadline.Token).ConfigureAwait(false),
+                "lookup_ip_address" => await IpAddress(arguments, client, deadline.Token).ConfigureAwait(false),
+                "test_internet_speed" => await InternetSpeed(client, deadline.Token).ConfigureAwait(false),
                 "lookup_cve" => await Cve(arguments, client, deadline.Token).ConfigureAwait(false),
                 "search_gifs" => await SearchGifs(arguments, client, deadline.Token).ConfigureAwait(false),
                 _ => await KillerScripts(arguments, client, deadline.Token).ConfigureAwait(false),
@@ -96,7 +102,7 @@ internal static partial class BuiltInTools
         "roman_to_arabic" => RomanToArabic(arguments),
         "text_to_nato_alphabet" => new { nato = NatoAlphabet.Convert(arguments.GetProperty("text").GetString()!) },
         "convert_integer_base" => IntegerBase(arguments),
-        "convert_temperature" => Temperatures.Convert(arguments.GetProperty("value").GetDouble(), arguments.GetProperty("scale").GetString()!),
+        "convert_temperature" => Explained(() => Temperatures.Convert(arguments.GetProperty("value").GetDouble(), arguments.GetProperty("scale").GetString()!)),
         "calculate_percentage" => Percentage(arguments),
         "escape_html_entities" => new { text = HtmlEntities.Escape(arguments.GetProperty("text").GetString()!) },
         "unescape_html_entities" => new { text = HtmlEntities.Unescape(arguments.GetProperty("text").GetString()!) },

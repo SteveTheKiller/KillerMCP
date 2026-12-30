@@ -22,6 +22,8 @@ internal static class ToolAliases
         ["killerscan_watch_hosts"] = [("intervalSeconds", "interval")],
         ["lookup_domain_dns"] = [("domain", "name")],
         ["lookup_domain_rdap"] = [("name", "domain")],
+        ["compare_dns_resolvers"] = [("domain", "name")],
+        ["lookup_ip_address"] = [("ip", "address")],
     };
 
     /// <summary>

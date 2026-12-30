@@ -15,11 +15,13 @@ Tool results do go back to the agent client you connected KillerMCP to, such as 
 KillerMCP contacts a service only when it checks for updates or when a tool you call needs it.
 
 - **GitHub:** KillerMCP checks the GitHub releases API for updates and downloads updates from GitHub releases. The KillerScripts tool reads its script list from GitHub. The Killer modules tool searches an embedded module catalog on your computer.
-- **Domain lookups:** DNS lookups go to Cloudflare DNS over HTTPS. Registration lookups go to IANA's RDAP bootstrap file and the public RDAP server for the domain.
+- **Domain lookups:** DNS lookups go to Cloudflare DNS over HTTPS, and a comparison also asks Google Public DNS. Registration lookups go to IANA's RDAP bootstrap file and the public RDAP server for the domain.
+- **IP address lookups:** An address you look up goes to the registry that manages it, such as ARIN or RIPE NCC. Your own address comes from a small KillerTools service that runs on Cloudflare. It sees your address and the provider and approximate place Cloudflare has for it, sends them back, and keeps nothing.
+- **Speed test:** The KillerTools speed test exchanges random test data with Cloudflare's speed test server, `speed.cloudflare.com`. With a KillerScan that keeps speed tests, the result is also saved in its History on your computer, unless you turn that off.
 - **CVE lookups:** Your search text goes to the KillerTools NVD proxy, which queries the National Vulnerability Database.
 - **GIF search:** Your search text goes to the KillerTools GIF proxy, which queries a GIF search provider.
 - **Timestamp servers:** When you sign a PDF with a trusted timestamp, KillerPDF sends a hash of the signature to the timestamp server, either its default or the public `https` server you name. The document itself is not sent.
-- **KillerScan:** KillerScan contacts the hosts and networks you ask it to probe. Ping, trace route and watch can reach public hosts. Scans, probes and diagnose stay on this PC and private networks unless a scan target is in a saved Location. Its speed test exchanges test data with the KillerScan speed test server, `speed.killerscan.net`. It can refresh its MAC vendor list from the public Nmap and Wireshark data files.
+- **KillerScan:** KillerScan contacts the hosts and networks you ask it to probe. Ping, trace route and watch can reach public hosts. Scans, probes and diagnose stay on this PC and private networks unless a scan target is in a saved Location. It can refresh its MAC vendor list from the public Nmap and Wireshark data files.
 
 Each of these services receives your IP address with the request, as any web request does, and handles it under its own policy.
 

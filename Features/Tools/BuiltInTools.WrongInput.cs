@@ -34,10 +34,13 @@ internal static partial class BuiltInTools
         }
     }
 
-    private static object SpfRecord(JsonElement arguments) => new
+    private static object SpfRecord(JsonElement arguments)
     {
-        record = Explained(() => EmailRecords.BuildSpf(StringArray(arguments, "providers"), StringArray(arguments, "ipAddresses"), OptionalString(arguments, "enforcement", "-all"))),
-    };
+        var record = Explained(() => EmailRecords.BuildSpf(StringArray(arguments, "providers"), StringArray(arguments, "ipAddresses"), OptionalString(arguments, "enforcement", "-all")));
+        var lookupCount = EmailRecords.CountSpfLookups(record);
+        // What the included records look up counts too, and only a DNS query can tell how much that is.
+        return lookupCount == 0 ? new { record, lookupCount } : new { record, lookupCount, note = $"This record needs {lookupCount} DNS lookup{(lookupCount == 1 ? "" : "s")}, plus those inside the records it includes. Receivers fail it when all of them together are more than 10." };
+    }
 
     private static object DmarcRecord(JsonElement arguments) => new
     {
@@ -74,7 +77,7 @@ internal static partial class BuiltInTools
     private static object RomanToArabic(JsonElement arguments) =>
         Text(arguments, "roman") is { Length: > 0 } roman && RomanNumerals.ToArabic(roman) is { } number
             ? new { number }
-            : throw new ToolCallException("roman isn't a valid Roman numeral. It takes capital letters in their usual order, such as MMXXVI, from I to MMMCMXCIX.");
+            : throw new ToolCallException("roman isn't a valid Roman numeral. It takes the letters in their usual order, such as MMXXVI, from I to MMMCMXCIX.");
 
     private static object IntegerBase(JsonElement arguments)
     {

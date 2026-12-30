@@ -45,6 +45,9 @@ internal static class McpAsyncReviewChecks
         {
             ("lookup_domain_dns", "{\"name\":\"example.com\"}"),
             ("lookup_domain_rdap", "{\"domain\":\"example.com\"}"),
+            ("compare_dns_resolvers", "{\"name\":\"example.com\"}"),
+            ("lookup_ip_address", "{\"address\":\"8.8.8.8\"}"),
+            ("test_internet_speed", "{}"),
             ("lookup_cve", "{\"query\":\"CVE-2025-0001\"}"),
             ("search_gifs", "{\"query\":\"fixture\"}"),
             ("list_killer_scripts", "{}"),
