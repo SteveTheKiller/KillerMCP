@@ -69,6 +69,12 @@ namespace KillerMCP.Controls
             nameof(InRows), typeof(bool), typeof(CutFace), new PropertyMetadata(false, Redraw));
         public bool InRows { get => GetValue(InRowsProperty) is true; set => SetValue(InRowsProperty, value); }
 
+        /// <summary>One of a grid of tiles that stand right against each other: the whole piece lies inside its box, and inside the room its
+        /// line takes, so two that are filled stay two pieces.</summary>
+        public static readonly DependencyProperty ApartProperty = DependencyProperty.Register(
+            nameof(Apart), typeof(bool), typeof(CutFace), new PropertyMetadata(false, Redraw));
+        public bool Apart { get => GetValue(ApartProperty) is true; set => SetValue(ApartProperty, value); }
+
         /// <summary>A large piece, such as a tile with a picture on it: its edges slant more the larger it is, or it would look square.
         /// Up to the size of a button with a word it is cut as any other.</summary>
         public static readonly DependencyProperty GrowsProperty = DependencyProperty.Register(
@@ -149,6 +155,13 @@ namespace KillerMCP.Controls
             {
                 double down = -Math.Min(own[0].Y, own[1].Y), up = Math.Max(own[2].Y, own[3].Y) - RenderSize.Height;
                 for (int i = 0; i < 4; i++) own[i] = new Point(own[i].X, own[i].Y + (i < 2 ? down : -up));
+            }
+            if (Apart)
+            {
+                Thickness room = BorderThickness;
+                double left = room.Left - Math.Min(own[0].X, own[3].X), right = RenderSize.Width - room.Right - Math.Max(own[1].X, own[2].X),
+                    top = room.Top - Math.Min(own[0].Y, own[1].Y), bottom = RenderSize.Height - room.Bottom - Math.Max(own[2].Y, own[3].Y);
+                for (int i = 0; i < 4; i++) own[i] = new Point(own[i].X + (i is 0 or 3 ? left : right), own[i].Y + (i < 2 ? top : bottom));
             }
             if (Joined is not CutFace { IsCut: true } field || field.RenderSize.Width <= 0) return own;
             // The list begins one unit inside the field, and there the two lines are one.
