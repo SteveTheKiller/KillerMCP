@@ -10,8 +10,8 @@
         <!-- The marked line's text: white as in Black, and Windows' own selection color under a contrast theme (Controls/HighContrastResources.cs). -->
         <SolidColorBrush x:Key="MenuHoverTextBrush" Color="#ffffff"/>
         <!-- The tray menu: the family ContextMenu, MenuItem and Separator from KillerUI
-             Controls.xaml in Black with the Magenta accent. The grain sits over the items. The
-             menu has no submenus, so the MenuItem template leaves out the submenu popup. -->
+             Controls.xaml in Black with the Magenta accent. The grain sits behind the items, so a
+             marked one is clean. The menu has no submenus, so the MenuItem template leaves out the submenu popup. -->
         <Style TargetType="ContextMenu">
             <Setter Property="SnapsToDevicePixels" Value="True"/>
             <Setter Property="HasDropShadow" Value="False"/>
@@ -27,8 +27,8 @@
                                 CornerRadius="{DynamicResource PanelCornerRadius}" Margin="22,18,22,26" SnapsToDevicePixels="True" MinWidth="150">
                             <Border.Effect><DropShadowEffect Color="Black" BlurRadius="22" ShadowDepth="4" Direction="270" Opacity="0.55"/></Border.Effect>
                             <Grid>
-                                <StackPanel IsItemsHost="True" Margin="{TemplateBinding Padding}" KeyboardNavigation.DirectionalNavigation="Cycle"/>
                                 <Border IsHitTestVisible="False" CornerRadius="{DynamicResource PanelCornerRadius}" Background="{DynamicResource GrainTileBrush}" Opacity="0.24"/>
+                                <StackPanel IsItemsHost="True" Margin="{TemplateBinding Padding}" KeyboardNavigation.DirectionalNavigation="Cycle"/>
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>

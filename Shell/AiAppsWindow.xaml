@@ -18,8 +18,11 @@
                 <Setter Property="Height" Value="19"/><Setter Property="MinWidth" Value="69"/><Setter Property="Padding" Value="6,0"/><Setter Property="FontSize" Value="10"/>
             </Style>
             <DataTemplate x:Key="AppRow">
-                <c:CutFace InRows="True" MinHeight="25" Margin="0,0,0,4" Padding="9,2,4,2" Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SmallCornerRadius}">
+                <c:CutFace InRows="True" MinHeight="25" Margin="0,0,0,4" Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SmallCornerRadius}">
                     <Grid>
+                    <!-- Film grain is for what can't be clicked: an app that isn't on this computer. -->
+                    <c:CutFace x:Name="Grain" InRows="True" IsHitTestVisible="False" Visibility="Collapsed" CornerRadius="{DynamicResource SmallCornerRadius}" Background="{DynamicResource GrainTileBrush}" Opacity="0.24"/>
+                    <Grid Margin="9,2,4,2">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="116"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <TextBlock x:Name="AppName" Text="{Binding Name}" FontSize="11" VerticalAlignment="Center"/>
@@ -34,11 +37,13 @@
                             <TextBlock Text="{Binding Message}" FontSize="10" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" LineHeight="15"/>
                         </DockPanel>
                     </Grid>
+                    </Grid>
                 </c:CutFace>
                 <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding IsHere}" Value="False">
                         <Setter TargetName="AppName" Property="Opacity" Value="0.45"/>
                         <Setter TargetName="AppState" Property="Opacity" Value="0.45"/>
+                        <Setter TargetName="Grain" Property="Visibility" Value="Visible"/>
                     </DataTrigger>
                 </DataTemplate.Triggers>
             </DataTemplate>

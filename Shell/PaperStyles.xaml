@@ -27,8 +27,12 @@
                     <Grid>
                         <Border x:Name="defaultRing" Visibility="Collapsed"/>
                         <Border x:Name="defaultFrame" Visibility="Collapsed"/>
-                        <c:CutFace x:Name="border" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <c:CutFace x:Name="border" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}">
+                            <Grid>
+                                <!-- Film grain is for what can't be clicked. -->
+                                <c:CutFace x:Name="grain" IsHitTestVisible="False" Visibility="Collapsed" CornerRadius="{DynamicResource ControlCornerRadius}" Background="{DynamicResource GrainTileBrush}" Opacity="0.24"/>
+                                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
                         </c:CutFace>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -40,7 +44,7 @@
                             <Setter TargetName="border" Property="Background" Value="{DynamicResource SecondaryPressedFaceBrush}"/>
                             <Setter TargetName="border" Property="Lifted" Value="False"/>
                         </Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/><Setter TargetName="grain" Property="Visibility" Value="Visible"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -54,8 +58,11 @@
                 <ControlTemplate TargetType="Button">
                     <Grid>
                         <Border x:Name="defaultRing" Visibility="Collapsed"/>
-                        <c:CutFace x:Name="border" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <c:CutFace x:Name="border" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}">
+                            <Grid>
+                                <c:CutFace x:Name="grain" IsHitTestVisible="False" Visibility="Collapsed" CornerRadius="{DynamicResource ControlCornerRadius}" Background="{DynamicResource GrainTileBrush}" Opacity="0.24"/>
+                                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Grid>
                         </c:CutFace>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -67,7 +74,7 @@
                             <Setter TargetName="border" Property="Tint" Value="{DynamicResource PrimaryButtonPressTintBrush}"/>
                             <Setter TargetName="border" Property="Lifted" Value="False"/>
                         </Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/><Setter TargetName="grain" Property="Visibility" Value="Visible"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -87,6 +94,7 @@
                     <Grid>
                         <c:CutFace x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource ControlCornerRadius}"/>
+                        <c:CutFace x:Name="grain" IsHitTestVisible="False" Visibility="Collapsed" CornerRadius="{DynamicResource ControlCornerRadius}" Background="{DynamicResource GrainTileBrush}" Opacity="0.24"/>
                         <Grid Margin="{TemplateBinding Padding}">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                             <TextBlock VerticalAlignment="Center" Text="{TemplateBinding SelectionBoxItem}" TextTrimming="CharacterEllipsis"/>
@@ -101,9 +109,9 @@
                             <c:CutFace MinWidth="{TemplateBinding ActualWidth}" Margin="4,0,4,4" Joined="{Binding ElementName=border}"
                                        Background="{DynamicResource MenuBackgroundBrush}" BorderBrush="{DynamicResource MenuBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PanelCornerRadius}">
                                 <Grid>
-                                    <ScrollViewer MaxHeight="220" Margin="0,4"><StackPanel IsItemsHost="True"/></ScrollViewer>
-                                    <!-- The grain lies over the rows, so a marked one has it too. -->
+                                    <!-- The grain lies behind the rows, so a marked one is clean. -->
                                     <c:CutFace IsHitTestVisible="False" CornerRadius="{DynamicResource PanelCornerRadius}" Background="{DynamicResource GrainTileBrush}" Opacity="0.24"/>
+                                    <ScrollViewer MaxHeight="220" Margin="0,4"><StackPanel IsItemsHost="True"/></ScrollViewer>
                                 </Grid>
                             </c:CutFace>
                         </Popup>
@@ -114,7 +122,7 @@
                             <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
                             <Setter TargetName="chev" Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
                         </Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/><Setter TargetName="grain" Property="Visibility" Value="Visible"/></Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
