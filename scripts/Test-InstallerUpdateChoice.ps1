@@ -31,7 +31,7 @@ try {
     $wizard.FindName('RuntimeLink').Visibility = 'Visible'
     $wizard.Show()
     $wizard.UpdateLayout()
-    $panel = $wizard.FindName('Status').Parent
+    $panel = $wizard.FindName('InstallButton').Parent.Parent
     foreach ($name in 'UpdateBehaviorBox', 'Status', 'InstallButton') {
         $element = $wizard.FindName($name)
         $bottom = $element.TransformToAncestor($panel).Transform([Windows.Point]::new(0, $element.ActualHeight)).Y
