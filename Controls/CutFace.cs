@@ -244,9 +244,9 @@ namespace KillerMCP.Controls
             if (BorderThickness.Top <= 0 || !Shows(BorderBrush) || NoLine && GetValue(ArtworkProperty) is not true) return;
             double line = CutTab.Hairline(this) * BorderThickness.Top;
             Point[] middle = Inside(corners, line / 2);
-            dc.DrawGeometry(null, new Pen(BorderBrush, line) { LineJoin = PenLineJoin.Miter }, CutTab.Shape(middle));
+            dc.DrawGeometry(null, new Pen(BorderBrush!, line) { LineJoin = PenLineJoin.Miter }, CutTab.Shape(middle));
             if (Joined is CutFace { IsCut: true } field && Shows(field.BorderBrush))
-                dc.DrawLine(new Pen(field.BorderBrush, line), middle[Above ? 3 : 0], middle[Above ? 2 : 1]);
+                dc.DrawLine(new Pen(field.BorderBrush!, line), middle[Above ? 3 : 0], middle[Above ? 2 : 1]);
         }
 
         // The paper's own edge, seen below a piece that is up: the strip between where its foot is and where it was.
