@@ -560,7 +560,8 @@ public static partial class IntegrationAdapter
     private static AppCallResult Created(JsonObject answer, string rendered, PdfProperties? properties, IReadOnlyList<string>? warnings)
     {
         var told = (warnings ?? []).ToList();
-        if ((properties is null ? PdfProperties.KeepTitle(rendered) : properties.Write(rendered)) is { } pages) answer["pages"] = pages;
+        var maker = answer["createdWith"]?.GetValue<string>() ?? PdfProperties.OwnMaker;
+        if ((properties is null ? PdfProperties.KeepTitle(rendered, maker) : properties.Write(rendered, maker)) is { } pages) answer["pages"] = pages;
         else told.Add("The PDF's title and other properties could not be set, and its pages could not be counted");
         if (told.Count > 0) answer["warnings"] = new JsonArray([.. told.Select(warning => (JsonNode)warning)]);
         return Ok(answer.ToJsonString(PlainText));

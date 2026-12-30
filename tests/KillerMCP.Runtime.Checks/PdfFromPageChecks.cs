@@ -109,7 +109,8 @@ internal static class PdfFromPageChecks
             // Properties and pages.
             (_, pdf, answer) = await Make(new() { ["content"] = "<p>x</p>", ["title"] = "A (b) \\", ["author"] = "Ann", ["subject"] = "S\u00FC\u00DF", ["keywords"] = "one, two" });
             Require(pdf.Contains("/Title (A \\(b\\) \\\\)", StringComparison.Ordinal) && pdf.Contains("/Author (Ann)", StringComparison.Ordinal) && pdf.Contains("/Subject <FEFF005300FC00DF>", StringComparison.Ordinal) && pdf.Contains("/Keywords (one, two)", StringComparison.Ordinal), "A property is missing: " + pdf);
-            Require(pdf.Contains("/Creator (KillerPDF)", StringComparison.Ordinal) && pdf.Contains("/Producer (KillerPDF)", StringComparison.Ordinal) && !pdf.Contains("Skia", StringComparison.Ordinal) && !pdf.Contains("Mozilla", StringComparison.Ordinal) && pdf.Contains("(D:20260102030405+00'00')", StringComparison.Ordinal), "The browser's own properties are still there: " + pdf);
+            var maker = "KillerMCP " + typeof(ToolRegistry).Assembly.GetName().Version!.ToString(3);
+            Require(pdf.Contains($"/Creator ({maker})", StringComparison.Ordinal) && pdf.Contains($"/Producer ({maker})", StringComparison.Ordinal) &&!pdf.Contains("Skia", StringComparison.Ordinal) && !pdf.Contains("Mozilla", StringComparison.Ordinal) && pdf.Contains("(D:20260102030405+00'00')", StringComparison.Ordinal), "The browser's own properties are still there: " + pdf);
             var start = int.Parse(Regex.Match(pdf, @"startxref\n(\d+)").Groups[1].Value, CultureInfo.InvariantCulture);
             Require(string.CompareOrdinal(pdf, start, "xref", 0, 4) == 0, "The table of the PDF is not where it says.");
             var entries = Regex.Matches(pdf[start..], @"(\d{10}) 00000 n").Select(entry => int.Parse(entry.Groups[1].Value, CultureInfo.InvariantCulture)).ToArray();

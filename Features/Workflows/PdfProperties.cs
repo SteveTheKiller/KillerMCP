@@ -4,33 +4,35 @@ using System.Text;
 namespace KillerMCP;
 
 /// <summary>
-/// Sets the title, author, subject and keywords of a PDF that was just made, names KillerPDF as its creator, and
+/// Sets the title, author, subject and keywords of a PDF that was just made, names the program that made it, and
 /// counts its pages. Microsoft Edge and KillerPDF both write a plain list of objects with a table of where each one
 /// starts, so the one object with the properties is replaced and the table is written anew. Nothing of the old
 /// properties stays in the file.
 /// </summary>
 internal sealed record PdfProperties(string? Title = null, string? Author = null, string? Subject = null, string? Keywords = null)
 {
-    private const string Maker = "KillerPDF";
+    /// <summary>The program a PDF names when KillerPDF had no part in it. A browser that drew the page is never named.</summary>
+    public static readonly string OwnMaker = "KillerMCP " + (typeof(PdfProperties).Assembly.GetName().Version ?? new Version(0, 0, 0)).ToString(3);
+    private const string KillerPdf = "(KillerPDF";
     private const long MaximumBytes = 512L * 1024 * 1024;
 
     /// <summary>
     /// Writes the properties into the PDF and returns its page count. Null when the file is not built the way
     /// both makers build one, and then it is left as it was.
     /// </summary>
-    public int? Write(string path) => Apply(path, this);
+    public int? Write(string path, string maker) => Apply(path, this, maker);
 
     /// <summary>The same for a PDF whose page already had the right title, which is kept.</summary>
-    public static int? KeepTitle(string path) => Apply(path, null);
+    public static int? KeepTitle(string path, string maker) => Apply(path, null, maker);
 
-    private static int? Apply(string path, PdfProperties? values)
+    private static int? Apply(string path, PdfProperties? values, string maker)
     {
         try
         {
             if (new FileInfo(path).Length > MaximumBytes) return null;
             var file = new Reader(File.ReadAllBytes(path));
             var pages = file.Pages();
-            File.WriteAllBytes(path, file.With(values));
+            File.WriteAllBytes(path, file.With(values, maker));
             return pages;
         }
         catch (Exception exception) when (exception is InvalidDataException or IndexOutOfRangeException or ArgumentOutOfRangeException or FormatException or OverflowException) { return null; }
@@ -82,12 +84,14 @@ internal sealed record PdfProperties(string? Title = null, string? Author = null
 
         public int Pages() => int.Parse(Value(Object(Reference(Value(Object(root, out _, out _), "Pages")), out _, out _), "Count"), NumberStyles.None, CultureInfo.InvariantCulture);
 
-        public byte[] With(PdfProperties? values)
+        public byte[] With(PdfProperties? values, string maker)
         {
             int start = tableStart, end = tableStart;
             var number = info ?? table.Keys.Max() + 1;
             List<(string Key, string Value)> old = info is null ? [] : Object(number, out start, out end);
             string? Old(string key) => old.FirstOrDefault(item => item.Key == key).Value;
+            // A KillerPDF that names itself with its version knows it best.
+            string Made(string key) => Old(key) is { } own && own.StartsWith(KillerPdf, StringComparison.Ordinal) ? own : Text(maker);
             var now = "(D:" + DateTime.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture) + "+00'00')";
             // A page without a title gets the name of its temporary file from Edge.
             var kept = Old("Title") is { } title && title != "(report.html)" ? title : null;
@@ -97,7 +101,7 @@ internal sealed record PdfProperties(string? Title = null, string? Author = null
                 ("Author", values?.Author is { } author ? Text(author) : null),
                 ("Subject", values?.Subject is { } subject ? Text(subject) : null),
                 ("Keywords", values?.Keywords is { } keywords ? Text(keywords) : null),
-                ("Creator", Text(Maker)), ("Producer", Text(Maker)),
+                ("Creator", Made("Creator")), ("Producer", Made("Producer")),
                 ("CreationDate", Old("CreationDate") ?? now), ("ModDate", Old("ModDate") ?? now),
             };
             var written = $"{number} 0 obj\n<<" + string.Join("\n", properties.Where(item => item.Value is not null).Select(item => $"/{item.Key} {item.Value}")) + ">>\nendobj\n";

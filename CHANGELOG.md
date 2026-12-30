@@ -14,7 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ### Fixed
 
-- PDFs from HTML keep the page's own styles and title, and the answer names any fonts, pictures or scripts left out.
+- PDFs from HTML keep the page's own styles and title and name KillerMCP as their maker instead of a browser, and the answer names any fonts, pictures or scripts left out.
 - Claude Code shows the tools it loads under their own names, and other AI apps are told how to run them.
 - Setup and updates leave AI apps you disconnected alone, and recognize the entry Antigravity writes itself.
 - KillerBench's storage check and scheduled task review work, and a crash or timeout comes back as an error.
