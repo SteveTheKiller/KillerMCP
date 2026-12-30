@@ -1,11 +1,12 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace KillerMCP;
 
 /// <summary>What every app adapter needs to describe a tool, check its arguments and answer. An adapter keeps
 /// a helper of its own only where it does something different.</summary>
-internal static class AdapterHelpers
+internal static partial class AdapterHelpers
 {
     // ------------------------------------------------------------------------------------------
     // Paths and answers
@@ -26,6 +27,30 @@ internal static class AdapterHelpers
     /// <summary>What the app said went wrong, or that its command failed when it said nothing.</summary>
     internal static string FailureText(string app, ProcessResult response) => Limit(string.IsNullOrWhiteSpace(response.StandardError) ? app + " command failed" : response.StandardError.Trim());
     internal static AppCallResult ProcessError(string app, ProcessResult response) => Error(FailureText(app, response));
+
+    /// <summary>
+    /// An app tells people which command line option to use. An agent has the tool's parameters instead, so an option
+    /// that is one of them comes back under that name. Usage text, such as [--password &lt;p&gt;], stays as the app wrote it.
+    /// </summary>
+    internal static string ParameterNames(string text, JsonObject? schema)
+    {
+        if (schema?["properties"] is not JsonObject properties) return text;
+        string? Parameter(string option)
+        {
+            var name = option switch
+            {
+                "--out" => "output",
+                "--content-file" => "content",
+                "--no-sanitize" => "keepHidden",
+                _ => JsonNamingPolicy.CamelCase.ConvertName(string.Concat(option[2..].Split('-').Select(word => char.ToUpperInvariant(word[0]) + word[1..]))),
+            };
+            return properties.ContainsKey(name) ? name : null;
+        }
+        var several = OptionPattern().Matches(text).Select(option => Parameter(option.Value)).Where(name => name is not null).Distinct().Count() > 1;
+        return OptionPattern().Replace(text, option => Parameter(option.Value) is not { } name ? option.Value : several || name == "output" ? name : $"the {name} parameter");
+    }
+
+    [GeneratedRegex(@"(?<![\w\[-])--[a-z]+(?:-[a-z]+)*(?![\w-]|\.\w| <)", RegexOptions.CultureInvariant)] private static partial Regex OptionPattern();
 
     /// <summary>Offers a tool only when the installed app's help lists the command behind it.</summary>
     internal static void Add(ProcessResult help, string marker, List<AppAdapter> adapters, RuntimeTool tool, Func<JsonElement, CancellationToken, Task<AppCallResult>> call)

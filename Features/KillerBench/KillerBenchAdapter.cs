@@ -289,7 +289,7 @@ public static partial class KillerBenchAdapter
             if (!Full(input, out var full)) return Error(FullRefusal);
             return await StartJob("preview", plan.Action, full, async job =>
             {
-                var preview = await RunJob(plan.PreviewArguments, plan.PreviewSeconds, full, token).ConfigureAwait(false);
+                var preview = NameExecuteTool(await RunJob(plan.PreviewArguments, plan.PreviewSeconds, full, token).ConfigureAwait(false));
                 var result = new JsonObject
                 {
                     ["action"] = plan.Action,
@@ -696,6 +696,17 @@ public static partial class KillerBenchAdapter
         }
 
         private static string UnsavedNote(bool saved) => saved ? string.Empty : " The lock could not be saved, so it holds only until this agent client restarts.";
+    }
+
+    /// <summary>A preview tells people to add --execute. An agent runs the repair with another tool.</summary>
+    private static JsonObject NameExecuteTool(JsonObject preview)
+    {
+        // As JSON text, so the sentence is found wherever KillerBench puts it.
+        var text = preview.ToJsonString();
+        return !text.Contains("--execute", StringComparison.Ordinal) ? preview : JsonNode.Parse(text
+            .Replace("Add --execute", "Use killerbench_repair_execute", StringComparison.Ordinal)
+            .Replace("Run the same command with --execute", "Use killerbench_repair_execute", StringComparison.Ordinal)
+            .Replace("--execute", "killerbench_repair_execute", StringComparison.Ordinal))!.AsObject();
     }
 
     private static JsonObject Parse(KillerBenchRun run)

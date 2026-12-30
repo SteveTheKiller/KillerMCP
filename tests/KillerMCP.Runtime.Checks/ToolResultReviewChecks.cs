@@ -50,7 +50,7 @@ internal static class ToolResultReviewChecks
             // 1 says that KillerBench couldn't do it, and 130 that it stopped at a time limit of its own.
             case "update-history": Console.Error.Write("Update history unavailable: fixture"); Environment.ExitCode = 1; return true;
             case "update-search": Console.Write("{\"state\":\"Clear\"}"); Console.Error.Write("Diagnostic stopped."); Environment.ExitCode = 130; return true;
-            case "dns-cache": Console.Write("{\"outcome\":\"Preview\"}"); return true;
+            case "dns-cache": Console.Write("{\"outcome\":\"Preview\",\"execution\":\"Preview only. Add --execute to request the repair.\"}"); return true;
             case "winrm-listeners": Console.Write("{\"state\":\"Clear\"}"); return true;
         }
         return false;
@@ -198,6 +198,32 @@ internal static class ToolResultReviewChecks
                 var outcome = JsonDocument.Parse(repair.Text).RootElement.GetProperty("result");
                 return repair.IsError && outcome.GetProperty("outcome").GetString() == "Uncertain" && outcome.GetProperty("detail").GetString()!.Contains("killerbench_repair_recover", StringComparison.Ordinal)
                     && KillerBenchSettings.ReadLock()?.Action == "dns_cache_flush" ? null : repair.Text;
+            });
+            await Check("an app's error names the tool's parameters, not command line options", async () =>
+            {
+                var schema = new System.Text.Json.Nodes.JsonObject { ["properties"] = new System.Text.Json.Nodes.JsonObject { ["trim"] = true, ["resize"] = true, ["marginColor"] = true, ["output"] = true } };
+                foreach (var (printed, expected) in new[]
+                {
+                    ("edit needs at least one of --trim or --resize.", "edit needs at least one of trim or resize."),
+                    ("--margin-color takes a hex color.", "the marginColor parameter takes a hex color."),
+                    ("The --out file already exists.", "The output file already exists."),
+                    ("Use --overwrite, not a--trim.png", "Use --overwrite, not a--trim.png"),
+                })
+                {
+                    var adapter = new AppAdapter(new(ToolSafety.Additive, "killershot_edit_image", "Fixture", schema), (_, _) => Task.FromResult(new AppCallResult(printed, true)));
+                    var text = (await adapter.CallAsync(default, CancellationToken.None)).Text;
+                    if (text != expected) return text;
+                }
+                var answered = new AppAdapter(new(ToolSafety.Additive, "killershot_edit_image", "Fixture", schema), (_, _) => Task.FromResult(new AppCallResult("A document about --trim")));
+                return (await answered.CallAsync(default, CancellationToken.None)).Text == "A document about --trim" ? null : "An answer that is no error was changed.";
+            });
+            await Check("a repair preview names the tool that runs it", async () =>
+            {
+                using var folders = KillerBenchSettings.UseTestFolders(Path.Combine(root, "preview-state"), Path.Combine(root, "preview-bench"));
+                KillerBenchSettings.WriteLevel(KillerBenchRepairLevel.Safe);
+                var bench = await KillerBenchAdapter.CreateAsync(app, null, new KillerBenchOptions { Wait = TimeSpan.FromSeconds(20) });
+                var preview = Json(await Call(bench, "killerbench_repair_preview", new { action = "dns_cache_flush", options = new { host = "missing.example" } })).GetRawText();
+                return !preview.Contains("--execute", StringComparison.Ordinal) && preview.Contains("Preview only. Use killerbench_repair_execute to request the repair.", StringComparison.Ordinal) ? null : preview;
             });
             await Check("a timed out app call says what that means", async () =>
             {

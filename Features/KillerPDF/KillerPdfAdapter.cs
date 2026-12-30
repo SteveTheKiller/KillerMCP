@@ -417,7 +417,9 @@ public static partial class KillerPdfAdapter
             // KillerPDF wrote into the temporary staging folder, which is gone after this call, so the messages
             // name the destination the caller asked for instead.
             var messages = string.Join("\n", new[] { response.StandardOutput.Trim(), response.StandardError.Trim() }.Where(text => text.Length > 0))
-                .Replace(staged, destination, StringComparison.OrdinalIgnoreCase);
+                .Replace(staged, destination, StringComparison.OrdinalIgnoreCase)
+                // KillerPDF up to 2.0.2 says this even when the list follows.
+                .Replace("; run with --report to list them", "", StringComparison.Ordinal);
             if (definition.Warning is { } warning) return Ok(JsonSerializer.Serialize(new { output = destination, created, messages = Limit(messages), warning }));
             if (messages.Length == 0) return Ok(JsonSerializer.Serialize(new { output = destination, created }));
             return Ok(JsonSerializer.Serialize(messages.Length <= MessageLimit
@@ -615,15 +617,6 @@ public static partial class KillerPdfAdapter
     }
     // KillerPDF writes some refusals to standard output, so those are passed on too.
     private static AppCallResult ProcessError(ProcessResult response, JsonObject? schema = null) { var text = string.IsNullOrWhiteSpace(response.StandardError) ? string.IsNullOrWhiteSpace(response.StandardOutput) ? "KillerPDF command failed" : response.StandardOutput : response.StandardError; return Error(Limit(ParameterNames(text.Trim(), schema))); }
-
-    // KillerPDF tells people which option to add. An agent has the tool's parameters instead, so an option that is
-    // one of them comes back under that name. Usage text, such as [--password <p>], stays as KillerPDF wrote it.
-    private static string ParameterNames(string text, JsonObject? schema) => schema?["properties"] is not JsonObject properties ? text
-        : OptionPattern().Replace(text, option =>
-        {
-            var name = option.Value == "--no-sanitize" ? "keepHidden" : JsonNamingPolicy.CamelCase.ConvertName(string.Concat(option.Value[2..].Split('-').Select(word => char.ToUpperInvariant(word[0]) + word[1..])));
-            return properties.ContainsKey(name) ? $"the {name} parameter" : option.Value;
-        });
     private static void TryDelete(string path) { try { if (System.IO.Directory.Exists(path)) System.IO.Directory.Delete(path, true); } catch { } }
 
     private sealed record Operation(string Marker, OutputKind Kind, RuntimeTool Tool, Func<JsonElement, string, List<string>> Arguments, int TimeoutSeconds)
@@ -647,7 +640,6 @@ public static partial class KillerPdfAdapter
     private enum OutputKind { File, Directory, Action, Report }
 
     [GeneratedRegex("^[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*\\z", RegexOptions.CultureInvariant)] private static partial Regex PageRangePattern();
-    [GeneratedRegex(@"(?<![\w\[-])--[a-z]+(?:-[a-z]+)*(?![\w-]|\.\w| <)", RegexOptions.CultureInvariant)] private static partial Regex OptionPattern();
     [GeneratedRegex("^[A-Za-z0-9_]+\\z", RegexOptions.CultureInvariant)] private static partial Regex LanguagePattern();
     [GeneratedRegex("^[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}", RegexOptions.CultureInvariant)] private static partial Regex VersionPattern();
 }

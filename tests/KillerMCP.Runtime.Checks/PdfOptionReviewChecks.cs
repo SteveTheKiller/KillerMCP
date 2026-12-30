@@ -25,7 +25,12 @@ internal static class PdfOptionReviewChecks
         if (args.Contains("--dry-run")) { Console.Write("Would redact 2 areas on 1 pages:\n  Page 1: 2 matches"); return true; }
         foreach (var path in args.Where(argument => Path.GetFileName(Path.GetDirectoryName(argument) ?? "").StartsWith("killermcp-pdf-", StringComparison.Ordinal)))
             if (Path.HasExtension(path)) File.WriteAllText(path, "fixture"); else Directory.CreateDirectory(path);
-        Console.Write(args[0] == "--set-metadata" ? "Fixture note about a signed file" : "{}");
+        Console.Write(args[0] switch
+        {
+            "--set-metadata" => "Fixture note about a signed file",
+            "--export" => "Exported (2 things could not carry over exactly; run with --report to list them)",
+            _ => "{}",
+        });
         return true;
     }
 
@@ -101,6 +106,11 @@ internal static class PdfOptionReviewChecks
 
             Environment.SetEnvironmentVariable(VersionVariable, "1.9.5");
             Require((await Call(current["killerpdf_export"])).Arguments.Contains("--report"), "An export must name what it could not carry over.");
+            using (var export = JsonDocument.Parse(JsonSerializer.Serialize(new { path = source, output = Path.Combine(root, "words.docx") })))
+            {
+                var exported = (await current["killerpdf_export"].CallAsync(export.RootElement, CancellationToken.None)).Text;
+                Require(exported.Contains("(2 things could not carry over exactly)", StringComparison.Ordinal) && !exported.Contains("--report", StringComparison.Ordinal), "An export told the agent to ask for the report it already has: " + exported);
+            }
             Require(current["killerpdf_set_bookmarks"].Tool.InputSchema["properties"]!["bookmarks"]!["description"]!.GetValue<string>().Contains("\"pageIndex\": 0", StringComparison.Ordinal), "The bookmark file's format is not described.");
 
             foreach (var name in new[] { "killerpdf_render_pages", "killerpdf_flatten", "killerpdf_print" })

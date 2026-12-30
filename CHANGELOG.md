@@ -20,7 +20,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - KillerBench's storage check and scheduled task review work, and a crash or timeout comes back as an error.
 - `killerbench_evidence` opens KillerBench's own journals, and with KillerBench 2.0.1 answers name the checks that need administrator rights.
 - With KillerPDF 2.0.2 or later, the PDF reports open password-protected files.
-- A refused call names everything that is wrong at once, and what the tool takes.
+- A refused call names everything that is wrong at once, and by the tool's own parameters instead of command line options.
 - Arguments can have capital letters or the name a related tool uses, and `tags` can be a list.
 - Answers from the event log, process details and the PDF tools say what was left out or not checked.
 - `killermcp_find_tools` also searches a tool's group and the values it takes.
