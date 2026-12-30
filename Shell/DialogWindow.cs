@@ -27,7 +27,7 @@ public class DialogWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         LocalizedWindow.Apply(this);
         TaskbarIdentity.Track(this);
-        Grain = UpdateWindow.CreateGrain();
+        Grain = KillerMCP.Controls.PaperTheme.CreateGrain();
         Version = UpdateWindow.InstalledVersion();
         CommandBindings.Add(new CommandBinding(ApplicationCommands.Close, (_, _) => Close()));
     }

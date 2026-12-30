@@ -2,7 +2,6 @@ using System;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using KillerMCP.Controls;
 using KillerMCP.Localization;
 
@@ -33,7 +32,7 @@ namespace KillerMCP.Setup
                 ? Color.FromRgb(255, 190, 80)
                 : Color.FromRgb(227, 93, 106));
             NoticeRing.BorderBrush = NoticeGlyph.Foreground;
-            GrainLayer.Background = CreateGrain();
+            GrainLayer.Background = PaperTheme.CreateGrain();
         }
 
         internal static bool ConfirmUninstall(Window? owner = null)
@@ -79,31 +78,5 @@ namespace KillerMCP.Setup
         private void Ok_Click(object sender, RoutedEventArgs e) { _confirmed = true; Close(); }
         private void Cancel_Click(object sender, RoutedEventArgs e) { _confirmed = false; Close(); }
         private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) { if (e.LeftButton == MouseButtonState.Pressed) DragMove(); }
-
-        private static ImageBrush CreateGrain()
-        {
-            // The family film grain from KillerUI GrainTexture: about a third of the pixels carry a speck,
-            // half bright and half dark, so black surfaces stay black instead of lifting toward gray.
-            const int size = 256;
-            var pixels = new byte[size * size * 4];
-            var random = new Random(1337);
-            for (int i = 0; i < pixels.Length; i += 4)
-            {
-                if (random.Next(3) != 0) continue;
-                bool bright = random.Next(2) == 0;
-                byte value = bright ? (byte)random.Next(190, 255) : (byte)random.Next(0, 50);
-                pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
-                pixels[i + 3] = (byte)random.Next(35, 95);
-            }
-            var bitmap = BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgra32, null, pixels, size * 4);
-            bitmap.Freeze();
-            return new ImageBrush(bitmap)
-            {
-                TileMode = TileMode.Tile,
-                ViewportUnits = BrushMappingMode.Absolute,
-                Viewport = new Rect(0, 0, size, size),
-                Stretch = Stretch.None
-            };
-        }
     }
 }

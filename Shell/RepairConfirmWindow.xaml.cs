@@ -24,7 +24,7 @@ public partial class RepairConfirmWindow : Window
         // Signature details are lines of translated labels, so only a command keeps its own direction.
         if (!request.IsSignature) LocalizedWindow.KeepLeftToRight(CommandText);
         TaskbarIdentity.Track(this);
-        GrainLayer.Background = UpdateWindow.CreateGrain();
+        GrainLayer.Background = KillerMCP.Controls.PaperTheme.CreateGrain();
         PaneGrain.Background = GrainLayer.Background;
         Title = request.WindowTitle;
         LocalizedWindow.Heading(HeadingText);

@@ -124,7 +124,6 @@ public partial class App : Application
 
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         TaskbarIdentity.UseUpdate();
-        Resources["GrainTileBrush"] = UpdateWindow.CreateGrain();
         _update = new UpdateWindow(args);
         MainWindow = _update;
         _update.Closed += (_, _) => Shutdown();

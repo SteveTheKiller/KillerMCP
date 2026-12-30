@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using KillerFamily.Theming;
 using KillerMCP.Services;
 
@@ -35,6 +36,34 @@ namespace KillerMCP.Controls
             // What isn't cut has one corner. The windows draw their own frame, with Windows' small round corner.
             this["ControlCornerRadius"] = this["SmallCornerRadius"] = this["PanelCornerRadius"];
             this["WindowCornerRadius"] = new CornerRadius(4);
+            this["GrainTileBrush"] = CreateGrain();
+        }
+
+        /// <summary>The film grain on every window, menu and open list.</summary>
+        internal static ImageBrush CreateGrain()
+        {
+            // The family film grain from KillerUI GrainTexture: about a third of the pixels carry a speck,
+            // half bright and half dark, so black surfaces stay black instead of lifting toward gray.
+            const int size = 256;
+            var pixels = new byte[size * size * 4];
+            var random = new Random(1337);
+            for (int i = 0; i < pixels.Length; i += 4)
+            {
+                if (random.Next(3) != 0) continue;
+                bool bright = random.Next(2) == 0;
+                byte value = bright ? (byte)random.Next(190, 255) : (byte)random.Next(0, 50);
+                pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
+                pixels[i + 3] = (byte)random.Next(35, 95);
+            }
+            var bitmap = BitmapSource.Create(size, size, 96, 96, PixelFormats.Bgra32, null, pixels, size * 4);
+            bitmap.Freeze();
+            return new ImageBrush(bitmap)
+            {
+                TileMode = TileMode.Tile,
+                ViewportUnits = BrushMappingMode.Absolute,
+                Viewport = new Rect(0, 0, size, size),
+                Stretch = Stretch.None
+            };
         }
 
         // The accent, a little darker toward the bottom.

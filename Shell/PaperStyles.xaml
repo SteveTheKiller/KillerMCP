@@ -100,7 +100,11 @@
                                AllowsTransparency="True" PopupAnimation="Fade" Focusable="False">
                             <c:CutFace MinWidth="{TemplateBinding ActualWidth}" Margin="4,0,4,4" Joined="{Binding ElementName=border}"
                                        Background="{DynamicResource MenuBackgroundBrush}" BorderBrush="{DynamicResource MenuBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PanelCornerRadius}">
-                                <ScrollViewer MaxHeight="220" Margin="0,4"><StackPanel IsItemsHost="True"/></ScrollViewer>
+                                <Grid>
+                                    <ScrollViewer MaxHeight="220" Margin="0,4"><StackPanel IsItemsHost="True"/></ScrollViewer>
+                                    <!-- The grain lies over the rows, so a marked one has it too. -->
+                                    <c:CutFace IsHitTestVisible="False" CornerRadius="{DynamicResource PanelCornerRadius}" Background="{DynamicResource GrainTileBrush}" Opacity="0.24"/>
+                                </Grid>
                             </c:CutFace>
                         </Popup>
                     </Grid>
