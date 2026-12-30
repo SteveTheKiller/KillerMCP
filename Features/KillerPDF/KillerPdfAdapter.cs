@@ -111,7 +111,7 @@ public static partial class KillerPdfAdapter
         "killerpdf_convert_book",
     };
 
-    private static async Task<Version?> VersionAsync(string path, CancellationToken token)
+    internal static async Task<Version?> VersionAsync(string path, CancellationToken token)
     {
         try
         {

@@ -11,9 +11,20 @@ internal static class PdfFromPageChecks
     private const string FixtureVariable = "KILLERMCP_PDF_PAGE_FIXTURE";
 
     /// <summary>Stands in for Microsoft Edge: keeps the page it was given and writes a two-page PDF the way Edge does.</summary>
+    private const string KillerPdfVariable = "KILLERMCP_PAGE_FIXTURE_KILLERPDF";
+
     public static bool Serve(string[] args)
     {
         if (Environment.GetEnvironmentVariable(FixtureVariable) is not { Length: > 0 } kept) return false;
+        // The same program stands in for KillerPDF.
+        var installed = Environment.GetEnvironmentVariable(KillerPdfVariable) ?? "";
+        if (args is ["--version"]) { Console.Write(installed.Split(' ')[0]); return true; }
+        if (args is ["--set-metadata", var from, var to, "--creator", var creator])
+        {
+            if (installed.EndsWith("fails", StringComparison.Ordinal)) { File.WriteAllText(to, "half"); Environment.ExitCode = 2; return true; }
+            if (!installed.EndsWith("nothing", StringComparison.Ordinal)) File.WriteAllText(to, $"{File.ReadAllText(from, Encoding.Latin1)}stamped by KillerPDF {installed}, creator {creator}", Encoding.Latin1);
+            return true;
+        }
         var output = args.FirstOrDefault(value => value.StartsWith("--print-to-pdf=", StringComparison.Ordinal));
         if (output is null) return false;
         File.Copy(new Uri(args[^1]).LocalPath, kept, true);
@@ -117,6 +128,20 @@ internal static class PdfFromPageChecks
             Require(entries.Length == 5 && entries.Select((offset, index) => string.CompareOrdinal(pdf, offset, $"{index + 1} 0 obj", 0, 7) == 0).All(found => found), "An object of the PDF is not where the table says.");
             Require(answer.GetProperty("pages").GetInt32() == 2 && !answer.TryGetProperty("warnings", out _), "The answer must have the page count and nothing to warn about: " + answer.GetRawText());
             Console.WriteLine("PASS properties and page count");
+
+            // With KillerPDF installed the finished file goes through it, and it names itself and its version.
+            var withKillerPdf = IntegrationAdapter.Create(null, null, null, null, Environment.ProcessPath!, new IntegrationPdfOptions { EdgePath = Environment.ProcessPath!, TemporaryRoot = root }).Single(item => item.Tool.Name == "killer_create_pdf");
+            foreach (var (installed, stamped) in new[] { ("2.1.0", true), ("2.0.2", false), ("2.1.0 fails", false), ("2.1.0 nothing", false), ("", false) })
+            {
+                Environment.SetEnvironmentVariable(KillerPdfVariable, installed);
+                var made = Path.Combine(root, ++serial + ".pdf");
+                var result = await withKillerPdf.CallAsync(JsonSerializer.SerializeToElement(new { content = "<p>x</p>", title = "Given", output = made }), CancellationToken.None);
+                Environment.SetEnvironmentVariable(KillerPdfVariable, null);
+                Require(!result.IsError && JsonDocument.Parse(result.Text).RootElement.GetProperty("pages").GetInt32() == 2 && !result.Text.Contains("warnings", StringComparison.Ordinal), $"KillerPDF '{installed}': {result.Text}");
+                pdf = Encoding.Latin1.GetString(File.ReadAllBytes(made));
+                Require(pdf.Contains("/Title (Given)", StringComparison.Ordinal) && pdf.Contains($"/Producer ({maker})", StringComparison.Ordinal) && pdf.Contains($"stamped by KillerPDF 2.1.0, creator {maker}", StringComparison.Ordinal) == stamped, $"KillerPDF '{installed}' made: {pdf}");
+            }
+            Console.WriteLine("PASS an installed KillerPDF stamps the finished PDF");
 
             // Parts that stay out.
             (page, _, answer) = await Make(new() { ["content"] = "<!-- <img src='https://no.example/a.png'> --><link rel='preconnect' href='https://no.example'><link rel=stylesheet href='https://fonts.example/css?family=A'>"

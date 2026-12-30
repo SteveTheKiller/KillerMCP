@@ -510,19 +510,19 @@ public static partial class IntegrationAdapter
     }
 
     /// <summary>What makes the PDFs of one call: Microsoft Edge, or KillerPDF on a PC without it.</summary>
-    private sealed record PdfMaker(string Path, bool IsEdge);
+    private sealed record PdfMaker(string Path, bool IsEdge, string? KillerPdf);
 
     /// <summary>Finds what makes the PDF. Tools ask before their own work, so nobody waits for a scan that cannot become a PDF.</summary>
     private static async Task<(PdfMaker? Maker, AppCallResult? Error)> FindPdfMaker(string? pdf, IntegrationPdfOptions? options, CancellationToken token)
     {
-        if (Edge(options) is { } edge) return (new PdfMaker(edge, true), null);
+        if (Edge(options) is { } edge) return (new PdfMaker(edge, true, IsFile(pdf) ? pdf : null), null);
         if (!IsFile(pdf)) return (null, Error("Creating a PDF needs Microsoft Edge or KillerPDF 1.9 or later, and neither is installed"));
         // A KillerPDF without --convert-office would open its window with the file instead, so ask first.
         try
         {
             var help = await RunApp(pdf!, ["--help"], 15, token).ConfigureAwait(false);
             if (help.ExitCode == 0 && KillerPdfCapabilities.Supports(help.StandardOutput, "--convert-office <in.docx") && KillerPdfCapabilities.Supports(help.StandardOutput, "--export <in.pdf>"))
-                return (new PdfMaker(pdf!, false), null);
+                return (new PdfMaker(pdf!, false, pdf), null);
             return (null, Error("Creating a PDF needs Microsoft Edge or KillerPDF 1.9 or later, and this KillerPDF is older"));
         }
         catch (TimeoutException exception) { return (null, Error(Limit(exception.Message))); }
@@ -552,8 +552,28 @@ public static partial class IntegrationAdapter
             ], timeout, 32768, deadline, environment: new Dictionary<string, string?> { ["__COMPAT_LAYER"] = null }).ConfigureAwait(false);
             if (result.ExitCode != 0) return ProcessError("PDF creation", result);
             await WaitForPdf(rendered, deadline).ConfigureAwait(false);
-            return Created(new JsonObject { ["output"] = output }, rendered, properties, warnings);
+            var created = Created(new JsonObject { ["output"] = output }, rendered, properties, warnings);
+            if (maker.KillerPdf is { } killerPdf) await StampWithKillerPdf(killerPdf, rendered, Path.Combine(temp, "stamped.pdf"), deadline).ConfigureAwait(false);
+            return created;
         }).ConfigureAwait(false);
+    }
+
+    // From this version KillerPDF names itself with its version in every PDF it writes.
+    private static readonly Version FirstStampingKillerPdf = new(2, 1, 0);
+
+    /// <summary>
+    /// Lets the installed KillerPDF write the finished PDF, so the file names KillerPDF and its version. When it is
+    /// too old or can't do it, the PDF stays as it is, with KillerMCP's own name.
+    /// </summary>
+    private static async Task StampWithKillerPdf(string killerPdf, string rendered, string stamped, CancellationToken token)
+    {
+        try
+        {
+            if (await KillerPdfAdapter.VersionAsync(killerPdf, token).ConfigureAwait(false) is not { } version || version < FirstStampingKillerPdf) return;
+            var result = await RunApp(killerPdf, ["--set-metadata", rendered, stamped, "--creator", PdfProperties.OwnMaker], 30, token).ConfigureAwait(false);
+            if (result.ExitCode == 0 && new FileInfo(stamped) is { Exists: true, Length: > 0 }) File.Move(stamped, rendered, overwrite: true);
+        }
+        catch (Exception exception) when (exception is TimeoutException or InvalidOperationException or IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>Finishes a PDF that was just made: its properties, and an answer with its pages and what it lacks.</summary>
