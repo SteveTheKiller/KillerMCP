@@ -4,116 +4,10 @@
                     xmlns:loc="clr-namespace:KillerMCP.Localization"
                     xmlns:n="clr-namespace:KillerMCP.Notify"
                     xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework">
-    <!-- What this program's windows share: the theme, the fonts, the two buttons, the scrollbar and, for the AI app windows, the frame. -->
+    <!-- The look that setup shares (PaperStyles.xaml) and, for the AI app windows, the frame. -->
     <ResourceDictionary.MergedDictionaries>
-        <ResourceDictionary Source="/KillerMCP.Notify;component/Themes/Black.xaml"/>
-        <ResourceDictionary Source="/KillerMCP.Notify;component/Themes/Accents/Black/Magenta.xaml"/>
+        <ResourceDictionary Source="/KillerMCP.Notify;component/PaperStyles.xaml"/>
     </ResourceDictionary.MergedDictionaries>
-    <FontFamily x:Key="Wordmark">./Assets/#Punktype</FontFamily>
-    <FontFamily x:Key="WordmarkAccent">./Assets/#Lacquer</FontFamily>
-    <FontFamily x:Key="BrandSans">./Assets/#Killer Sans</FontFamily>
-    <FontFamily x:Key="UiFont">./Assets/#Killer Sans UI, Segoe UI</FontFamily>
-    <Style x:Key="DialogPrimaryButton" TargetType="Button">
-        <Setter Property="Height" Value="28"/>
-        <Setter Property="MinWidth" Value="68"/>
-        <Setter Property="Padding" Value="12,2"/>
-        <Setter Property="Foreground" Value="{DynamicResource OutlineBtnBrush}"/>
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Grid><Border x:Name="defaultRing" Visibility="Collapsed"/><Border x:Name="FaceRing" IsHitTestVisible="False" CornerRadius="{Binding CornerRadius, ElementName=Face}" BorderThickness="{Binding BorderThickness, ElementName=Face}" BorderBrush="{Binding Background, ElementName=Face}" Margin="{Binding Margin, ElementName=Face}" Visibility="{Binding Visibility, ElementName=Face}" Opacity="{Binding Opacity, ElementName=Face}"/><Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border></Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource SelectionBg}"/>
-                            <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource SelectionBg}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource SelectionFg}"/>
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource OutlinePressedBrush}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-    <Style x:Key="DialogButton" TargetType="Button">
-        <Setter Property="Height" Value="28"/>
-        <Setter Property="MinWidth" Value="68"/>
-        <Setter Property="Padding" Value="12,2"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-        <Setter Property="Background" Value="{DynamicResource PaneBrush}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-        <!-- The two empty parts tell the kit's focus frame (Controls/AccessibleControls.cs) to follow the button's round edge, here in the accent. -->
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Grid><Border x:Name="defaultRing" Visibility="Collapsed"/><Border x:Name="defaultFrame" Visibility="Collapsed"/><Border x:Name="FaceRing" IsHitTestVisible="False" CornerRadius="{Binding CornerRadius, ElementName=Face}" BorderThickness="{Binding BorderThickness, ElementName=Face}" BorderBrush="{Binding Background, ElementName=Face}" Margin="{Binding Margin, ElementName=Face}" Visibility="{Binding Visibility, ElementName=Face}" Opacity="{Binding Opacity, ElementName=Face}"/><Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border></Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource InputHoverBrush}"/></Trigger>
-                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource OutlinePressedBrush}"/><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/></Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-    <!-- The family scrollbar from KillerUI Controls.xaml in Black with the Magenta accent: thin,
-         no arrow buttons, and the thumb fattens on hover. -->
-    <Style TargetType="ScrollBar">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Width" Value="12"/>
-        <Setter Property="MinWidth" Value="12"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ScrollBar">
-                    <Track x:Name="PART_Track" IsDirectionReversed="True" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
-                           Value="{Binding Value, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}">
-                        <Track.DecreaseRepeatButton>
-                            <RepeatButton Command="ScrollBar.PageUpCommand" Focusable="False" IsTabStop="False">
-                                <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template>
-                            </RepeatButton>
-                        </Track.DecreaseRepeatButton>
-                        <Track.IncreaseRepeatButton>
-                            <RepeatButton Command="ScrollBar.PageDownCommand" Focusable="False" IsTabStop="False">
-                                <RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate></RepeatButton.Template>
-                            </RepeatButton>
-                        </Track.IncreaseRepeatButton>
-                        <Track.Thumb>
-                            <Thumb>
-                                <Thumb.Template>
-                                    <ControlTemplate TargetType="Thumb">
-                                        <Border x:Name="ThumbFace" Background="{DynamicResource ScrollThumbBrush}" CornerRadius="{DynamicResource SmallCornerRadius}" Margin="4,0"/>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="ThumbFace" Property="Background" Value="{DynamicResource ScrollThumbHoverBrush}"/>
-                                                <Setter TargetName="ThumbFace" Property="Margin" Value="2,2"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Thumb.Template>
-                            </Thumb>
-                        </Track.Thumb>
-                    </Track>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
     <Style x:Key="DialogWindow" TargetType="n:DialogWindow">
         <Setter Property="WindowStyle" Value="None"/>
         <Setter Property="ResizeMode" Value="NoResize"/>
@@ -127,7 +21,7 @@
         <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
         <Setter Property="TextOptions.TextRenderingMode" Value="ClearType"/>
         <Setter Property="shell:WindowChrome.WindowChrome">
-            <Setter.Value><shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="0" CornerRadius="7" GlassFrameThickness="0" UseAeroCaptionButtons="False"/></Setter.Value>
+            <Setter.Value><shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="0" CornerRadius="4" GlassFrameThickness="0" UseAeroCaptionButtons="False"/></Setter.Value>
         </Setter>
         <Setter Property="Template">
             <Setter.Value>

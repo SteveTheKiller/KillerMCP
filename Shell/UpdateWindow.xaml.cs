@@ -244,6 +244,7 @@ public partial class UpdateWindow : Window
 
     private void SetHeading(string text)
     {
+        KillerFamily.Theming.Marker.SetEnabled(HeadingText, false);
         HeadingText.Inlines.Clear();
         string[] parts = text.Split(new[] { "KillerMCP" }, StringSplitOptions.None);
         for (int i = 0; i < parts.Length; i++)
@@ -257,15 +258,24 @@ public partial class UpdateWindow : Window
                     FontFamily = (FontFamily)FindResource("Wordmark"),
                     FontSize = HeadingText.FontSize * 0.7112,
                 });
-                HeadingText.Inlines.Add(new Run("MCP")
+                var name = new Run("MCP")
                 {
                     Foreground = (Brush)FindResource("AccentLogo"),
                     FontFamily = (FontFamily)FindResource("WordmarkAccent"),
                     FontSize = HeadingText.FontSize * 1.068,
-                });
+                };
+                KillerFamily.Theming.Marker.SetWord(name, true);
+                HeadingText.Inlines.Add(name);
             }
-            if (parts[i].Length > 0) HeadingText.Inlines.Add(new Run(parts[i]));
+            if (parts[i].Length == 0) continue;
+            // A little room, because the brush stroke behind the name ends past its last letter. The text beside
+            // that letter comes after the name, or before it in a language read from the right.
+            bool fromTheRight = HeadingText.FlowDirection == FlowDirection.RightToLeft;
+            if (i > 0 && !fromTheRight) HeadingText.Inlines.Add(new Run("\u2005"));
+            HeadingText.Inlines.Add(new Run(parts[i]));
+            if (i < parts.Length - 1 && fromTheRight) HeadingText.Inlines.Add(new Run("\u2005"));
         }
+        KillerFamily.Theming.Marker.SetEnabled(HeadingText, parts.Length > 1);
     }
 
     private void BehaviorBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

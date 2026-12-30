@@ -29,6 +29,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         KillerFamily.Accessibility.AccessibleControls.Initialize();
+        KillerMCP.Controls.SharpEdges.Install();
         KillerMCP.Localization.Loc.UseWindowsLanguage();
         int index = Array.FindIndex(e.Args, value => value.Equals("--confirm-repair", StringComparison.OrdinalIgnoreCase));
         base.OnStartup(e);

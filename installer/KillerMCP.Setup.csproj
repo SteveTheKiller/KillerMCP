@@ -44,9 +44,13 @@
   <ItemGroup>
     <!-- KillerUI kit files, one copy for setup and the notifier. -->
     <Compile Include="..\Controls\*.cs" LinkBase="Controls" />
+    <Compile Include="..\Services\ColorContrast.cs;..\Services\GradientPoint.cs" LinkBase="Services" />
     <Compile Include="..\Services\InstallerExitCodes.cs" Link="InstallerExitCodes.cs" />
     <Compile Include="..\Shell\Loc.cs" Link="Loc.cs" />
     <Compile Include="..\Shell\LocalizedWindow.cs" Link="LocalizedWindow.cs" />
+    <Compile Include="..\Shell\IsExternalInit.cs" Link="IsExternalInit.cs" />
+    <Compile Include="..\Shell\PaperTheme.cs" Link="PaperTheme.cs" />
+    <Page Include="..\Shell\PaperStyles.xaml" Link="PaperStyles.xaml" />
     <Page Include="..\Shell\BrandPane.xaml" Link="BrandPane.xaml" />
     <Compile Include="..\Shell\BrandPane.xaml.cs" Link="BrandPane.xaml.cs" DependentUpon="BrandPane.xaml" />
   </ItemGroup>

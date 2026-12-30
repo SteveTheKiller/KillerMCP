@@ -54,7 +54,7 @@ internal static class UpdateWindowReviewChecks
             var shown = new[] { ((SolidColorBrush)((Border)item.Template.FindName("Face", item)).Background).Color, ((SolidColorBrush)item.Foreground).Color };
             if (!shown.SequenceEqual(expected)) throw new InvalidOperationException("The marked line of the tray menu " + when + ": " + string.Join(", ", shown));
         }
-        Color hover = Color.FromRgb(0x33, 0x33, 0x33);
+        Color hover = Color.FromRgb(0x3F, 0x3F, 0x3F);
         Expect("in Black", hover, Colors.White);
         refresh.Invoke(null, new object[] { true, window, windowText, highlight, highlightText });
         try { Expect("under a contrast theme", Colors.Navy, Colors.Yellow); }

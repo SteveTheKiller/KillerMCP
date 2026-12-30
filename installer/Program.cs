@@ -44,6 +44,7 @@ namespace KillerMCP.Setup
         {
             KillerMCP.Signing.NativeLoadSafety.Apply();
             KillerFamily.Accessibility.AccessibleControls.Initialize();
+            KillerMCP.Controls.SharpEdges.Install();
             string? testRoot = TestRoot();
             bool isolated = testRoot is not null;
             string destination = isolated ? ValidateTestRoot(testRoot!) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "KillerMCP");

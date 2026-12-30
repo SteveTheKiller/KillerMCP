@@ -37,7 +37,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - `killerscan_list_history` lists the newest 50 scans, and `killernotes_list` leaves out the text unless `previews` is set.
 - Every name in a KillerScan answer starts with a small letter, such as `ipAddress`.
 - In `test_regex`, a dot stops at the end of a line unless `dotAll` is set.
-- Buttons marked with the keyboard have a round frame, and the tray menu follows Windows contrast themes.
+- The windows, setup and the tray menu look cut from paper, and the tray menu follows Windows contrast themes.
 
 ### Added
 

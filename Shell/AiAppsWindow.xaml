@@ -1,6 +1,7 @@
 <n:DialogWindow x:Class="KillerMCP.Notify.AiAppsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:KillerMCP.Controls"
         xmlns:loc="clr-namespace:KillerMCP.Localization"
         xmlns:n="clr-namespace:KillerMCP.Notify"
         Title="{loc:Text Str_Ai_Title}" Icon="Assets/app-icon.ico" Width="650" MinHeight="390" Padding="24,17,24,14" Style="{DynamicResource DialogWindow}">
@@ -17,7 +18,7 @@
                 <Setter Property="Height" Value="19"/><Setter Property="MinWidth" Value="69"/><Setter Property="Padding" Value="6,0"/><Setter Property="FontSize" Value="10"/>
             </Style>
             <DataTemplate x:Key="AppRow">
-                <Border MinHeight="25" Margin="0,0,0,4" Padding="9,2,4,2" Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SmallCornerRadius}">
+                <c:CutFace InRows="True" MinHeight="25" Margin="0,0,0,4" Padding="9,2,4,2" Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SmallCornerRadius}">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="116"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -33,7 +34,7 @@
                             <TextBlock Text="{Binding Message}" FontSize="10" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" LineHeight="15"/>
                         </DockPanel>
                     </Grid>
-                </Border>
+                </c:CutFace>
                 <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding IsHere}" Value="False">
                         <Setter TargetName="AppName" Property="Opacity" Value="0.45"/>
