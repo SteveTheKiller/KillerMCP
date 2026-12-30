@@ -25,21 +25,28 @@ internal static class PdfFromPageChecks
             if (!installed.EndsWith("nothing", StringComparison.Ordinal)) File.WriteAllText(to, $"{File.ReadAllText(from, Encoding.Latin1)}stamped by KillerPDF {installed}, creator {creator}", Encoding.Latin1);
             return true;
         }
+        // Without Edge, KillerPDF makes the PDF itself. It writes its own name as UTF-16.
+        if (args is ["--help"]) { Console.Write("  killerpdf export <in.pdf> <out.txt>\n  killerpdf convert-office <in.docx> <out.pdf>\n"); return true; }
+        if (args is ["--convert-office", _, var converted])
+        {
+            File.WriteAllBytes(converted, TwoPagePdf($"<</Producer <FEFF{Convert.ToHexString(Encoding.BigEndianUnicode.GetBytes("KillerPDF " + installed))}>>>"));
+            return true;
+        }
         // It also stands in for KillerNotes, which exports a note as a page, and for the KillerPDF that combines the notes.
         if (args is ["export", "--id", _, "--output", var note]) { File.WriteAllText(note, "<title>Note</title><p>x</p>"); return true; }
         if (args is ["--merge", var combined, var firstPart, ..]) { File.Copy(firstPart, combined); return true; }
         var output = args.FirstOrDefault(value => value.StartsWith("--print-to-pdf=", StringComparison.Ordinal));
         if (output is null) return false;
         File.Copy(new Uri(args[^1]).LocalPath, kept, true);
-        File.WriteAllBytes(output[15..], EdgePdf());
+        File.WriteAllBytes(output[15..], TwoPagePdf("<</Title (report.html)\n/Creator (Mozilla/5.0 \\(Windows NT 10.0\\) HeadlessChrome)\n/Producer (Skia/PDF m159)\n/CreationDate (D:20260102030405+00'00')>>"));
         return true;
     }
 
-    private static byte[] EdgePdf()
+    private static byte[] TwoPagePdf(string properties)
     {
         string[] objects =
         [
-            "<</Title (report.html)\n/Creator (Mozilla/5.0 \\(Windows NT 10.0\\) HeadlessChrome)\n/Producer (Skia/PDF m159)\n/CreationDate (D:20260102030405+00'00')>>",
+            properties,
             "<</Type /Catalog\n/Pages 3 0 R>>",
             "<</Type /Pages\n/Count 2\n/Kids [4 0 R 5 0 R]>>",
             "<</Type /Page\n/Parent 3 0 R\n/MediaBox [0 0 612 792]>>",
@@ -158,6 +165,14 @@ internal static class PdfFromPageChecks
                 pdf = Encoding.Latin1.GetString(File.ReadAllBytes(made));
                 Require(pdf.Contains("/Title (Given)", StringComparison.Ordinal) && pdf.Contains($"/Producer ({maker})", StringComparison.Ordinal) && pdf.Contains($"stamped by KillerPDF 2.1.0, creator {maker}", StringComparison.Ordinal) == stamped, $"KillerPDF '{installed}' made: {pdf}");
             }
+            var withoutEdge = IntegrationAdapter.Create(null, null, null, null, Environment.ProcessPath!, new IntegrationPdfOptions { WithoutEdge = true, TemporaryRoot = root }).Single(item => item.Tool.Name == "killer_create_pdf");
+            Environment.SetEnvironmentVariable(KillerPdfVariable, "2.1.0");
+            var converted = Path.Combine(root, ++serial + ".pdf");
+            var conversion = await withoutEdge.CallAsync(JsonSerializer.SerializeToElement(new { content = "<p>x</p>", title = "Given", output = converted }), CancellationToken.None);
+            Environment.SetEnvironmentVariable(KillerPdfVariable, null);
+            Require(!conversion.IsError, "Without Edge: " + conversion.Text);
+            pdf = Encoding.Latin1.GetString(File.ReadAllBytes(converted));
+            Require(pdf.Contains("/Title (Given)", StringComparison.Ordinal) && pdf.Contains("/Producer <FEFF004B0069006C006C0065007200500044004600200032002E0031002E0030>", StringComparison.Ordinal), "A PDF that KillerPDF made itself must keep its name and version: " + pdf);
             Console.WriteLine("PASS an installed KillerPDF stamps the finished PDF");
 
             // Parts that stay out.

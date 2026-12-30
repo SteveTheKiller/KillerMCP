@@ -13,7 +13,8 @@ internal sealed record PdfProperties(string? Title = null, string? Author = null
 {
     /// <summary>The program a PDF names when KillerPDF had no part in it. A browser that drew the page is never named.</summary>
     public static readonly string OwnMaker = "KillerMCP " + (typeof(PdfProperties).Assembly.GetName().Version ?? new Version(0, 0, 0)).ToString(3);
-    private const string KillerPdf = "(KillerPDF";
+    // How the name starts in a PDF: as plain text, or as UTF-16, which is how KillerPDF writes it.
+    private static readonly string[] KillerPdf = ["(KillerPDF", "<FEFF" + Convert.ToHexString(Encoding.BigEndianUnicode.GetBytes("KillerPDF"))];
     private const long MaximumBytes = 512L * 1024 * 1024;
 
     /// <summary>
@@ -91,7 +92,7 @@ internal sealed record PdfProperties(string? Title = null, string? Author = null
             List<(string Key, string Value)> old = info is null ? [] : Object(number, out start, out end);
             string? Old(string key) => old.FirstOrDefault(item => item.Key == key).Value;
             // A KillerPDF that names itself with its version knows it best.
-            string Made(string key) => Old(key) is { } own && own.StartsWith(KillerPdf, StringComparison.Ordinal) ? own : Text(maker);
+            string Made(string key) => Old(key) is { } own && KillerPdf.Any(name => own.StartsWith(name, StringComparison.OrdinalIgnoreCase)) ? own : Text(maker);
             var now = "(D:" + DateTime.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture) + "+00'00')";
             // A page without a title gets the name of its temporary file from Edge.
             var kept = Old("Title") is { } title && title != "(report.html)" ? title : null;
