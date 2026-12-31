@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">Processen startade inte.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Klientens konfigurationskommando returnerade för mycket text.</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} startar fortfarande en äldre KillerMCP. Anslut den igen för att uppdatera posten.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP kunde inte spara ditt val, så Setup kan ansluta {0} igen.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">{0} hittades inte på den här datorn.</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">Anslut AI-appar</sys:String>

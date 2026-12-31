@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">התהליך לא התחיל.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">פקודת הגדרת הלקוח החזירה יותר מדי טקסט.</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} עדיין מפעיל KillerMCP ישן יותר. חברו אותו שוב כדי לעדכן את הרשומה.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP לא הצליח לשמור את הבחירה שלכם, ולכן ההתקנה עשויה לחבר שוב את {0}.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">{0} לא נמצא במחשב הזה.</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">חיבור אפליקציות AI</sys:String>

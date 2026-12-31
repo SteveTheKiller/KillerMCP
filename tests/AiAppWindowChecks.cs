@@ -80,6 +80,26 @@ internal static class AiAppWindowChecks
         Click(window, "NoButton");
         Equal("decline Antigravity", string.Join(",", fake.Asked));
 
+        // No closes the window once it is saved. One that can't be saved says so, because the question would come back.
+        bool closed = false;
+        fake = new Fake { Refuses = "KillerMCP could not save your choice, so setup can connect Antigravity again.", Hold = new TaskCompletionSource<bool>() };
+        window = new AiAppOfferWindow("Antigravity", fake);
+        window.Closed += (_, _) => closed = true;
+        Click(window, "NoButton");
+        Pump();
+        Equal(false, closed);
+        Equal("", Buttons(window));
+        fake.Hold.SetResult(true);
+        Pump();
+        Equal(false, closed);
+        Equal(fake.Refuses, Text(window, "BodyText"));
+        Equal("ConnectButton,NoButton", Buttons(window));
+        fake.Refuses = null;
+        Click(window, "NoButton");
+        Pump();
+        Equal(true, closed);
+        Equal("decline Antigravity,decline Antigravity", string.Join(",", fake.Asked));
+
         fake = new Fake { Refuses = "Antigravity MCP configuration is invalid." };
         window = new AiAppOfferWindow("Antigravity", fake);
         Click(window, "ConnectButton");

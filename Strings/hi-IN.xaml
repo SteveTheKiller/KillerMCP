@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">प्रोसेस शुरू नहीं हुई।</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">क्लाइंट कॉन्फ़िगरेशन कमांड ने बहुत ज़्यादा टेक्स्ट लौटाया।</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} अब भी पुराना KillerMCP शुरू करता है। एंट्री अपडेट करने के लिए इसे फिर से कनेक्ट करें।</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP आपकी पसंद सहेज नहीं सका, इसलिए सेटअप {0} को फिर से कनेक्ट कर सकता है।</sys:String>
     <sys:String x:Key="Str_Client_NotFound">{0} इस कंप्यूटर पर नहीं मिला।</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">AI ऐप कनेक्ट करें</sys:String>

@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">প্রক্রিয়া শুরু হয়নি।</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">ক্লায়েন্ট কনফিগারেশন কমান্ড অনেক বেশি টেক্সট ফিরিয়ে দিয়েছে।</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} এখনও KillerMCP-এর পুরোনো সংস্করণ চালু করে। এন্ট্রিটি আপডেট করতে এটি আবার সংযুক্ত করুন।</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP আপনার পছন্দ সংরক্ষণ করতে পারেনি, তাই সেটআপ {0} আবার সংযুক্ত করতে পারে।</sys:String>
     <sys:String x:Key="Str_Client_NotFound">এই কম্পিউটারে {0} পাওয়া যায়নি।</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">AI অ্যাপ সংযুক্ত করুন</sys:String>

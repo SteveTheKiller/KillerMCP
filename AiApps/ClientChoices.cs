@@ -17,7 +17,7 @@ internal sealed class ClientChoices
 {
     /// <summary>Seen, and the user has not decided. The time of the last question can stand behind it.</summary>
     internal const string New = "new";
-    /// <summary>The Killer app was in this app's settings the last time anybody looked.</summary>
+    /// <summary>The Killer app was in this app's settings the last time anybody looked. The settings file stands behind it.</summary>
     internal const string Connected = "connected";
     /// <summary>The user said no, disconnected the app, or took the entry out of its settings.</summary>
     internal const string Declined = "declined";
@@ -31,6 +31,15 @@ internal sealed class ClientChoices
     internal bool Active => path is not null;
 
     internal static bool IsNew(string? choice) => choice is not null && (choice == New || choice.StartsWith(New + " ", StringComparison.Ordinal));
+
+    internal static bool IsConnected(string? choice) => choice is not null && (choice == Connected || choice.StartsWith(Connected + " ", StringComparison.Ordinal));
+
+    /// <param name="settings">The settings file with the entry, or null for Codex, which keeps its own.</param>
+    internal static string ConnectedIn(string? settings) => settings is null ? Connected : Connected + " " + settings;
+
+    /// <summary>The entry was in another settings file than the one the app has now, so its absence here is nobody's no.</summary>
+    internal static bool ConnectedElsewhere(string? choice, string? settings) => settings is not null && IsConnected(choice)
+        && choice!.Length > Connected.Length && !ClientRegistration.PathEquals(choice[(Connected.Length + 1)..], settings);
 
     internal static string AskedAt(DateTimeOffset moment) => New + " " + moment.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
 

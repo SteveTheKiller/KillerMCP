@@ -214,7 +214,7 @@
     <sys:String x:Key="Str_Client_Different">{0} 有一個不同的 {1} 連線。其設定未做變更。</sys:String>
     <sys:String x:Key="Str_Client_AlreadyDifferent">{0} 已有一個不同的 {1} 連線。其設定未做變更。</sys:String>
     <sys:String x:Key="Str_Client_DifferentKept">{0} 有一個不同的 {1} 連線。已保持原樣。</sys:String>
-    <sys:String x:Key="Str_Client_KeptChanging">KillerMCP 更新 {0} 時，{0} 一直在修改 {1}。請關閉 {0}，然後重新執行安裝程式。</sys:String>
+    <sys:String x:Key="Str_Client_KeptChanging">KillerMCP 更新 {1} 時，{0} 一直在修改它。請關閉 {0}，然後重新執行安裝程式。</sys:String>
     <sys:String x:Key="Str_Client_TooLarge">{0} 位於 {1} 的 MCP 設定過大，不可能是設定檔。</sys:String>
     <sys:String x:Key="Str_Client_Invalid">{0} 的 MCP 設定無效。</sys:String>
     <sys:String x:Key="Str_Client_ServersInvalid">{0} 的 MCP 伺服器設定無效。</sys:String>
@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">處理程序未能啟動。</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">用戶端設定命令傳回的文字過多。</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} 仍會啟動舊版 KillerMCP。請重新連線以更新該項目。</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP 無法儲存你的選擇，因此安裝程式可能會再次連線 {0}。</sys:String>
     <sys:String x:Key="Str_Client_NotFound">在這部電腦上找不到 {0}。</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">連線 AI 應用程式</sys:String>

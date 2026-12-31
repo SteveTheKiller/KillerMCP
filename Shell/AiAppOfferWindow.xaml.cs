@@ -25,10 +25,23 @@ public partial class AiAppOfferWindow : DialogWindow
         LaterText.Text = Loc.Format("Str_Ai_OfferLater", StartMenuEntry);
     }
 
-    private void No_Click(object sender, RoutedEventArgs e)
+    private void No_Click(object sender, RoutedEventArgs e) => Pending = DeclineAsync();
+
+    // The window closes once the no is saved. Without that the question would come back, so the user is told.
+    private async Task DeclineAsync()
     {
-        Pending = _apps.DeclineAsync(_app);
-        Close();
+        NoButton.IsEnabled = ConnectButton.IsEnabled = false;
+        try
+        {
+            await _apps.DeclineAsync(_app);
+            Close();
+        }
+        catch (Exception exception)
+        {
+            BodyText.Text = exception.Message;
+            NoButton.IsEnabled = ConnectButton.IsEnabled = true;
+            NoButton.Focus();
+        }
     }
 
     private void Connect_Click(object sender, RoutedEventArgs e) => Pending = ConnectAsync();

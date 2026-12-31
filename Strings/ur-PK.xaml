@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">پروسیس شروع نہیں ہوا۔</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">کلائنٹ کنفیگریشن کمانڈ نے بہت زیادہ متن واپس کیا۔</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} اب بھی پرانا KillerMCP چلاتا ہے۔ اندراج اپ ڈیٹ کرنے کے لیے اسے دوبارہ منسلک کریں۔</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP آپ کا انتخاب محفوظ نہیں کر سکا، اس لیے سیٹ اپ {0} کو دوبارہ منسلک کر سکتا ہے۔</sys:String>
     <sys:String x:Key="Str_Client_NotFound">{0} اس کمپیوٹر پر نہیں ملا۔</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">AI ایپس منسلک کریں</sys:String>

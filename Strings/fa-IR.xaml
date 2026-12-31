@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">فرایند شروع نشد.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">فرمان پیکربندی کلاینت متن بیش از حد برگرداند.</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} هنوز نسخه قدیمی‌تری از KillerMCP را اجرا می‌کند. برای به‌روزرسانی ورودی، دوباره آن را متصل کنید.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP نتوانست انتخاب شما را ذخیره کند، بنابراین راه‌اندازی ممکن است {0} را دوباره متصل کند.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">{0} در این رایانه پیدا نشد.</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">اتصال برنامه‌های هوش مصنوعی</sys:String>

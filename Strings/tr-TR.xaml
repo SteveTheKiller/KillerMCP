@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">İşlem başlamadı.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">İstemci yapılandırma komutu çok fazla metin döndürdü.</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} hâlâ daha eski bir KillerMCP başlatıyor. Girdiyi güncellemek için yeniden bağlayın.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP seçiminizi kaydedemedi, bu nedenle kurulum {0} uygulamasını yeniden bağlayabilir.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">{0} bu bilgisayarda bulunamadı.</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">Yapay zekâ uygulamalarını bağla</sys:String>

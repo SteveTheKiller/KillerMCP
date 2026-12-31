@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">El proceso no se inició.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">El comando de configuración del cliente devolvió demasiado texto.</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} todavía inicia un KillerMCP anterior. Conéctalo de nuevo para actualizar la entrada.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP no pudo guardar tu elección, así que la instalación puede volver a conectar {0}.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">No se encontró {0} en este equipo.</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">Conectar aplicaciones de IA</sys:String>

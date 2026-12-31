@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">Proses tidak dimulai.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Perintah konfigurasi klien mengembalikan terlalu banyak teks.</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} masih menjalankan KillerMCP yang lebih lama. Hubungkan lagi untuk memperbarui entrinya.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP tidak dapat menyimpan pilihan Anda, jadi penyiapan dapat menghubungkan {0} lagi.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">{0} tidak ditemukan di komputer ini.</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">Hubungkan aplikasi AI</sys:String>

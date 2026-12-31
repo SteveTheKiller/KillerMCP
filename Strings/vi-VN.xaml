@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">Tiến trình đã không bắt đầu.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Lệnh cấu hình ứng dụng khách trả về quá nhiều văn bản.</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} vẫn khởi động một KillerMCP cũ hơn. Hãy kết nối lại để cập nhật mục này.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP không thể lưu lựa chọn của bạn, nên trình thiết lập có thể kết nối lại {0}.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">Không tìm thấy {0} trên máy tính này.</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">Kết nối ứng dụng AI</sys:String>

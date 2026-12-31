@@ -248,6 +248,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">Process did not start.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Client configuration command returned too much text.</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} still starts an older KillerMCP. Connect it again to update the entry.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP could not save your choice, so setup can connect {0} again.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">{0} was not found on this computer.</sys:String>
 
     <!-- The list of AI apps and the question about a new one. -->

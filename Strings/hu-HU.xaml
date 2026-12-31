@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">A folyamat nem indult el.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">A kliens konfigurációs parancsa túl sok szöveget adott vissza.</sys:String>
     <sys:String x:Key="Str_Client_Older">A(z) {0} még egy régebbi KillerMCP-t indít. A bejegyzés frissítéséhez csatlakoztassa újra.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">A KillerMCP nem tudta menteni a választását, ezért a telepítő újra csatlakoztathatja: {0}.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">A(z) {0} nem található ezen a számítógépen.</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">MI-alkalmazások csatlakoztatása</sys:String>

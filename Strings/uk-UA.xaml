@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">Процес не запустився.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Команда налаштування клієнта повернула забагато тексту.</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} досі запускає старішу версію KillerMCP. Підключіть його знову, щоб оновити запис.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP не вдалося зберегти ваш вибір, тому встановлення може знову підключити {0}.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">Програму {0} не знайдено на цьому комп'ютері.</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">Підключення програм ШІ</sys:String>

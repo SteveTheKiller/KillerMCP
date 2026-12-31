@@ -239,6 +239,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">โปรเซสไม่เริ่มทำงาน</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">คำสั่งกำหนดค่า&#8203;ไคลเอ็นต์ส่งข้อความกลับมามากเกินไป</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} ยังเปิด KillerMCP รุ่นเก่ากว่า เชื่อมต่ออีกครั้งเพื่อ&#8203;อัปเดต&#8203;รายการ</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP บันทึก&#8203;ตัวเลือก&#8203;ของคุณไม่ได้ โปรแกรม&#8203;ติดตั้ง&#8203;จึงอาจ&#8203;เชื่อมต่อ {0} อีกครั้ง</sys:String>
     <sys:String x:Key="Str_Client_NotFound">ไม่พบ {0} ใน&#8203;คอมพิวเตอร์เครื่องนี้</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">เชื่อมต่อแอป AI</sys:String>

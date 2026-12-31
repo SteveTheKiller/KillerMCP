@@ -239,6 +239,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">Het proces is niet gestart.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">De opdracht voor de clientconfiguratie gaf te veel tekst terug.</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} start nog een oudere KillerMCP. Verbind opnieuw om de vermelding bij te werken.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP kon je keuze niet opslaan, dus de installatie kan {0} opnieuw verbinden.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">{0} is niet gevonden op deze computer.</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">AI-apps verbinden</sys:String>

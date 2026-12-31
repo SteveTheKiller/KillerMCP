@@ -51,7 +51,7 @@ public sealed partial class ClientConfiguration(McpServerEntry entry)
             var codexConnected = codex is not null && Wanted("Codex") && !messages.Any(message => message.StartsWith(WarningPrefix + "Codex", StringComparison.Ordinal));
             choices.Update(saved =>
             {
-                foreach (var client in wanted.Where(client => JsonState(client, executablePath).State == Connected)) saved[client.Name] = ClientChoices.Connected;
+                foreach (var client in wanted.Where(client => JsonState(client, executablePath).State == Connected)) saved[client.Name] = ClientChoices.ConnectedIn(client.Path);
                 if (codexConnected) saved["Codex"] = ClientChoices.Connected;
             });
             messages = [.. messages, .. SupportedApps.Where(alone.Contains).Select(name => $"{name} was left alone, because you chose not to connect it."),

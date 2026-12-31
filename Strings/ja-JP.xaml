@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">プロセスが開始されませんでした。</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">クライアント構成コマンドが返したテキストが多すぎます。</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} はまだ古い KillerMCP を起動しています。もう一度接続して項目を更新してください。</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP は選択を保存できませんでした。そのため、セットアップが {0} を再び接続することがあります。</sys:String>
     <sys:String x:Key="Str_Client_NotFound">{0} はこのコンピューターに見つかりませんでした。</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">AI アプリを接続</sys:String>

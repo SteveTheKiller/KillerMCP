@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">Proces nie został uruchomiony.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Polecenie konfiguracji klienta zwróciło zbyt dużo tekstu.</sys:String>
     <sys:String x:Key="Str_Client_Older">Aplikacja {0} nadal uruchamia starszy program KillerMCP. Połącz ją ponownie, aby zaktualizować wpis.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">Program KillerMCP nie mógł zapisać Twojego wyboru, więc instalator może ponownie połączyć aplikację {0}.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">Nie znaleziono aplikacji {0} na tym komputerze.</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">Połącz aplikacje AI</sys:String>

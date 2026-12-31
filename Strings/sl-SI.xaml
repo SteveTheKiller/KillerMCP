@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">Proces se ni zagnal.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Ukaz za konfiguracijo odjemalca je vrnil preveč besedila.</sys:String>
     <sys:String x:Key="Str_Client_Older">Aplikacija {0} še vedno zaganja starejši KillerMCP. Znova jo povežite, da posodobite vnos.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP ni mogel shraniti vaše izbire, zato lahko namestitev znova poveže aplikacijo {0}.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">Aplikacije {0} ni bilo mogoče najti v tem računalniku.</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">Povezovanje aplikacij UI</sys:String>

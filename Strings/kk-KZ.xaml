@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">Процесс басталмады.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Клиент конфигурациясы пәрмені тым көп мәтін қайтарды.</sys:String>
     <sys:String x:Key="Str_Client_Older">{0} әлі де ескі KillerMCP нұсқасын іске қосады. Жазбаны жаңарту үшін оны қайта қосыңыз.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP таңдауыңызды сақтай алмады, сондықтан орнату {0} қолданбасын қайта қосуы мүмкін.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">{0} бұл компьютерден табылмады.</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">ЖИ қолданбаларын қосу</sys:String>

@@ -238,6 +238,7 @@
     <sys:String x:Key="Str_Client_CommandNotStarted">لم تبدأ العملية.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">أعاد أمر تكوين العميل نصًا أكثر من اللازم.</sys:String>
     <sys:String x:Key="Str_Client_Older">ما زال {0} يشغّل إصدارًا أقدم من KillerMCP. وصّله مرة أخرى لتحديث الإدخال.</sys:String>
+    <sys:String x:Key="Str_Client_ChoiceNotSaved">تعذّر على KillerMCP حفظ اختيارك، لذلك قد يوصّل الإعداد {0} مرة أخرى.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">لم يُعثر على {0} على هذا الكمبيوتر.</sys:String>
 
     <sys:String x:Key="Str_Ai_Title">توصيل تطبيقات الذكاء الاصطناعي</sys:String>
