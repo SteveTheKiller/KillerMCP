@@ -81,7 +81,7 @@ public partial class App : Application
     }
 
     /// <summary>The list of AI apps, or the question about the one the host found. Each has one window per session: opening the
-    /// list again brings it forward, and a second question waits for another day.</summary>
+    /// list again brings it forward, and no second question opens beside the first.</summary>
     private void StartAiApps(string? offered)
     {
         string? app = AiApps.Known(offered);
@@ -98,8 +98,13 @@ public partial class App : Application
         DialogWindow window = app is null ? new AiAppsWindow() : new AiAppOfferWindow(app, new AiApps());
         MainWindow = window;
         // A change that is still running finishes first, so closing the window never leaves an app's settings half done.
+        // Until then this window no longer counts as open, so choosing Connect AI apps again opens a new one.
         window.Closed += async (_, _) =>
         {
+            _wakeWait?.Unregister(null);
+            _wakeWait = null;
+            _wake?.Dispose();
+            _wake = null;
             try { await window.Pending; } catch { }
             Shutdown();
         };

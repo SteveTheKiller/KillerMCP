@@ -18,6 +18,8 @@ internal static class AiAppChecks
             await ToolsAsync(installed, Path.Combine(root, "apps"));
             Offers(Path.GetDirectoryName(installed)!);
 
+            await CancelledAsync(CopyHost(Path.Combine(root, "slow"), withConfigurator: false), Path.Combine(root, "cancelled"));
+
             // Without the configurator the answer says what is missing, not that something failed.
             await using var host = Start(alone, Path.Combine(root, "none"));
             var (text, error) = await host.CallAsync("killermcp_list_ai_apps", new { });
@@ -25,6 +27,40 @@ internal static class AiAppChecks
         }
         finally { try { Directory.Delete(root, true); } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) { } }
         Console.WriteLine("PASS: AI app tools.");
+    }
+
+    /// <summary>Stands in for a configurator that takes a while. It says when it starts, and again when it is done.</summary>
+    public static bool Serve(string[] args)
+    {
+        if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_CONFIGURE") is not { Length: > 0 } folder || args.Length == 0 || args[0].StartsWith('-')) return false;
+        File.WriteAllText(Path.Combine(folder, args[0] + ".started"), "");
+        Thread.Sleep(2000);
+        File.WriteAllText(Path.Combine(folder, args[0] + ".done"), "");
+        return true;
+    }
+
+    // A change to an app's settings that has begun is finished, also when the client no longer waits for it. A look isn't.
+    private static async Task CancelledAsync(string executable, string folder)
+    {
+        File.Copy(Environment.ProcessPath!, Path.Combine(Path.GetDirectoryName(executable)!, OperatingSystem.IsWindows() ? "KillerMCP.Configure.exe" : "KillerMCP.Configure"));
+        Environment.SetEnvironmentVariable("KILLERMCP_FAKE_CONFIGURE", folder);
+        try
+        {
+            await using var host = Start(executable, folder);
+            foreach (var (name, arguments, command, finishes) in new (string, object, string, bool)[] { ("killermcp_connect_ai_app", new { app = "Cursor", action = "connect" }, "connect", true), ("killermcp_list_ai_apps", new { }, "status", false) })
+            {
+                host.Begin(name, arguments);
+                for (var wait = 0; !File.Exists(Path.Combine(folder, command + ".started")); wait++)
+                {
+                    Check(wait < 200, command + " never started.");
+                    await Task.Delay(100);
+                }
+                host.CancelLast();
+                await Task.Delay(4000);
+                Check(File.Exists(Path.Combine(folder, command + ".done")) == finishes, $"After a cancel, {command} finished: {!finishes}");
+            }
+        }
+        finally { Environment.SetEnvironmentVariable("KILLERMCP_FAKE_CONFIGURE", null); }
     }
 
     // Only an installed KillerMCP asks about a new app, and a test host never does with the real user's choices.
@@ -138,11 +174,20 @@ internal static class AiAppChecks
     {
         private int nextId;
 
+        public void Begin(string name, object arguments) => Send(new { jsonrpc = "2.0", id = ++nextId, method = "tools/call", @params = new { name, arguments } });
+
+        public void CancelLast() => Send(new { jsonrpc = "2.0", method = "notifications/cancelled", @params = new { requestId = nextId } });
+
+        private void Send(object message)
+        {
+            process.StandardInput.WriteLine(JsonSerializer.Serialize(message));
+            process.StandardInput.Flush();
+        }
+
         public async Task<(string Text, bool Error)> CallAsync(string name, object arguments)
         {
-            var id = ++nextId;
-            process.StandardInput.WriteLine(JsonSerializer.Serialize(new { jsonrpc = "2.0", id, method = "tools/call", @params = new { name, arguments } }));
-            process.StandardInput.Flush();
+            Begin(name, arguments);
+            var id = nextId;
             while (true)
             {
                 var line = await process.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(60)) ?? throw new InvalidOperationException("KillerMCP closed during " + name);

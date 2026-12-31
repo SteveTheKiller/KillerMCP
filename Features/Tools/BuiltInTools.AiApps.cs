@@ -26,7 +26,9 @@ internal static partial class BuiltInTools
     private static async Task<object> ConnectAiAppAsync(JsonElement arguments, CancellationToken token)
     {
         var command = OptionalString(arguments, "action", "connect") switch { "disconnect" => "disconnect", "never" => "decline", _ => "connect" };
-        return new { result = (await ConfigureAsync([command, arguments.GetProperty("app").GetString()!], token).ConfigureAwait(false)).Trim() };
+        token.ThrowIfCancellationRequested();
+        // A change that has begun is finished, because stopping it halfway could leave the app's settings half done.
+        return new { result = (await ConfigureAsync([command, arguments.GetProperty("app").GetString()!], CancellationToken.None).ConfigureAwait(false)).Trim() };
     }
 
     private static async Task<string> ConfigureAsync(string[] arguments, CancellationToken token)

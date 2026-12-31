@@ -3,6 +3,7 @@ using System.Text.Json;
 
 if (args.SequenceEqual(["--review-adapter-095"])) { await Adapter095Checks.RunAsync(); return; }
 if (Adapter095Checks.Serve(args)) return;
+if (AiAppChecks.Serve(args)) return;
 if (await NativeHostFixture.TryRunAsync(args)) return;
 if (await UacConsentReviewChecks.ServeAsync(args)) return;
 if (args.SequenceEqual(["--review-uac-consent"])) { await UacConsentReviewChecks.RunAsync(); return; }
