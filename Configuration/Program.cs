@@ -22,6 +22,10 @@ if (!allApps && !oneApp && args is not (["status"] or ["status", "--json"] or ["
     Console.Error.WriteLine("Apps:  " + string.Join(", ", ClientConfiguration.SupportedApps));
     return 2;
 }
+// Another program reads this in UTF-8, and Codex, whose answers are read in the console's code page, writes UTF-8 too.
+// A terminal keeps its own code page. Setup reads its three commands in the old one, so they stay as they are.
+if (args is ["status", "--json"] || !allApps && Console.IsOutputRedirected && Console.IsErrorRedirected)
+    Console.OutputEncoding = new System.Text.UTF8Encoding(false);
 
 // Client configs live in the signed-in user's profile. An administrator or SYSTEM run would write them with a
 // token that can follow links a standard user planted, so the configurator refuses and explains instead.
@@ -81,7 +85,6 @@ try
         var apps = clients.Status(beside);
         if (args.Length == 2)
         {
-            Console.OutputEncoding = new System.Text.UTF8Encoding(false);
             Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new
             {
                 formatVersion = 1,

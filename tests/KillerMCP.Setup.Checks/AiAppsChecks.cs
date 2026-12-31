@@ -25,6 +25,7 @@ internal static class AiAppsChecks
         }
         Equal("Codex", AiApps.Known("codex"));
         Equal<string?>(null, AiApps.Known("codex & calc"));
+        Refusal();
 
         // The Start menu entry starts the list, comes back after an update, and goes with KillerMCP.
         string menu = Path.Combine(root, "Start Menu"), destination = Path.Combine(root, "Programs", "KillerMCP"), entry = Path.Combine(menu, "Connect AI apps.lnk");
@@ -47,6 +48,27 @@ internal static class AiAppsChecks
         Equal(false, File.Exists(entry));
         StartMenuEntry.Remove(menu, destination);
         Console.WriteLine("PASS AI apps list and Start menu entry");
+    }
+
+    // The configurator's reason arrives with its own letters, whatever code page the console has.
+    private static void Refusal()
+    {
+        string configurator = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "KillerMCP.Configure.exe");
+        File.Copy(System.Reflection.Assembly.GetExecutingAssembly().Location, configurator, true);
+        var before = Console.OutputEncoding;
+        string? reason = null;
+        try
+        {
+            Console.OutputEncoding = System.Text.Encoding.GetEncoding(850);
+            new AiApps().DisconnectAsync("Cursor").GetAwaiter().GetResult();
+        }
+        catch (InvalidOperationException refused) { reason = refused.Message; }
+        finally
+        {
+            Console.OutputEncoding = before;
+            File.Delete(configurator);
+        }
+        Equal("Refused for J\u00FCrgen.", reason);
     }
 
     private static string App(string name, string state, string? note = null) =>

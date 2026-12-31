@@ -6,6 +6,14 @@ using System.Linq;
 using System.Web.Script.Serialization;
 using KillerMCP.Setup;
 
+// AiAppsChecks starts a copy of this program as the configurator, which refuses in UTF-8 as the real one does.
+if (args.Length == 2 && args[0] == "disconnect")
+{
+    byte[] reason = System.Text.Encoding.UTF8.GetBytes("Refused for J\u00FCrgen.");
+    using (var error = Console.OpenStandardError()) error.Write(reason, 0, reason.Length);
+    Environment.Exit(1);
+}
+
 // Setup reads, hashes and deletes only what is inside the installation folder, whatever the manifest lists
 // and whatever links sit in the folder. These checks run on .NET Framework 4.8, as setup does.
 var root = Path.Combine(Path.GetTempPath(), "killermcp-setup-checks-" + Guid.NewGuid().ToString("N"));

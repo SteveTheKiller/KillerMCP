@@ -19,6 +19,7 @@ internal static class ConnectionChecks
         OneQuestionADay(Folder(scratch, "questions"));
         TestRunsKeepNoChoices(Folder(scratch, "redirected"));
         Commands(Folder(scratch, "commands"));
+        if (OperatingSystem.IsWindows()) LettersOutsideAscii(Folder(scratch, "letters"));
     }
 
     private static void EntryWithoutArguments(string root)
@@ -335,6 +336,45 @@ internal static class ConnectionChecks
         Equal("Codex was not found on this computer.", missing.Error);
         Equal(1, Run("connect", "Notepad").Code);
         foreach (var wrong in new string[][] { [], ["connect"], ["status", "Cursor"], ["offer", "Cursor"], ["nonsense"] }) Equal(2, Run(wrong).Code);
+    }
+
+    // A program that starts the configurator reads UTF-8, whatever code page the console has. On a computer whose own code
+    // page is UTF-8 the difference would not show, so the console gets another one first.
+    private static void LettersOutsideAscii(string root)
+    {
+        var folder = Folder(root, "J\u00FCrgen");
+        foreach (var file in Directory.GetFiles(AppContext.BaseDirectory)) File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+        var settings = new Dictionary<string, string>();
+        foreach (var client in new[] { "CLAUDE", "CURSOR", "COPILOT", "GEMINI", "ANTIGRAVITY", "WINDSURF", "CLAUDE_DESKTOP" })
+            settings[$"KILLERMCP_TEST_{client}_CONFIG"] = Path.Combine(folder, client + ".json");
+        settings["CODEX_CLI_PATH"] = Environment.ProcessPath!;
+        settings["KILLERMCP_FAKE_CODEX_STATE"] = Path.Combine(folder, "codex.json");
+        settings["KILLERMCP_TEST_AI_APPS"] = Path.Combine(folder, "choices", "ai-apps.json");
+        settings["CODEX_HOME"] = folder;
+        (int Code, string Output, string Error) Run(string arguments)
+        {
+            var start = new ProcessStartInfo("cmd.exe", $"/d /s /c \"chcp 850 >nul & \"{Path.Combine(folder, "KillerMCP.Configure.exe")}\" {arguments}\"")
+            {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8,
+            };
+            foreach (var (key, value) in settings) start.Environment[key] = value;
+            using var process = Process.Start(start)!;
+            var error = process.StandardError.ReadToEndAsync();
+            var output = process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+            return (process.ExitCode, output.Trim(), error.Result.Trim());
+        }
+
+        // The reason of a refusal names the file with its own letters.
+        Directory.CreateDirectory(settings["KILLERMCP_TEST_CURSOR_CONFIG"]);
+        var refused = Run("connect Cursor");
+        Equal(1, refused.Code);
+        Equal(refused.Error, refused.Error.Contains(folder, StringComparison.Ordinal) ? refused.Error : "a reason that names " + folder);
+        // Codex answers with KillerMCP's own path, which has to be recognized.
+        Equal((0, "KillerMCP was added to Codex. Restart Codex to use it.", string.Empty), Run("connect Codex"));
+        Equal("connected", JsonNode.Parse(Run("status --json").Output)!["apps"]!.AsArray().Single(app => app!["name"]!.GetValue<string>() == "Codex")!["state"]!.GetValue<string>());
+        Equal((0, "KillerMCP was removed from Codex. Restart Codex to finish.", string.Empty), Run("disconnect Codex"));
     }
 
     private static (string Executable, string Home, Dictionary<string, string?> Environment) Computer(string root)

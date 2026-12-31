@@ -7,6 +7,8 @@ var fakeCodexState = Environment.GetEnvironmentVariable("KILLERMCP_FAKE_CODEX_ST
 if (!string.IsNullOrWhiteSpace(fakeCodexState))
 {
     var command = Environment.GetCommandLineArgs().Skip(1).ToArray();
+    // Codex writes UTF-8 whatever the console's code page is, and doesn't escape letters outside ASCII.
+    Console.OutputEncoding = new System.Text.UTF8Encoding(false);
     // Stands in for a Codex that stops responding, so setup's time limit on client configuration can be checked.
     if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_CODEX_HANG") == "1") Thread.Sleep(Timeout.Infinite);
     if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_CODEX_LARGE_OUTPUT") == "1")
@@ -17,7 +19,7 @@ if (!string.IsNullOrWhiteSpace(fakeCodexState))
     if (command.SequenceEqual(["mcp", "get", "killermcp", "--json"]))
     {
         if (!File.Exists(fakeCodexState)) { Console.Error.Write("No MCP server named killermcp"); return 1; }
-        Console.Write(JsonNode.Parse(File.ReadAllText(fakeCodexState))!.ToJsonString());
+        Console.Write(JsonNode.Parse(File.ReadAllText(fakeCodexState))!.ToJsonString(new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
         return 0;
     }
     if (command.Length >= 5 && command[..4].SequenceEqual(["mcp", "add", "killermcp", "--"]))

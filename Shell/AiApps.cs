@@ -72,18 +72,18 @@ namespace KillerMCP.Notify
 
         private static InvalidOperationException Unreadable() => new InvalidOperationException(Loc.Get("Str_Ai_Unreadable"));
 
-        public async Task<IReadOnlyList<AiApp>> StatusAsync() => Parse(await RunAsync("status --json", Encoding.UTF8));
-        public Task ConnectAsync(string app) => RunAsync("connect " + app, null);
-        public Task DisconnectAsync(string app) => RunAsync("disconnect " + app, null);
-        public Task DeclineAsync(string app) => RunAsync("decline " + app, null);
+        public async Task<IReadOnlyList<AiApp>> StatusAsync() => Parse(await RunAsync("status --json"));
+        public Task ConnectAsync(string app) => RunAsync("connect " + app);
+        public Task DisconnectAsync(string app) => RunAsync("disconnect " + app);
+        public Task DeclineAsync(string app) => RunAsync("decline " + app);
 
-        private static Task<string> RunAsync(string arguments, Encoding? encoding) => Task.Run(() =>
+        private static Task<string> RunAsync(string arguments) => Task.Run(() =>
         {
             string configurator = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "KillerMCP.Configure.exe");
             var start = new ProcessStartInfo(configurator, arguments)
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-                WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory, StandardOutputEncoding = encoding,
+                WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
             };
             using (Process process = Start(start))
             {
