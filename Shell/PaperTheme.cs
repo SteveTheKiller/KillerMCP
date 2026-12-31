@@ -31,10 +31,11 @@ namespace KillerMCP.Controls
             this["DangerRed"] = new SolidColorBrush(Color.FromRgb(0xE0, 0x44, 0x44));   // the X that closes, as in the kit's ThemeManager
             InkTheme.Finish(this);   // the main button gets the selection's gradient here
 
-            // Windows' contrast themes get straight edges, as in every Killer app, and an X that is a letter.
+            // Windows' contrast themes get straight edges, as in every Killer app, icons of one color and an X that is a letter.
             if (SystemParameters.HighContrast)
             {
                 this["CutPaper"] = false;
+                this["OneColorIcons"] = true;
                 this["UncutVisibility"] = Visibility.Visible;
             }
             // What isn't cut has square corners, windows too.

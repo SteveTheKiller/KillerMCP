@@ -49,7 +49,7 @@
             </Grid>
             <Grid Grid.Column="1" Margin="8">
                 <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="{DynamicResource PanelCornerRadius}"><Border.Effect><DropShadowEffect Color="Black" BlurRadius="14" ShadowDepth="3" Direction="270" Opacity="0.72" RenderingBias="Quality"/></Border.Effect></Border>
-                <Border Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PanelCornerRadius}">
+                <Border Background="{DynamicResource PaneBrush}" icons:PaneEdge.Line="{DynamicResource PaneBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PanelCornerRadius}">
                     <Grid>
                         <Border x:Name="PaneGrain" CornerRadius="{DynamicResource PanelCornerRadius}" IsHitTestVisible="False" Opacity="0.24"/>
                         <Button Style="{StaticResource DialogCloseButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0" Click="Later_Click" Panel.ZIndex="3" ToolTip="{loc:Text Str_Close}" AutomationProperties.Name="{loc:Text Str_Close}"/>

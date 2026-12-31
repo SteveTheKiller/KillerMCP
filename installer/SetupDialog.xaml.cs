@@ -29,11 +29,11 @@ namespace KillerMCP.Setup
             OkButton.IsDefault = !cancelIsDefault;
             CancelButton.IsDefault = cancelIsDefault;
             if (cancelIsDefault) Loaded += (_, _) => CancelButton.Focus();
-            NoticeGlyph.Text = confirmation || warning ? "!" : "×";
-            NoticeGlyph.Foreground = new SolidColorBrush(confirmation || warning
+            NoticeIcon.Icon = confirmation || warning ? "warning" : "error";
+            // In a contrast theme the icon has this one color.
+            System.Windows.Documents.TextElement.SetForeground(NoticeIcon, new SolidColorBrush(confirmation || warning
                 ? Color.FromRgb(255, 190, 80)
-                : Color.FromRgb(227, 93, 106));
-            NoticeRing.BorderBrush = NoticeGlyph.Foreground;
+                : Color.FromRgb(227, 93, 106)));
             GrainLayer.Background = PaperTheme.CreateGrain();
         }
 

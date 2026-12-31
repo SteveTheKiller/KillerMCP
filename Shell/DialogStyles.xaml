@@ -34,7 +34,7 @@
                             <c:BrandPane x:Name="Brand" Version="{TemplateBinding Version}"/>
                             <Grid Grid.Column="1" Margin="8">
                                 <Border Background="{DynamicResource BackgroundBrush}" CornerRadius="{DynamicResource PanelCornerRadius}"><Border.Effect><DropShadowEffect Color="Black" BlurRadius="14" ShadowDepth="3" Direction="270" Opacity="0.72" RenderingBias="Quality"/></Border.Effect></Border>
-                                <Border Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PanelCornerRadius}">
+                                <Border Background="{DynamicResource PaneBrush}" c:PaneEdge.Line="{DynamicResource PaneBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource PanelCornerRadius}">
                                     <Grid>
                                         <Border Background="{TemplateBinding Grain}" CornerRadius="{DynamicResource PanelCornerRadius}" IsHitTestVisible="False" Opacity="0.24"/>
                                         <ContentPresenter Margin="{TemplateBinding Padding}"/>

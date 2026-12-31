@@ -81,21 +81,27 @@ internal sealed class TrayIcon : IDisposable
         return IntPtr.Zero;
     }
 
-    private void ShowMenu()
+    private ContextMenu BuildMenu()
     {
         var menu = new ContextMenu { Placement = PlacementMode.MousePoint };
         KillerMCP.Localization.LocalizedWindow.Apply(menu);
-        MenuItem Item(string header, Action click)
+        MenuItem Item(string icon, string header, Action click)
         {
-            var item = new MenuItem { Header = header };
+            var item = new MenuItem { Icon = icon, Header = header };
             item.Click += (_, _) => click();
             menu.Items.Add(item);
             return item;
         }
-        Item(KillerMCP.Localization.Loc.Get("Str_Tray_Open"), () => OpenRequested?.Invoke()).FontWeight = FontWeights.SemiBold;
-        Item(KillerMCP.Localization.Loc.Get("Str_Tray_Notes"), () => ReleaseNotesRequested?.Invoke());
+        Item("\uE8A7", KillerMCP.Localization.Loc.Get("Str_Tray_Open"), () => OpenRequested?.Invoke()).FontWeight = FontWeights.SemiBold;
+        Item("\uE789", KillerMCP.Localization.Loc.Get("Str_Tray_Notes"), () => ReleaseNotesRequested?.Invoke());
         menu.Items.Add(new Separator());
-        Item(KillerMCP.Localization.Loc.Get("Str_Tray_Exit"), () => ExitRequested?.Invoke());
+        Item("\uE7E8", KillerMCP.Localization.Loc.Get("Str_Tray_Exit"), () => ExitRequested?.Invoke());
+        return menu;
+    }
+
+    private void ShowMenu()
+    {
+        var menu = BuildMenu();
         // The menu closes on an outside click only when this process owns the foreground.
         SetForegroundWindow(_source.Handle);
         menu.IsOpen = true;
