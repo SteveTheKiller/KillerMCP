@@ -1,8 +1,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:c="clr-namespace:KillerMCP.Controls">
-    <!-- What the notifier's windows and setup share: the theme, the fonts, the two buttons, the dropdown and the scrollbar.
-         They look like KillerUI's (Controls.xaml: PrimaryButton, SurfaceButton, ComboBox, ScrollBar) in the one theme KillerMCP has. -->
+    <!-- What the notifier's windows and setup share: the theme, the fonts, the buttons, the dropdown and the scrollbar.
+         They look like KillerUI's (Controls.xaml: PrimaryButton, SurfaceButton, OverlayCloseButton, ComboBox, ScrollBar) in the one theme KillerMCP has. -->
     <ResourceDictionary.MergedDictionaries>
         <c:PaperTheme/>
     </ResourceDictionary.MergedDictionaries>
@@ -68,6 +68,37 @@
                             <Setter TargetName="border" Property="Lifted" Value="False"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The X that closes a window, like the kit's OverlayCloseButton: red, and white on a small red piece under the pointer. The piece draws
+         the X itself. Where nothing is cut, in a contrast theme, the X is a letter. -->
+    <Style x:Key="DialogCloseButton" TargetType="Button">
+        <Setter Property="Width" Value="26"/>
+        <Setter Property="Height" Value="26"/>
+        <Setter Property="Foreground" Value="{DynamicResource CloseMarkBrush}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <c:CutFace x:Name="piece" Width="17" Height="17" HorizontalAlignment="Center" VerticalAlignment="Center" Cross="{TemplateBinding Foreground}"/>
+                        <TextBlock Text="&#x2715;" FontSize="11" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{DynamicResource UncutVisibility}"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="White"/>
+                            <Setter TargetName="piece" Property="Background" Value="{DynamicResource CloseRedBrush}"/>
+                            <Setter TargetName="piece" Property="Lifted" Value="True"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter Property="Foreground" Value="White"/>
+                            <Setter TargetName="piece" Property="Background" Value="{DynamicResource CloseRedPressedBrush}"/>
+                            <Setter TargetName="piece" Property="Lifted" Value="False"/>
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

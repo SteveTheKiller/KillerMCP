@@ -38,7 +38,7 @@
                                     <Grid>
                                         <Border Background="{TemplateBinding Grain}" CornerRadius="{DynamicResource PanelCornerRadius}" IsHitTestVisible="False" Opacity="0.24"/>
                                         <ContentPresenter Margin="{TemplateBinding Padding}"/>
-                                        <Button Width="26" Height="26" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0" Background="Transparent" BorderThickness="0" Cursor="Hand" IsCancel="True" Command="ApplicationCommands.Close" ToolTip="{loc:Text Str_Close}" AutomationProperties.Name="{loc:Text Str_Close}"><Button.Template><ControlTemplate TargetType="Button"><Border Background="Transparent"><TextBlock x:Name="CloseGlyph" Text="&#x2715;" FontSize="11" Foreground="{DynamicResource MutedTextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CloseGlyph" Property="Foreground" Value="#e04444"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Button.Template></Button>
+                                        <Button Style="{StaticResource DialogCloseButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0" IsCancel="True" Command="ApplicationCommands.Close" ToolTip="{loc:Text Str_Close}" AutomationProperties.Name="{loc:Text Str_Close}"/>
                                     </Grid>
                                 </Border>
                             </Grid>

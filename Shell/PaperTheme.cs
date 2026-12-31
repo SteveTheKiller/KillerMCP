@@ -27,12 +27,16 @@ namespace KillerMCP.Controls
             this["ToolHoverFaceBrush"] = ColorContrast.ToolHover(this);
             this["OutlineTextBrush"] = this["OutlineBtnBrush"];
             this["OutlineFaceBrush"] = this["OutlineHoverBrush"] = this["OutlineRestBrush"] = Brushes.Transparent;
-            this["PrimaryFillBrush"] = this["PrimaryButtonFaceBrush"] = Fill(((SolidColorBrush)this["PrimaryBrush"]).Color);
-            this["PrimaryButtonTextBrush"] = this["OnPrimaryBrush"];
-            InkTheme.Finish(this);
+            this["PrimaryFillBrush"] = Fill(((SolidColorBrush)this["PrimaryBrush"]).Color);
+            this["DangerRed"] = new SolidColorBrush(Color.FromRgb(0xE0, 0x44, 0x44));   // the X that closes, as in the kit's ThemeManager
+            InkTheme.Finish(this);   // the main button gets the selection's gradient here
 
-            // Windows' contrast themes get straight edges, as in every Killer app.
-            if (SystemParameters.HighContrast) this["CutPaper"] = false;
+            // Windows' contrast themes get straight edges, as in every Killer app, and an X that is a letter.
+            if (SystemParameters.HighContrast)
+            {
+                this["CutPaper"] = false;
+                this["UncutVisibility"] = Visibility.Visible;
+            }
             // What isn't cut has square corners, windows too.
             this["WindowCornerRadius"] = this["PanelCornerRadius"] = this["ControlCornerRadius"] = this["SmallCornerRadius"] = new CornerRadius(0);
             this["GrainTileBrush"] = CreateGrain();
