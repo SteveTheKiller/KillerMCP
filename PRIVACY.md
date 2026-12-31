@@ -1,6 +1,6 @@
 # KillerMCP privacy policy
 
-Last updated: December 29, 2026
+Last updated: December 31, 2026
 
 This policy covers KillerMCP for Windows and Linux and its Claude plugin. Steve the Killer operates KillerMCP. The hosted KillerTools server at mcp.killertools.net has its own [privacy policy](https://mcp.killertools.net/privacy).
 
@@ -18,7 +18,7 @@ KillerMCP contacts a service only when it checks for updates or when a tool you 
 - **Domain lookups:** DNS lookups go to Cloudflare DNS over HTTPS, and a comparison also asks Google Public DNS. Registration lookups go to IANA's RDAP bootstrap file and the public RDAP server for the domain.
 - **IP address lookups:** An address you look up goes to the registry that manages it, such as ARIN or RIPE NCC. Your own address comes from a small KillerTools service that runs on Cloudflare. It sees your address and the provider and approximate place Cloudflare has for it, sends them back, and keeps nothing.
 - **Speed test:** The KillerTools speed test exchanges random test data with Cloudflare's speed test server, `speed.cloudflare.com`. With a KillerScan that keeps speed tests, the result is also saved in its History on your computer, unless you turn that off.
-- **CVE lookups:** Your search text goes to the KillerTools NVD proxy, which queries the National Vulnerability Database.
+- **CVE lookups:** Your search text goes to the KillerTools NVD proxy, which queries the National Vulnerability Database. Unless it is several words, a named exploit or a CVE that database has, it also goes to GitHub.
 - **GIF search:** Your search text goes to the KillerTools GIF proxy, which queries a GIF search provider.
 - **Timestamp servers:** When you sign a PDF with a trusted timestamp, KillerPDF sends a hash of the signature to the timestamp server, either its default or the public `https` server you name. The document itself is not sent.
 - **KillerScan:** KillerScan contacts the hosts and networks you ask it to probe. Ping, trace route and watch can reach public hosts. Scans, probes and diagnose stay on this PC and private networks unless a scan target is in a saved Location. It can refresh its MAC vendor list from the public Nmap and Wireshark data files.

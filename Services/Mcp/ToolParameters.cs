@@ -175,7 +175,7 @@ internal static class ToolParameters
         ["lookup_ip_address.address"] = "IPv4 or IPv6 address, such as 8.8.8.8. This computer's own public address when omitted.",
         ["test_internet_speed.saveToHistory"] = "Save the result in KillerScan's History. True when omitted.",
         ["test_internet_speed.location"] = "Saved KillerScan Location to keep the result in, by name or ID. KillerScan picks the one that fits this network when omitted, and the answer names it.",
-        ["lookup_cve.query"] = "CVE ID such as CVE-2021-44228, or search words",
+        ["lookup_cve.query"] = "CVE number such as CVE-2021-44228, GHSA number, one package or project name, owner/repository, or search words. GitHub is not searched by several words.",
         ["generate_spf_record.providers"] = "Mail services that send for the domain, by name, such as Microsoft 365 or SendGrid, or as an SPF term, such as include:_spf.example.com",
         ["generate_spf_record.ipAddresses"] = "IPv4 or IPv6 addresses allowed to send",
         ["generate_spf_record.enforcement"] = "Result for other senders: -all fails, ~all soft-fails, ?all is neutral. -all when omitted.",

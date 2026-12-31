@@ -44,6 +44,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 - `lookup_ip_address` shows who an IP address belongs to, or your own public address, provider and approximate city.
 - `test_internet_speed` measures download, upload, and latency idle and under load. With KillerScan 2.1.0 or later it saves the result in its History.
+- `lookup_cve` also finds GitHub security advisories, including those without a CVE number.
 - `compare_dns_resolvers` asks Cloudflare and Google for the same record and says whether they agree.
 - On Windows, Connect AI apps in the Start menu connects or disconnects each AI app, and KillerMCP asks about new ones.
 - Your agent can connect or disconnect an AI app too. On Linux, `killermcp-configure` does it for a single app.
