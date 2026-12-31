@@ -41,6 +41,11 @@ internal static class ProtectedReadReviewChecks
             Path.Combine(Path.GetTempPath(), "project", ".agents", "mcp_config.json"), Path.Combine(Path.GetTempPath(), "project", "_agents", "mcp_config.json"),
             Path.Combine(Path.GetTempPath(), "project", "_agent", "mcp_config.json"), Path.Combine(home, ".gemini", "config", "mcp_config.json.killermcp-recovery"),
             Path.Combine(home, ".codex", "config.toml.killervibes-recovery"),
+            Path.Combine(home, ".copilot", "mcp-config.json"), Path.Combine(home, ".copilot", "mcp-config.json.killermcp-recovery"),
+            // The Claude Desktop that Windows installs as a package keeps the same folder in its own place.
+            Path.Combine(local, "Packages", "Claude_test", "LocalCache", "Roaming", "Claude", "claude_desktop_config.json"),
+            Path.Combine(local, "Packages", "Claude_test", "LocalCache", "Roaming", "Claude", "Local Storage", "leveldb", "000003.log"),
+            Path.Combine(local, "packages", "claude_test", "localcache", "roaming", "claude"),
             Path.Combine(roaming, "Code", "User", "mcp.json"), Path.Combine(roaming, "Code - Insiders", "User", "mcp.json"),
             // Claude Desktop keeps a browser profile, like the browser User Data folders.
             Path.Combine(roaming, "Claude", "Local Storage", "leveldb", "000003.log"),
@@ -69,7 +74,9 @@ internal static class ProtectedReadReviewChecks
             if (method.Invoke(null, new object[] { path }) is null) throw new Exception("Credential read accepted: " + path);
         foreach (var path in new[] { Path.Combine(Path.GetTempPath(), "project", ".env.example"), Path.Combine(Path.GetTempPath(), "project", "notes.env.txt"), Path.Combine(home, ".sshrc-notes.txt"), Path.Combine(home, "Documents", "aws.txt"),
             Path.Combine(home, ".claude", "CLAUDE.md"), Path.Combine(home, ".codex", "AGENTS.md"), Path.Combine(home, ".gemini", "config", "plugins", "example", "rules", "AGENTS.md"), Path.Combine(roaming, "Code", "User", "settings.json"), Path.Combine(home, "Documents", ".claude.json.backup"),
-            Path.Combine(Path.GetTempPath(), "repo", ".git", "HEAD"), Path.Combine(Path.GetTempPath(), "repo", "config"), Path.Combine(home, ".gradle", "init.gradle") })
+            Path.Combine(Path.GetTempPath(), "repo", ".git", "HEAD"), Path.Combine(Path.GetTempPath(), "repo", "config"), Path.Combine(home, ".gradle", "init.gradle"),
+            // Programs that the packaged Claude Desktop starts keep their temporary files here.
+            Path.Combine(local, "Packages", "Claude_test", "LocalCache", "Local", "Temp", "x.txt"), Path.Combine(local, "Packages", "Other_test", "LocalCache", "Roaming", "Claude", "x.txt"), Path.Combine(home, ".copilot", "instructions.md") })
             if (method.Invoke(null, new object[] { path }) is not null) throw new Exception("Ordinary read refused as a credential: " + path);
         if (!AgentPaths.IsCredentialLocation(Path.Combine(home, ".ssh", "known_hosts")) || AgentPaths.IsCredentialLocation(Path.Combine(home, "Documents", "x.txt")))
             throw new Exception("Search result filter does not match the credential list.");

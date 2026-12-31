@@ -306,7 +306,7 @@ public static class AgentPaths
         var roaming = UserFolders.Get(Environment.SpecialFolder.ApplicationData);
         foreach (var name in new[] { ".git-credentials", ".netrc", "_netrc", ".npmrc", ".pypirc", Path.Combine(".claude", ".credentials.json"), Path.Combine(".codex", "auth.json"), Path.Combine(".gemini", "oauth_creds.json"),
             // Agent and MCP client settings keep server tokens in their env blocks.
-            ".claude.json", Path.Combine(".cursor", "mcp.json"), Path.Combine(".codeium", "windsurf", "mcp_config.json"),
+            ".claude.json", Path.Combine(".cursor", "mcp.json"), Path.Combine(".copilot", "mcp-config.json"), Path.Combine(".codeium", "windsurf", "mcp_config.json"),
             Path.Combine(".codex", "config.toml"), Path.Combine(".gemini", "settings.json"),
             Path.Combine(".gemini", "config", "mcp_config.json"), Path.Combine(".gemini", "antigravity", "mcp_config.json"),
             Path.Combine(".gemini", "google_accounts.json"),
@@ -366,7 +366,18 @@ public static class AgentPaths
         // keep their own copies further down in .git.
         if ((name.Equals("config", StringComparison.OrdinalIgnoreCase) || name.Equals("config.worktree", StringComparison.OrdinalIgnoreCase))
             && Path.GetDirectoryName(full) is { } parent && parent.Split(Path.DirectorySeparatorChar).Contains(".git", StringComparer.OrdinalIgnoreCase)) return true;
-        return CredentialFolders().Any(folder => IsInside(full, folder));
+        return CredentialFolders().Any(folder => IsInside(full, folder)) || IsPackagedClaudeDesktop(full);
+    }
+
+    // The Claude Desktop that Windows installs as a package keeps its roaming folder inside its own package folder.
+    private static bool IsPackagedClaudeDesktop(string full)
+    {
+        if (!OperatingSystem.IsWindows()) return false;
+        var packages = Path.Combine(UserFolders.Get(Environment.SpecialFolder.LocalApplicationData), "Packages");
+        if (!IsInside(full, packages)) return false;
+        return Path.GetRelativePath(packages, full).Split(Path.DirectorySeparatorChar) is [var package, var cache, var roaming, var claude, ..]
+            && package.StartsWith("Claude_", StringComparison.OrdinalIgnoreCase) && cache.Equals("LocalCache", StringComparison.OrdinalIgnoreCase)
+            && roaming.Equals("Roaming", StringComparison.OrdinalIgnoreCase) && claude.Equals("Claude", StringComparison.OrdinalIgnoreCase);
     }
 
     // Package managers and git read these from a project folder as well as from the home folder, and a sign-in is

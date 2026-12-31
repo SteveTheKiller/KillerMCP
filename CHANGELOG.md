@@ -10,7 +10,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ### Security
 
-- File reads and searches refuse private keys and saved sign-ins, such as `id_rsa`, `.npmrc` and `.git-credentials`, in every folder.
+- File reads and searches refuse private keys and saved sign-ins, such as `id_rsa`, `.npmrc` and `.git-credentials`, in every folder, and the settings of GitHub Copilot and the packaged Claude Desktop.
 
 ### Fixed
 
