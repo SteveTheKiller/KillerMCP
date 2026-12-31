@@ -217,6 +217,16 @@ internal static class AiAppWindowChecks
         Pump();
         Equal("Connect", Row(window, 1));
 
+        // Without the Codex program nobody can see whether the command was run, so the window doesn't say that it wasn't.
+        var command = AppStep.From("Codex", new Dictionary<string, object?> { ["reason"] = "codexNotFound", ["action"] = "run", ["command"] = "codex mcp add killermcp" });
+        var script = new Fake { Apps = new[] { new AiApp("Codex", AiAppState.NeedsAttention, "Run it.", command) } };
+        var other = Opened(script);
+        Press(other, 0);
+        Pump();
+        Equal("Check again+Copy", Row(other, 0));
+        Equal(false, Says(other, "Nothing has changed yet."));
+        other.Close();
+
         // An app installed meanwhile moves up. The others keep their rows.
         var list = (ItemsControl)window.FindName("AppList");
         object first = list.Items[0];

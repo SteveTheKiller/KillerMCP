@@ -86,7 +86,7 @@ public partial class AiAppsWindow : DialogWindow
         {
             var step = row.Step;
             Place(await _apps.StatusAsync());
-            if (row.Step == step) row.Said = Loc.Get("Str_Ai_NotYet");
+            if (row.Step == step && step?.ShowsWhenDone == true) row.Said = Loc.Get("Str_Ai_NotYet");
         }
         catch (Exception exception) { row.Said = exception.Message; }   // The step stays.
     });

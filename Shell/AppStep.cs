@@ -27,6 +27,9 @@ namespace KillerMCP.Localization
         public string? Entry { get; private set; }
         /// <summary>The app's settings file, when the user has to change it.</summary>
         public string? Settings { get; private set; }
+        /// <summary>Looking again shows whether the user has done it. After a command for Codex it doesn't, because the program that
+        /// could tell wasn't found.</summary>
+        public bool ShowsWhenDone { get; private set; } = true;
         /// <summary>The app could not be changed, and nothing the user does in this window helps.</summary>
         public bool Failed { get; private set; }
         /// <summary>The user can do something about it, here and now.</summary>
@@ -46,7 +49,7 @@ namespace KillerMCP.Localization
                 "edit" => Loc.Translate(Field("note") ?? string.Empty),
                 _ => null,
             };
-            return text == null ? null : new AppStep(app, text) { Entry = Field("entry") ?? Field("command"), Settings = Field("settings") };
+            return text == null ? null : new AppStep(app, text) { Entry = Field("entry") ?? Field("command"), Settings = Field("settings"), ShowsWhenDone = Field("action") != "run" };
         }
 
         /// <param name="message">In English and as it was sent, because a translated one has invisible marks in its paths.</param>
