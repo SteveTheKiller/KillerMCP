@@ -25,6 +25,8 @@ internal static class SetupMessageChecks
             ("the uninstall message promises a list of clients only when it has one", UninstallList),
             ("a setup window that grows stays above the taskbar", AboveTaskbar),
             ("a message too long for the screen can be read with the keyboard", KeyboardScroll),
+            ("the Start menu entry works for an account name in any letters", StartMenuChecks.EveryLetter),
+            ("a Start menu entry made the old way is replaced and removed", StartMenuChecks.MadeBefore),
         })
         {
             try { check(); Console.WriteLine("PASS " + name); }
