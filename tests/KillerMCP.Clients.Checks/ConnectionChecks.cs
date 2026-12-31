@@ -19,7 +19,7 @@ internal static class ConnectionChecks
         OneQuestionADay(Folder(scratch, "questions"));
         TestRunsKeepNoChoices(Folder(scratch, "redirected"));
         Commands(Folder(scratch, "commands"));
-        if (OperatingSystem.IsWindows()) LettersOutsideAscii(Folder(scratch, "letters"));
+        if (OperatingSystem.IsWindows()) foreach (var name in new[] { "J\u00FCrgen", "\u0141ukasz" }) LettersOutsideAscii(Folder(scratch, "letters"), name);
     }
 
     private static void EntryWithoutArguments(string root)
@@ -340,9 +340,9 @@ internal static class ConnectionChecks
 
     // A program that starts the configurator reads UTF-8, whatever code page the console has. On a computer whose own code
     // page is UTF-8 the difference would not show, so the console gets another one first.
-    private static void LettersOutsideAscii(string root)
+    private static void LettersOutsideAscii(string root, string account)
     {
-        var folder = Folder(root, "J\u00FCrgen");
+        var folder = Folder(root, account);
         foreach (var file in Directory.GetFiles(AppContext.BaseDirectory)) File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
         var settings = new Dictionary<string, string>();
         foreach (var client in new[] { "CLAUDE", "CURSOR", "COPILOT", "GEMINI", "ANTIGRAVITY", "WINDSURF", "CLAUDE_DESKTOP" })
@@ -379,14 +379,19 @@ internal static class ConnectionChecks
         Equal("connected", JsonNode.Parse(Run("status --json").Output)!["apps"]!.AsArray().Single(app => app!["name"]!.GetValue<string>() == "Codex")!["state"]!.GetValue<string>());
         Equal((0, "KillerMCP was removed from Codex. Restart Codex to finish.", string.Empty), Run("disconnect Codex"));
 
-        // Setup takes the whole install back when register fails.
+        // Setup takes the whole install back when register fails, and shows its warnings.
         Directory.Delete(settings["KILLERMCP_TEST_CURSOR_CONFIG"]);
         File.Delete(settings["KILLERMCP_TEST_AI_APPS"]);
         string InCodex() => JsonNode.Parse(Run("status --json").Output)!["apps"]!.AsArray().Single(app => app!["name"]!.GetValue<string>() == "Codex")!["state"]!.GetValue<string>();
         foreach (var (command, state) in new[] { ("register", "connected"), ("unregister", "notConnected") })
         {
+            // One file has a comment, which rewriting would lose, and the other isn't finished, so both are left to the user.
+            var settingsFile = settings["KILLERMCP_TEST_CURSOR_CONFIG"];
+            File.WriteAllText(settingsFile, command == "register" ? "{ /* mine */ }" : "{");
             var setup = Run($"{command} \"{Path.Combine(folder, "KillerMCP.exe")}\"");
             Equal((command, 0, state), (command, setup.Code, InCodex()));
+            var warning = setup.Output.Split('\n').Single(line => line.StartsWith("Warning: Cursor", StringComparison.Ordinal));
+            Equal(warning, warning.Contains(settingsFile, StringComparison.Ordinal) ? warning : "a warning that names " + settingsFile);
         }
     }
 

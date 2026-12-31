@@ -13,6 +13,7 @@ if (args.Length == 2 && args[0] == "disconnect")
     using (var error = Console.OpenStandardError()) error.Write(reason, 0, reason.Length);
     Environment.Exit(1);
 }
+if (SetupTextChecks.Serve(args)) return 0;
 
 // Setup reads, hashes and deletes only what is inside the installation folder, whatever the manifest lists
 // and whatever links sit in the folder. These checks run on .NET Framework 4.8, as setup does.
@@ -29,6 +30,7 @@ try
     ClientAccessChecks.Run();
     TranslationChecks.Run();
     AiAppsChecks.Run(Path.Combine(root, "ai-apps"));
+    SetupTextChecks.Run(Path.Combine(root, "text"));
 
     // The repair approval shows what the agent chose: the target, the tier and the exact command.
     var approval = KillerMCP.Notify.RepairApprovalText.Parse(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(new JavaScriptSerializer().Serialize(new Dictionary<string, object>

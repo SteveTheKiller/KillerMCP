@@ -24,6 +24,7 @@
     <Compile Include="../../installer/ScreenRoom.cs" Link="ScreenRoom.cs" />
     <Compile Include="../../installer/SetupApplication.cs" Link="SetupApplication.cs" />
     <Compile Include="../../installer/SetupCopy.cs" Link="SetupCopy.cs" />
+    <Compile Include="../../installer/SetupText.cs" Link="SetupText.cs" />
     <Compile Include="../../installer/UpdatePreferences.cs" Link="UpdatePreferences.cs" />
     <Compile Include="../../Shell/RepairApprovalText.cs" Link="RepairApprovalText.cs" />
     <Compile Include="../../Shell/ApprovalTranslation.cs" Link="ApprovalTranslation.cs" />

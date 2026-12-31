@@ -43,6 +43,7 @@ namespace KillerMCP.Setup
         private static int Main(string[] args)
         {
             KillerMCP.Signing.NativeLoadSafety.Apply();
+            SetupText.PrepareErrors();
             KillerFamily.Accessibility.AccessibleControls.Initialize();
             KillerMCP.Controls.SharpEdges.Install();
             string? testRoot = TestRoot();
@@ -323,16 +324,7 @@ namespace KillerMCP.Setup
             string executable = Path.Combine(destination, "KillerMCP.exe");
             if (ElevatedConfigurationWarning(ClientAccessRule.Read(), TestRoot() is not null, action, executable) is { } skipped) return skipped;
             string configurator = Path.Combine(destination, "KillerMCP.Configure.exe");
-            var start = new ProcessStartInfo(configurator)
-            {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                WorkingDirectory = destination,
-                Arguments = action + " " + Quote(executable),
-            };
-            using (Process? process = Process.Start(start))
+            using (Process? process = Process.Start(SetupText.Configurator(configurator, action + " " + Quote(executable), destination)))
             {
                 if (process == null) throw new InvalidOperationException("KillerMCP client configuration did not start.");
                 // Both streams are read at once, so a configurator that fills one cannot stall on the other
