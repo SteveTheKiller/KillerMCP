@@ -147,7 +147,7 @@ namespace KillerFamily.Controls
         }
 
         // The code of the text that was there must not outlive it.
-        private void SourceChanged() { _words = null; _inked = false; ClearValue(CodeProperty); ClearValue(InkProperty); Again(this, default); }
+        private void SourceChanged() { _words = null; _looked = false; _inked = false; ClearValue(CodeProperty); ClearValue(InkProperty); Again(this, default); }
 
         /// <summary>The name of the drawing it shows now, or null when what is inside shows.</summary>
         internal string? Drawn
@@ -167,6 +167,7 @@ namespace KillerFamily.Controls
         // A text inside, which can lie in a panel. Looked for once, and again when there is another child or source.
         private TextBlock? _words;
         private object? _child;
+        private bool _looked;
 
         private TextBlock? Words()
         {
@@ -191,6 +192,7 @@ namespace KillerFamily.Controls
         protected override Size MeasureOverride(Size constraint)
         {
             Words();
+            _looked = true;
             bool drawn = Drawn is not null;
             Hide(drawn);
             if (drawn)
@@ -234,6 +236,8 @@ namespace KillerFamily.Controls
         protected override void OnRender(DrawingContext dc)
         {
             base.OnRender(dc);
+            // Avalonia draws a control that isn't shown too, without measuring it, and allows no new binding while it draws.
+            if (!_looked || !ReferenceEquals(_child, Child) || OneColor && !_inked) return;
             if (Drawn is not { } name) return;
             double edge = Edge, left = (RenderSize.Width - edge) / 2, top = (RenderSize.Height - edge) / 2;
 #if NET48 || WINDOWS
@@ -366,12 +370,13 @@ namespace KillerFamily.Controls
             }
             var look = new Shapes { Body = Read(shape.Body)!, Light = Read(shape.Light), Over = Read(shape.Over), OverLight = Read(shape.OverLight), Mark = Read(shape.Mark) };
             if (look.Mark is not null) look.MarkColor = Solid(shape.MarkColor);
-            look.Flat = Flat(look);
+            look.Flat = Flat(look, name);
             return Ready[(name, mirrored)] = look;
         }
 
         // One color: the light parts are holes, and a gap of one unit is around a shape that lies over another.
-        private static Geometry Flat(Shapes look)
+        // So is a sign's mark. The dot of a recording keeps its ring, and a dot that is all there is stays whole.
+        private static Geometry Flat(Shapes look, string name)
         {
             Geometry flat = look.Body;
             if (look.Light is not null) flat = Combined(GeometryCombineMode.Exclude, flat, look.Light);
@@ -380,7 +385,12 @@ namespace KillerFamily.Controls
                 flat = Combined(GeometryCombineMode.Exclude, flat, Combined(GeometryCombineMode.Union, look.Over, Widened(look.Over)));
                 flat = Combined(GeometryCombineMode.Union, flat, look.OverLight is null ? look.Over : Combined(GeometryCombineMode.Exclude, look.Over, look.OverLight));
             }
-            if (look.Mark is not null) flat = Combined(GeometryCombineMode.Union, flat, look.Mark);
+            if (look.Mark is not null && !name.StartsWith("dot-", StringComparison.Ordinal))
+            {
+                bool ring = name == "record";
+                flat = Combined(GeometryCombineMode.Exclude, flat, ring ? Combined(GeometryCombineMode.Union, look.Mark, Widened(look.Mark)) : look.Mark);
+                if (ring) flat = Combined(GeometryCombineMode.Union, flat, look.Mark);
+            }
             flat.Freeze();
             return flat;
         }

@@ -493,13 +493,9 @@ namespace KillerMCP.Controls
             "Line", typeof(Brush), typeof(PaneEdge), new PropertyMetadata(null, OnChanged));
 #else
         // XAML sets it, and there that takes a property that says its type.
-        public static readonly Avalonia.AttachedProperty<Avalonia.Media.IBrush?> LineProperty = Attached();
-        private static Avalonia.AttachedProperty<Avalonia.Media.IBrush?> Attached()
-        {
-            var line = Avalonia.AvaloniaProperty.RegisterAttached<PaneEdge, Avalonia.StyledElement, Avalonia.Media.IBrush?>("Line");
-            line.Changed.AddClassHandler<Avalonia.StyledElement>((on, _) => { if (on is FrameworkElement pane) Follow(pane); });
-            return line;
-        }
+        public static readonly Avalonia.AttachedProperty<Avalonia.Media.IBrush?> LineProperty =
+            Avalonia.AvaloniaProperty.RegisterAttached<PaneEdge, Avalonia.StyledElement, Avalonia.Media.IBrush?>("Line");
+        static PaneEdge() => LineProperty.Changed.AddClassHandler<Avalonia.StyledElement>((on, _) => { if (on is FrameworkElement pane) Follow(pane); });
 #endif
         public static Brush? GetLine(DependencyObject pane) => pane.GetValue(LineProperty) as Brush;
         public static void SetLine(DependencyObject pane, Brush? value) => pane.SetValue(LineProperty, value);
