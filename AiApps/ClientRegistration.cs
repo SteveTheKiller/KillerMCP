@@ -20,6 +20,8 @@ public sealed class ClientRegistration(McpServerEntry entry)
     private const long MaxSettingsBytes = 16 * 1024 * 1024;
     // The settings belong to other apps, so text in their entries is written back as it was instead of escaped.
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    // An entry the user pastes has the path's own letters too, on one line, because every message is one line.
+    private static readonly JsonSerializerOptions OneLine = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     // Tests use this to change a settings file between reading it and replacing it.
     internal static Action<string>? BeforeReplace { get; set; }
@@ -85,7 +87,7 @@ public sealed class ClientRegistration(McpServerEntry entry)
         {
             if (servers.TryGetPropertyValue(serverName, out var current) && Matches(current, executablePath, includeStdioType) && (serverName == entry.Name || !servers.ContainsKey(entry.Name)))
                 return (null, $"{clientName} already has the correct {entry.DisplayName} connection.");
-            throw new CommentedSettingsException($"{clientName} settings at {configurationPath} contain comments, so {entry.DisplayName} left them unchanged. Add this entry inside \"mcpServers\": \"{serverName}\": {Registration(executablePath, includeStdioType).ToJsonString()}");
+            throw new CommentedSettingsException($"{clientName} settings at {configurationPath} contain comments, so {entry.DisplayName} left them unchanged. Add this entry inside \"mcpServers\": \"{serverName}\": {Registration(executablePath, includeStdioType).ToJsonString(OneLine)}");
         }
         if (serverName != entry.Name && servers.TryGetPropertyValue(entry.Name, out var oldEntry))
         {
