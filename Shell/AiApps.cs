@@ -10,7 +10,6 @@ using KillerMCP.Localization;
 
 namespace KillerMCP.Notify
 {
-    /// <summary>In the order the list shows them.</summary>
     public enum AiAppState { Connected, NotConnected, NeedsAttention, NotInstalled }
 
     /// <summary>One AI app and where it stands with KillerMCP.</summary>
@@ -43,8 +42,8 @@ namespace KillerMCP.Notify
         /// <summary>The app as KillerMCP spells it, or null for anything else, so no other text ever gets into a window or a command.</summary>
         internal static string? Known(string? name) => Names.FirstOrDefault(known => string.Equals(known, name, StringComparison.OrdinalIgnoreCase));
 
-        /// <summary>Reads the answer of status --json: connected apps first, then the ones to connect, then the ones that need a
-        /// look, then the ones that aren't here, each group by name.</summary>
+        /// <summary>Reads the answer of status --json: first the apps on this computer, whatever their state, then the ones that
+        /// aren't here, each group by name. An app that is connected or disconnected therefore keeps its place.</summary>
         internal static IReadOnlyList<AiApp> Parse(string json)
         {
             try
@@ -53,7 +52,7 @@ namespace KillerMCP.Notify
                 if (answer == null || !Equals(answer["formatVersion"], 1)) throw Unreadable();
                 return ((System.Collections.IEnumerable)answer["apps"]!).Cast<Dictionary<string, object?>>()
                     .Select(app => new AiApp(Known((string?)app["name"]) ?? throw Unreadable(), State((string?)app["state"]), app["note"] as string))
-                    .OrderBy(app => app.State).ThenBy(app => app.Name, StringComparer.Ordinal).ToArray();
+                    .OrderBy(app => app.State == AiAppState.NotInstalled).ThenBy(app => app.Name, StringComparer.Ordinal).ToArray();
             }
             catch (Exception exception) when (exception is ArgumentException || exception is KeyNotFoundException || exception is InvalidCastException || exception is NullReferenceException)
             {
