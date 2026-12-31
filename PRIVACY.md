@@ -8,7 +8,7 @@ This policy covers KillerMCP for Windows and Linux and its Claude plugin. Steve 
 
 KillerMCP runs on your computer, and it sends your tool arguments, files, notes and results nowhere itself unless a tool you call needs a network service, as described below.
 
-Tool results do go back to the agent client you connected KillerMCP to, such as Claude, Codex or Gemini CLI, because that is how the agent uses them. A file read, note, screenshot path or scan report returned by a tool is then part of your conversation, and the client may send it to its AI provider under that provider's policy. Choose what you let an agent read accordingly. KillerMCP never lets an agent read SSH keys, cloud and developer credential files, browser profiles, Windows credential stores, agent sign-in files or `.env` files. The only requests that reach servers Steve the Killer runs are the CVE and GIF searches, which pass through his proxies, and the KillerScan speed test.
+Tool results do go back to the agent client you connected KillerMCP to, such as Claude, Codex or Gemini CLI, because that is how the agent uses them. A file read, note, screenshot path or scan report returned by a tool is then part of your conversation, and the client may send it to its AI provider under that provider's policy. Choose what you let an agent read accordingly. KillerMCP never lets an agent read SSH keys, cloud and developer credential files, browser profiles, Windows credential stores, agent sign-in files or `.env` files. The only requests that reach servers Steve the Killer runs are the CVE and GIF searches, which pass through his proxies, and the lookup of your own IP address.
 
 ## Network services KillerMCP contacts
 
@@ -16,7 +16,7 @@ KillerMCP contacts a service only when it checks for updates or when a tool you 
 
 - **GitHub:** KillerMCP checks the GitHub releases API for updates and downloads updates from GitHub releases. The KillerScripts tool reads its script list from GitHub. The Killer modules tool searches an embedded module catalog on your computer.
 - **Domain lookups:** DNS lookups go to Cloudflare DNS over HTTPS, and a comparison also asks Google Public DNS. Registration lookups go to IANA's RDAP bootstrap file and the public RDAP server for the domain.
-- **IP address lookups:** An address you look up goes to the registry that manages it, such as ARIN or RIPE NCC. Your own address comes from a small KillerTools service that runs on Cloudflare. It sees your address and the provider and approximate place Cloudflare has for it, sends them back, and keeps nothing.
+- **IP address lookups:** An address you look up goes to the registry that manages it, such as ARIN or RIPE NCC. KillerMCP finds that registry in IANA's public list, which doesn't get the address. Your own address comes from a small KillerTools service that runs on Cloudflare. It sees your address and the provider and approximate place Cloudflare has for it, sends them back, and keeps nothing.
 - **Speed test:** The KillerTools speed test exchanges random test data with Cloudflare's speed test server, `speed.cloudflare.com`. With a KillerScan that keeps speed tests, the result is also saved in its History on your computer, unless you turn that off.
 - **CVE lookups:** Your search text goes to the KillerTools NVD proxy, which queries the National Vulnerability Database. Unless it is several words, a named exploit or a CVE that database has, it also goes to GitHub.
 - **GIF search:** Your search text goes to the KillerTools GIF proxy, which queries a GIF search provider.

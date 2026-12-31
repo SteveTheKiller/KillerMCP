@@ -3,7 +3,8 @@ using System.Runtime.Versioning;
 namespace KillerMCP;
 
 /// <summary>Opens the window that asks whether KillerMCP may connect an AI app it found. The configurator decides which app and
-/// when, at most one question a day, so it doesn't matter how many hosts look. The update choices have no say in it.</summary>
+/// when, so it doesn't matter how many hosts look. A question without an answer comes again after a day at the earliest, and after
+/// an answer the next app can be asked about. The update choices have no say in it.</summary>
 internal static class AiAppOffer
 {
     // A host that lives for a moment, such as a client looking for tools, asks nothing.
