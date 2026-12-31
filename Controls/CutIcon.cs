@@ -243,6 +243,10 @@ namespace KillerFamily.Controls
 #if NET48 || WINDOWS
             // Its sides stand on whole pixels wherever it comes to lie.
             dc.PushGuidelineSet(new GuidelineSet(new[] { left, left + edge }, new[] { top, top + edge }));
+#else
+            // Avalonia has no guidelines, but it puts the control itself on whole pixels.
+            double scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
+            (left, top) = (Math.Round(left * scale) / scale, Math.Round(top * scale) / scale);
 #endif
             bool fades = !OneColor && IsOff && !FadedAlready();
             if (fades) dc.PushOpacity(TryFindResource("OffOpacity") is double off && off < 1 ? off : 0.4);

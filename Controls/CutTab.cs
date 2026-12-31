@@ -82,7 +82,14 @@ namespace KillerMCP.Controls
             _heard.Add(one);
             one.MouseEnter += (_, _) => { _on.Add(one); _changed(); };
             one.MouseLeave += (_, _) => { _on.Remove(one); if (!Over) Down = false; _changed(); };
-            one.PreviewMouseLeftButtonDown += (_, e) => { Down = !OnButton(e.OriginalSource as DependencyObject); _changed(); };
+            void Press(object? on) { Down = !OnButton(on as DependencyObject); _changed(); }
+            // An app that drags its tabs handles the press, and the tab still goes down.
+#if NET48 || WINDOWS
+            one.AddHandler(UIElement.PreviewMouseLeftButtonDownEvent, new System.Windows.Input.MouseButtonEventHandler((_, e) => Press(e.OriginalSource)), true);
+#else
+            one.AddHandler(Avalonia.Input.InputElement.PointerPressedEvent, (_, e) => { if (e.GetCurrentPoint(one).Properties.IsLeftButtonPressed) Press(e.Source); },
+                Avalonia.Interactivity.RoutingStrategies.Tunnel, true);
+#endif
             one.PreviewMouseLeftButtonUp += (_, _) => { Down = false; _changed(); };
             one.LostMouseCapture += (_, _) => { Down = false; _changed(); };
         }
