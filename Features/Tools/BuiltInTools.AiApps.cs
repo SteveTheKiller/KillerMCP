@@ -19,6 +19,7 @@ internal static partial class BuiltInTools
         {
             apps = answer.RootElement.GetProperty("apps").Clone(),
             meaning = "connected: KillerMCP is in the app's settings. notConnected: the app is here and KillerMCP isn't in it. notInstalled: the app wasn't found. needsAttention: note says why. "
+                + "reason and action are there when the user has to do it: settings is the file, entry goes inside its mcpServers, command is for a terminal. "
                 + "offer is true for an app the user has not decided about. Connect one with killermcp_connect_ai_app only when the user asks for it.",
         };
     }

@@ -70,13 +70,16 @@ public sealed partial class ClientConfiguration
         return $"{entry.DisplayName} was added to Codex.";
     }
 
+    private static string CodexSettings(IReadOnlyDictionary<string, string?> values) =>
+        Path.Combine(Value(values, "CODEX_HOME") ?? Path.Combine(Folders(values).Profile, ".codex"), "config.toml");
+
     // Codex has no command for this setting, so the line goes into the table that Codex has just written.
     private void SaveCodexTimeout(IReadOnlyDictionary<string, string?> values)
     {
         if (entry.CodexToolTimeoutSeconds is not { } seconds) return;
         try
         {
-            registration.ChangeText(Path.Combine(Value(values, "CODEX_HOME") ?? Path.Combine(Folders(values).Profile, ".codex"), "config.toml"), "Codex", text =>
+            registration.ChangeText(CodexSettings(values), "Codex", text =>
             {
                 var lines = text.Split('\n').ToList();
                 var header = lines.FindIndex(line => line.Trim() == $"[mcp_servers.{entry.Name}]");

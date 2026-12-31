@@ -379,8 +379,32 @@ internal static class ConnectionChecks
         Equal("connected", JsonNode.Parse(Run("status --json").Output)!["apps"]!.AsArray().Single(app => app!["name"]!.GetValue<string>() == "Codex")!["state"]!.GetValue<string>());
         Equal((0, "KillerMCP was removed from Codex. Restart Codex to finish.", string.Empty), Run("disconnect Codex"));
 
-        // Setup takes the whole install back when register fails, and shows its warnings.
+        // Another program gets what the user has to do in parts, from the list and from a change it asked for.
         Directory.Delete(settings["KILLERMCP_TEST_CURSOR_CONFIG"]);
+        string cursorFile = settings["KILLERMCP_TEST_CURSOR_CONFIG"], host = Path.Combine(folder, "KillerMCP.exe");
+        JsonObject InList() => JsonNode.Parse(Run("status --json").Output)!["apps"]!.AsArray().Single(app => app!["name"]!.GetValue<string>() == "Cursor")!.AsObject();
+        // Nothing to do: the fields that were always there, and no others.
+        Equal("name,state,offer,note", string.Join(',', InList().Select(field => field.Key)));
+        File.WriteAllText(cursorFile, "{ // mine\n}");
+        var step = InList();
+        Equal("name,state,offer,note,reason,action,settings,entryName,entry", string.Join(',', step.Select(field => field.Key)));
+        Equal(("comments", "add", cursorFile, "killermcp"), (step["reason"]!.GetValue<string>(), step["action"]!.GetValue<string>(), step["settings"]!.GetValue<string>(), step["entryName"]!.GetValue<string>()));
+        var asked = Run("connect Cursor --json");
+        var answer = JsonNode.Parse(asked.Output)!.AsObject();
+        Equal((1, 1, false), (asked.Code, answer["formatVersion"]!.GetValue<int>(), answer["done"]!.GetValue<bool>()));
+        Equal(asked.Error, answer["note"]!.GetValue<string>());
+        foreach (var field in new[] { "reason", "action", "settings", "entryName", "entry" }) Equal(step[field]!.GetValue<string>(), answer[field]!.GetValue<string>());
+        // Pasted, it connects the app.
+        File.WriteAllText(cursorFile, "{ // mine\n\"mcpServers\": {" + answer["entry"]!.GetValue<string>() + "}}");
+        Equal(host, JsonNode.Parse("{" + answer["entry"]!.GetValue<string>() + "}")!["killermcp"]!["command"]!.GetValue<string>());
+        Equal("connected", InList()["state"]!.GetValue<string>());
+        Equal("remove", JsonNode.Parse(Run("disconnect Cursor --json").Output)!["action"]!.GetValue<string>());
+        File.Delete(cursorFile);
+        asked = Run("connect Claude Code --json");
+        Equal((0, "{\"formatVersion\":1,\"name\":\"Claude Code\",\"done\":true,\"note\":\"KillerMCP was added to Claude Code. Restart Claude Code to use it.\"}"), (asked.Code, asked.Output));
+        Equal(2, Run("connect --json").Code);
+
+        // Setup takes the whole install back when register fails, and shows its warnings.
         File.Delete(settings["KILLERMCP_TEST_AI_APPS"]);
         string InCodex() => JsonNode.Parse(Run("status --json").Output)!["apps"]!.AsArray().Single(app => app!["name"]!.GetValue<string>() == "Codex")!["state"]!.GetValue<string>();
         foreach (var (command, state) in new[] { ("register", "connected"), ("unregister", "notConnected") })

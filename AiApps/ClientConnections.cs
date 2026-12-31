@@ -8,7 +8,33 @@ namespace KillerFamily.AiApps;
 /// <param name="State">connected, notConnected, notInstalled or needsAttention.</param>
 /// <param name="Offer">True for an installed app without the Killer app's entry that the user has not decided about.</param>
 /// <param name="Note">Why the app needs attention, or what stands in the way of connecting it.</param>
-public sealed record ClientStatus(string Name, string State, bool Offer, string? Note);
+/// <param name="Step">What the user has to do, when the Killer app can't do it. The note says the same in one sentence.</param>
+public sealed record ClientStatus(string Name, string State, bool Offer, string? Note, ClientStep? Step = null);
+
+/// <summary>What the user has to do in one AI app, in parts, so a window can lay it out in its own words.</summary>
+/// <param name="Reason">comments: the settings file has comments, which a change would drop. codexNotFound: Codex is installed in a
+/// form that can't be started. customized: the user's own Codex settings would be lost.</param>
+/// <param name="Action">add, replace or remove the entry in the settings file, run the command, or edit the connection as the note says.</param>
+public sealed record ClientStep(string Reason, string Action)
+{
+    /// <summary>The settings file to change.</summary>
+    public string? Settings { get; init; }
+    /// <summary>The entry to add under "mcpServers", or the one to replace or remove there.</summary>
+    public string? EntryName { get; init; }
+    /// <summary>What to paste inside "mcpServers", on several lines, with the path's own letters.</summary>
+    public string? Entry { get; init; }
+    /// <summary>What to run in a terminal.</summary>
+    public string? Command { get; init; }
+
+    /// <summary>What a refused change leaves to the user, or null when there is nothing the user can do about it.</summary>
+    public static ClientStep? Of(Exception refusal) => (refusal as CommentedSettingsException)?.Step ?? (refusal as ClientStepException)?.Step;
+}
+
+/// <summary>One app can't be changed from here, and the user can do it.</summary>
+public sealed class ClientStepException(string message, ClientStep step) : InvalidOperationException(message)
+{
+    public ClientStep Step => step;
+}
 
 public sealed partial class ClientConfiguration
 {
@@ -28,13 +54,17 @@ public sealed partial class ClientConfiguration
             if (name == "Codex")
             {
                 var codex = FindCodex(values);
-                var (codexState, codexNote) = codex is not null ? CodexState(codex, executablePath)
-                    : CodexScript(values) is { } script ? (NeedsAttention, UnusableCodex(script, CodexAddCommand(executablePath))) : (NotInstalled, null);
-                return (Name: name, State: codexState, Note: codexNote, Certain: true, Path: (string?)null);
+                if (codex is null && CodexScript(values) is { } script)
+                {
+                    var unusable = CodexStep(script, CodexAddCommand(executablePath));
+                    return (Name: name, State: NeedsAttention, Note: unusable.Message, Step: unusable.Step, Certain: true, Path: (string?)null);
+                }
+                var (codexState, codexNote) = codex is not null ? CodexState(codex, executablePath) : (NotInstalled, null);
+                return (Name: name, State: codexState, Note: codexNote, Step: (ClientStep?)null, Certain: true, Path: (string?)null);
             }
             var candidate = candidates.Single(item => item.Client.Name == name);
-            var (state, note) = candidate.Installed ? JsonState(candidate.Client, executablePath) : (NotInstalled, null);
-            return (Name: name, State: state, Note: note, Certain: candidate.Certain, Path: candidate.Client.Path);
+            var (state, note, step) = candidate.Installed ? JsonState(candidate.Client, executablePath) : (NotInstalled, null, null);
+            return (Name: name, State: state, Note: note, Step: step, Certain: candidate.Certain, Path: candidate.Client.Path);
         }).ToArray();
         var choices = Choices(values).Update(saved =>
         {
@@ -56,7 +86,7 @@ public sealed partial class ClientConfiguration
         });
         // Only a choice that was saved is offered, so a no can be remembered as well.
         return [.. found.Select(app => new ClientStatus(app.Name, app.State,
-            app.State == NotConnected && app.Certain && ClientChoices.IsNew(choices?.GetValueOrDefault(app.Name)), app.Note))];
+            app.State == NotConnected && app.Certain && ClientChoices.IsNew(choices?.GetValueOrDefault(app.Name)), app.Note, app.Step))];
     }
 
     /// <summary>The app whose offer window should open now, or null. Naming it counts as asking, so of several hosts that
@@ -115,7 +145,7 @@ public sealed partial class ClientConfiguration
         {
             var codex = InstalledCodex(values, CodexAddCommand(executablePath));
             message = RegisterCodex(codex, executablePath, values);
-            if (message.StartsWith(WarningPrefix, StringComparison.Ordinal)) throw new InvalidOperationException(message[WarningPrefix.Length..]);
+            if (message.StartsWith(WarningPrefix, StringComparison.Ordinal)) throw new ClientStepException(message[WarningPrefix.Length..], new("customized", "edit") { Settings = CodexSettings(values), EntryName = entry.Name });
             changed = message.StartsWith(entry.DisplayName + " was ", StringComparison.Ordinal);
         }
         else
@@ -175,9 +205,11 @@ public sealed partial class ClientConfiguration
         Candidates(values).Single(item => item.Client.Name == name) is { Installed: true, Client: var client } ? client : throw Missing(name);
 
     private string InstalledCodex(IReadOnlyDictionary<string, string?> values, string command) => FindCodex(values)
-        ?? throw (CodexScript(values) is { } script ? new InvalidOperationException(UnusableCodex(script, command)) : Missing("Codex"));
+        ?? throw (CodexScript(values) is { } script ? CodexStep(script, command) : Missing("Codex"));
 
-    private (string State, string? Note) JsonState(JsonClient client, string executablePath) =>
+    private ClientStepException CodexStep(string script, string command) => new(UnusableCodex(script, command), new("codexNotFound", "run") { Command = command });
+
+    private (string State, string? Note, ClientStep? Step) JsonState(JsonClient client, string executablePath) =>
         registration.Inspect(client.Path, client.Name, executablePath, client.IncludeStdioType, registration.ServerName(client.Name));
 
     private (string State, string? Note) CodexState(string codex, string executablePath)

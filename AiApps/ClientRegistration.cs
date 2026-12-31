@@ -10,7 +10,10 @@ using System.Text.Json.Nodes;
 namespace KillerFamily.AiApps;
 
 /// <summary>A client's settings file has comments, which rewriting would drop, so it was left unchanged.</summary>
-public sealed class CommentedSettingsException(string message) : IOException(message);
+public sealed class CommentedSettingsException(string message, ClientStep step) : IOException(message)
+{
+    public ClientStep Step => step;
+}
 
 /// <summary>Writes one Killer app's entry into the settings file of an AI app, and takes it out again.</summary>
 public sealed class ClientRegistration(McpServerEntry entry)
@@ -47,7 +50,7 @@ public sealed class ClientRegistration(McpServerEntry entry)
         Plan(configurationPath, clientName, executablePath, includeStdioType, serverName);
 
     /// <summary>Where one client stands, without changing anything, with the reason when it cannot simply be connected.</summary>
-    internal (string State, string? Note) Inspect(string configurationPath, string clientName, string executablePath, bool includeStdioType, string serverName)
+    internal (string State, string? Note, ClientStep? Step) Inspect(string configurationPath, string clientName, string executablePath, bool includeStdioType, string serverName)
     {
         try
         {
@@ -57,14 +60,14 @@ public sealed class ClientRegistration(McpServerEntry entry)
             var listed = servers.ContainsKey(serverName) || servers.ContainsKey(entry.Name);
             try
             {
-                if (Plan(root, commented, configurationPath, clientName, executablePath, includeStdioType, serverName).Root is null) return (ClientConfiguration.Connected, null);
-                return listed ? (ClientConfiguration.NeedsAttention, OlderConnection(clientName)) : (ClientConfiguration.NotConnected, null);
+                if (Plan(root, commented, configurationPath, clientName, executablePath, includeStdioType, serverName).Root is null) return (ClientConfiguration.Connected, null, null);
+                return listed ? (ClientConfiguration.NeedsAttention, OlderConnection(clientName), null) : (ClientConfiguration.NotConnected, null, null);
             }
-            catch (CommentedSettingsException exception) when (!listed) { return (ClientConfiguration.NotConnected, exception.Message); }
+            catch (CommentedSettingsException exception) when (!listed) { return (ClientConfiguration.NotConnected, exception.Message, exception.Step); }
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or ArgumentException)
         {
-            return (ClientConfiguration.NeedsAttention, exception.Message);
+            return (ClientConfiguration.NeedsAttention, exception.Message, ClientStep.Of(exception));
         }
     }
 
@@ -87,7 +90,11 @@ public sealed class ClientRegistration(McpServerEntry entry)
         {
             if (servers.TryGetPropertyValue(serverName, out var current) && Matches(current, executablePath, includeStdioType) && (serverName == entry.Name || !servers.ContainsKey(entry.Name)))
                 return (null, $"{clientName} already has the correct {entry.DisplayName} connection.");
-            throw new CommentedSettingsException($"{clientName} settings at {configurationPath} contain comments, so {entry.DisplayName} left them unchanged. Add this entry inside \"mcpServers\": \"{serverName}\": {Registration(executablePath, includeStdioType).ToJsonString(OneLine)}");
+            // One that is there already, under either name, has to go, because two of one name don't work.
+            var old = servers.ContainsKey(serverName) ? serverName : servers.ContainsKey(entry.Name) ? entry.Name : null;
+            var added = Registration(executablePath, includeStdioType);
+            throw new CommentedSettingsException($"{clientName} settings at {configurationPath} contain comments, so {entry.DisplayName} left them unchanged. Add this entry inside \"mcpServers\": \"{serverName}\": {added.ToJsonString(OneLine)}",
+                new("comments", old is null ? "add" : "replace") { Settings = configurationPath, EntryName = old ?? serverName, Entry = $"\"{serverName}\": {added.ToJsonString(Json)}" });
         }
         if (serverName != entry.Name && servers.TryGetPropertyValue(entry.Name, out var oldEntry))
         {
@@ -138,7 +145,8 @@ public sealed class ClientRegistration(McpServerEntry entry)
                 throw new InvalidOperationException($"{clientName} has a different {entry.Name} connection. It was left unchanged.");
             }
 
-            if (commented) throw new CommentedSettingsException($"{clientName} settings at {configurationPath} contain comments, so {entry.DisplayName} left them unchanged.");
+            if (commented) throw new CommentedSettingsException($"{clientName} settings at {configurationPath} contain comments, so {entry.DisplayName} left them unchanged.",
+                new("comments", "remove") { Settings = configurationPath, EntryName = serverName });
             servers.Remove(serverName);
             if (Write(configurationPath, Text(root), original, out _)) return true;
             if (attempt == Attempts) throw new IOException(KeptChanging(clientName, configurationPath));
