@@ -28,7 +28,7 @@ public static partial class KillerScanAdapter
         Add(help, ["/scan [targets]", "killerscan scan [targets]"], adapters, Tool(ToolSafety.AdditiveOpenWorld, "killerscan_scan_network", "Scan the active local IPv4 network, an IPv4 host, or a CIDR of at most 1,024 addresses with KillerScan and return the scanned range, its address count and the discovered devices as JSON. Omit target for requests such as \"killerscan my network\"; a local network larger than 1,024 addresses needs a target inside it. Runs quick discovery by default; set full for fingerprinting and port checks. Scanning sends network probes." + options.ScanText, ScanSchema(options)), (input, token) => Scan(path!, options, input, token));
         Add(help, ["/probe <IPv4>", "killerscan probe <IPv4>"], adapters, Tool(ToolSafety.AdditiveOpenWorld, "killerscan_probe_host", "Deep probe one IPv4 host with KillerScan, including ports 1 through 1024, and return its device details as JSON. Probing sends network traffic to the selected host." + options.ProbeText, ProbeSchema(options)), (input, token) => Probe(path!, options, input, token));
         Add(help, ["/vendor <MAC>", "killerscan vendor <MAC>"], adapters, Tool(ToolSafety.ReadOnly, "killerscan_mac_vendor", "Look up the manufacturer of a MAC address in KillerScan's bundled offline OUI database.", VendorSchema()), (input, token) => Vendor(path!, input, jsonVendor, token));
-        Add(help, ["killerscan history [run]"], adapters, Tool(ToolSafety.ReadOnly, "killerscan_list_history", "List the scans saved in KillerScan's History as JSON, newest first, from every Location or from one given by name or ID. Lists the newest 50 unless limit says otherwise. Each run has a number, which shifts when a new scan is saved, and a scannedAt, which does not. KillerScan 2.1.0 or later lists saved speed tests too, with the kind speedtest. Reads only and sends no network traffic.", HistoryListSchema()), (input, token) => HistoryList(path!, input, token));
+        Add(help, ["killerscan history [run]"], adapters, Tool(ToolSafety.ReadOnly, "killerscan_list_history", "List the scans saved in KillerScan's History as JSON, newest first, from every Location or from one given by name or ID. Lists the newest 50 unless limit says otherwise. Each run has a number, which shifts when a new scan is saved, and a scannedAt, which does not. KillerScan 2.1.0 or later lists saved speed tests too, with the kind speedtest, after all scans. They are newest first as well, and limit counts them separately. Reads only and sends no network traffic.", HistoryListSchema()), (input, token) => HistoryList(path!, input, token));
         Add(help, ["killerscan history [run]"], adapters, Tool(ToolSafety.ReadOnly, "killerscan_history_run", "Return one saved KillerScan run's devices as JSON, or the figures of a saved speed test, or with compare, what was added, removed or changed since its baseline, the last complete run like it. run is the scannedAt from killerscan_list_history, or its number as text. Reads only and sends no network traffic.", HistoryRunSchema()), (input, token) => HistoryRun(path!, input, token));
         Add(help, ["/ping <target>", "killerscan ping <target>"], adapters, Tool(ToolSafety.AdditiveOpenWorld, "killerscan_ping", "Send a bounded set of ICMP checks to one IPv4 address or hostname with KillerScan and return latency and packet loss as JSON. Public hosts are contacted directly from this PC.", TargetIntegerSchema("count", 1, 20, 4)), (input, token) => Ping(path!, input, token));
         Add(help, ["/trace <target>", "killerscan trace <target>"], adapters, Tool(ToolSafety.AdditiveOpenWorld, "killerscan_trace_route", "Trace the network path to one IPv4 address or hostname with KillerScan and return up to 64 hops as JSON. Public hosts are contacted directly from this PC.", TargetIntegerSchema("maxHops", 1, 64, 30)), (input, token) => Trace(path!, input, token));
@@ -444,7 +444,8 @@ public static partial class KillerScanAdapter
 
     /// <summary>
     /// KillerScan writes ipAddress as IpAddress inside devices, replies, hops and samples, and has to keep doing that for
-    /// the scripts that read it. Here every name starts with a small letter. A list can be cut to its first entries.
+    /// the scripts that read it. Here every name starts with a small letter. A list can be cut to the first entries of each
+    /// kind, because History has all scans before the speed tests.
     /// </summary>
     private static string OneSpelling(JsonElement answer, int first = int.MaxValue)
     {
@@ -455,7 +456,13 @@ public static partial class KillerScanAdapter
             JsonValueKind.Null => null,
             _ => JsonValue.Create(value.Clone()),
         };
-        var node = answer.ValueKind == JsonValueKind.Array ? new JsonArray([.. answer.EnumerateArray().Take(first).Select(Renamed)]) : Renamed(answer);
+        var listed = new Dictionary<string, int>(StringComparer.Ordinal);
+        bool Wanted(JsonElement entry)
+        {
+            var kind = entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty("kind", out var named) && named.ValueKind == JsonValueKind.String ? named.GetString()! : string.Empty;
+            return (listed[kind] = listed.GetValueOrDefault(kind) + 1) <= first;
+        }
+        var node = answer.ValueKind == JsonValueKind.Array ? new JsonArray([.. answer.EnumerateArray().Where(Wanted).Select(Renamed)]) : Renamed(answer);
         return node?.ToJsonString(Readable) ?? "null";
     }
 

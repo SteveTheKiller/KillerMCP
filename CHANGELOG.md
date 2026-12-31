@@ -36,7 +36,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 - KillerBench answers are short, and `fullEvidence` returns everything.
 - `test_internet_speed` replaces `killerscan_speed_test`.
-- `killerscan_list_history` lists the newest 50 scans, and `killernotes_list` leaves out the text unless `previews` is set.
+- `killerscan_list_history` lists the newest 50 scans and the newest 50 speed tests, and `killernotes_list` leaves out the text unless `previews` is set.
 - Every name in a KillerScan answer starts with a small letter, such as `ipAddress`.
 - In `test_regex`, a dot stops at the end of a line unless `dotAll` is set.
 - The windows, setup and the tray menu look cut from paper, with the new Killer icons in the tray menu and setup's messages. The tray menu follows Windows contrast themes.
