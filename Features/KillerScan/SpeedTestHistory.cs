@@ -49,7 +49,7 @@ public static partial class KillerScanAdapter
             return saved;
         }
         catch (JsonException) { return new JsonObject { ["saved"] = true }; }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or TimeoutException) { return NotSaved("KillerScan's History could not be reached."); }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or TimeoutException or InvalidOperationException) { return NotSaved("KillerScan's History could not be reached."); }
         finally
         {
             try { File.Delete(file); }

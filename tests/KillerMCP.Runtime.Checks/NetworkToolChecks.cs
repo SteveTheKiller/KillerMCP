@@ -35,6 +35,15 @@ internal static class NetworkToolChecks
         Expect("Resolvers", await Call("compare_dns_resolvers", new { name = "example.com" }, _ => (200, """{"Status":0,"Answer":[{"name":"example.com","type":1,"TTL":60,"data":"192.0.2.1"}]}""")), "\"agree\":true", "\"name\":\"Cloudflare\"", "\"name\":\"Google\"");
         Expect("A name too long for the resolvers", await Call("compare_dns_resolvers", new { name = new string('a', 45) + ".example.com" }, _ => (200, "")), "refused: DNS name labels");
 
+        // GitHub's finished answer isn't lost with a database that never answers. The engine gives each of its requests 15 seconds.
+        using (var client = new HttpClient(new SilentDatabase()) { Timeout = TimeSpan.FromSeconds(15) })
+        {
+            string slow;
+            try { slow = JsonSerializer.Serialize(await BuiltInTools.CallAsync("lookup_cve", JsonSerializer.SerializeToElement(new { query = "silent-database" }), CancellationToken.None, client)); }
+            catch (ToolCallException exception) { slow = "refused: " + exception.Message; }
+            Expect("A CVE search without the database", slow, "GHSA-aaaa-bbbb-cccc", "\"unavailable\"");
+        }
+
         Expect("A pause", await Call("test_internet_speed", new { }, _ => (429, "")), "refused: The speed server asks for a pause.");
         var tools = BuiltInTools.Definitions.ToDictionary(ToolSession.NameOf, tool => JsonSerializer.SerializeToElement(tool));
         // It changes nothing, but an agent shouldn't use up to 200 MB of data through the runner for harmless tools.
@@ -90,6 +99,14 @@ internal static class NetworkToolChecks
             var kept = await Test(tool, new { location = "Nowhere" });
             if (!kept.TryGetProperty("download", out _) || kept.GetProperty("history").GetProperty("saved").GetBoolean() || !kept.GetProperty("history").GetProperty("reason").GetString()!.Contains("Nowhere", StringComparison.Ordinal)) failures.Add("The answer says why nothing was saved: " + kept);
 
+            // Neither does a KillerScan that is gone by the time the test ends.
+            var gone = Path.Combine(AppContext.BaseDirectory, "KillerScan-gone-" + Guid.NewGuid().ToString("N") + Path.GetExtension(Environment.ProcessPath!));
+            File.Copy(Environment.ProcessPath!, gone);
+            var orphan = (await KillerScanAdapter.CreateAsync(gone, client)).Single(adapter => adapter.Tool.Name == "test_internet_speed");
+            File.Delete(gone);
+            try { if ((await Test(orphan, new { })) is var alone && (!alone.TryGetProperty("download", out _) || alone.GetProperty("history").GetProperty("saved").GetBoolean())) failures.Add("The result without KillerScan: " + alone); }
+            catch (InvalidOperationException exception) { failures.Add("The result was lost with KillerScan: " + exception.Message); }
+
             // KillerScan names its own command line option, which an agent doesn't have.
             Set("_EXIT", "3");
             var reason = (await Test(tool, new { })).GetProperty("history").GetProperty("reason").GetString()!;
@@ -121,6 +138,16 @@ internal static class NetworkToolChecks
             if (request.Content is not null) await request.Content.CopyToAsync(Stream.Null, cancellationToken);
             var query = request.RequestUri!.Query;
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(new byte[query.Length == 0 ? 0 : int.Parse(query["?bytes=".Length..])]) };
+        }
+    }
+
+    private sealed class SilentDatabase : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            if (request.RequestUri!.Host != "api.github.com") await Task.Delay(Timeout.Infinite, cancellationToken);
+            var text = request.RequestUri.AbsolutePath == "/advisories" ? """[{"ghsa_id":"GHSA-aaaa-bbbb-cccc","summary":"Made up","severity":"high"}]""" : """{"items":[]}""";
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(text) };
         }
     }
 

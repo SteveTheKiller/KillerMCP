@@ -48,7 +48,8 @@ internal static partial class BuiltInTools
         deadline.CancelAfter(networkTimeout ?? TimeSpan.FromSeconds(name switch
         {
             "list_killer_scripts" => 5,
-            "lookup_cve" => 15,
+            // Up to two requests to the database, each with 15 seconds of its own, so GitHub's answer is kept when it doesn't answer.
+            "lookup_cve" => 35,
             // Two servers one after the other, and a registry can send the lookup on.
             "lookup_ip_address" => 25,
             "test_internet_speed" => 90,
