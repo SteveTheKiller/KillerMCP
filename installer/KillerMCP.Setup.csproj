@@ -46,6 +46,7 @@
     <Compile Include="..\Controls\*.cs" LinkBase="Controls" />
     <Compile Include="..\Services\ColorContrast.cs;..\Services\GradientPoint.cs" LinkBase="Services" />
     <Compile Include="..\Services\InstallerExitCodes.cs" Link="InstallerExitCodes.cs" />
+    <Compile Include="..\Shell\DrawingGuard.cs" Link="DrawingGuard.cs" />
     <Compile Include="..\Shell\Loc.cs" Link="Loc.cs" />
     <Compile Include="..\Shell\LocalizedWindow.cs" Link="LocalizedWindow.cs" />
     <Compile Include="..\Shell\IsExternalInit.cs" Link="IsExternalInit.cs" />

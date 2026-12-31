@@ -13,6 +13,8 @@ namespace KillerMCP.Setup
 
         private SetupDialog(string heading, string detail, bool confirmation, string? confirmLabel = null, bool cancelIsDefault = false, bool warning = false)
         {
+            // A message can come after an install that nobody watches. If it can't be drawn, setup ends instead of staying invisible.
+            KillerFamily.Shell.DrawingGuard.TryOut();
             InitializeComponent();
             LocalizedWindow.Apply(this);
             TaskbarIdentity.Track(this);

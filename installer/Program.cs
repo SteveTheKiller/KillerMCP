@@ -74,6 +74,8 @@ namespace KillerMCP.Setup
                 if (uninstall)
                 {
                     TaskbarIdentity.UseUninstall();
+                    // Nothing is removed yet, so a start that can't draw the question may begin again.
+                    if (!silent) KillerFamily.Shell.DrawingGuard.Watch(args, "/uninstall");
                     if (!silent && !SetupDialog.ConfirmUninstall()) return 0;
                     IReadOnlyList<string> warnings = UninstallRegistered(destination);
                     foreach (string warning in warnings) Console.Error.WriteLine(warning);
@@ -101,6 +103,7 @@ namespace KillerMCP.Setup
                 int? detachedWizard = ClientJobEscape.RunOutsideClientJob(args);
                 if (detachedWizard.HasValue) return detachedWizard.Value;
                 TaskbarIdentity.UseInstaller();
+                KillerFamily.Shell.DrawingGuard.Watch(args, ClientJobEscape.DetachedArgument);
                 return InstallerWizard.Run(destination, isolated);
             }
             catch (Exception exception)

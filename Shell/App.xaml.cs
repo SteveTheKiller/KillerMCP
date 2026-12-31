@@ -35,6 +35,8 @@ public partial class App : Application
         base.OnStartup(e);
         if (index < 0)
         {
+            // Before the instance names, so the second try finds them free. The host and setup start the update window with one of the last two.
+            KillerFamily.Shell.DrawingGuard.Watch(e.Args, AiAppsArgument, OfferArgument, "--installed", "--updated");
             if (e.Args.Length > 0 && e.Args[0] == AiAppsArgument) StartAiApps(null);
             else if (e.Args.Length > 0 && e.Args[0] == OfferArgument) StartAiApps(e.Args.Length > 1 ? e.Args[1] : string.Empty);
             else StartUpdate(e.Args);
@@ -55,6 +57,8 @@ public partial class App : Application
             catch (IOException) { }
         }
         if (challenge is null) { Shutdown(1); return; }
+        // The host waits for this answer and the challenge can be read only once, so a hung start ends as not approved and isn't tried again.
+        KillerFamily.Shell.DrawingGuard.TryOut();
         TaskbarIdentity.UseRepair();
         RepairConfirmWindow? confirm = index + 1 < e.Args.Length ? RepairConfirmWindow.TryCreate(e.Args[index + 1]) : null;
         if (confirm is null)
