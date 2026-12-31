@@ -17,6 +17,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - PDFs from HTML keep the page's own styles and title and name KillerPDF 2.1.0 or later as their maker, or KillerMCP without it, and the answer names any fonts, pictures or scripts left out.
 - Claude Code shows the tools it loads under their own names, and other AI apps are told how to run them.
 - Setup and updates leave AI apps you disconnected alone, and recognize the entry Antigravity writes itself.
+- On Windows, setup no longer fails when Codex is installed and your account name has a letter such as ü.
 - On Windows, when the graphics driver hangs as setup or a KillerMCP window opens, it is tried again without the graphics card instead of staying invisible and keeping the processor busy. An approval that can't be shown counts as refused.
 - KillerBench's storage check and scheduled task review work, and a crash or timeout comes back as an error.
 - `killerbench_evidence` opens KillerBench's own journals, and with KillerBench 2.0.1 answers name the checks that need administrator rights.

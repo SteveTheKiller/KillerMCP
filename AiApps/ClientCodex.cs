@@ -196,7 +196,9 @@ public sealed partial class ClientConfiguration
 
     private static CommandResult Run(string executable, IEnumerable<string> arguments)
     {
-        using var process = new Process { StartInfo = new ProcessStartInfo { FileName = executable, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true } };
+        // Codex writes UTF-8. Without saying so, a path with a letter such as ü would be read in the console's code page.
+        using var process = new Process { StartInfo = new ProcessStartInfo { FileName = executable, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8 } };
         foreach (var argument in arguments) process.StartInfo.ArgumentList.Add(argument);
         try
         {

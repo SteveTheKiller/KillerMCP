@@ -351,6 +351,9 @@ internal static class ConnectionChecks
         settings["KILLERMCP_FAKE_CODEX_STATE"] = Path.Combine(folder, "codex.json");
         settings["KILLERMCP_TEST_AI_APPS"] = Path.Combine(folder, "choices", "ai-apps.json");
         settings["CODEX_HOME"] = folder;
+        // Setup's commands go through every app, so nothing may lead to the real user's folders.
+        foreach (var name in new[] { "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA" }) settings[name] = Folder(folder, "home");
+        settings["PATH"] = Environment.GetFolderPath(Environment.SpecialFolder.System);
         (int Code, string Output, string Error) Run(string arguments)
         {
             var start = new ProcessStartInfo("cmd.exe", $"/d /s /c \"chcp 850 >nul & \"{Path.Combine(folder, "KillerMCP.Configure.exe")}\" {arguments}\"")
@@ -375,6 +378,16 @@ internal static class ConnectionChecks
         Equal((0, "KillerMCP was added to Codex. Restart Codex to use it.", string.Empty), Run("connect Codex"));
         Equal("connected", JsonNode.Parse(Run("status --json").Output)!["apps"]!.AsArray().Single(app => app!["name"]!.GetValue<string>() == "Codex")!["state"]!.GetValue<string>());
         Equal((0, "KillerMCP was removed from Codex. Restart Codex to finish.", string.Empty), Run("disconnect Codex"));
+
+        // Setup takes the whole install back when register fails.
+        Directory.Delete(settings["KILLERMCP_TEST_CURSOR_CONFIG"]);
+        File.Delete(settings["KILLERMCP_TEST_AI_APPS"]);
+        string InCodex() => JsonNode.Parse(Run("status --json").Output)!["apps"]!.AsArray().Single(app => app!["name"]!.GetValue<string>() == "Codex")!["state"]!.GetValue<string>();
+        foreach (var (command, state) in new[] { ("register", "connected"), ("unregister", "notConnected") })
+        {
+            var setup = Run($"{command} \"{Path.Combine(folder, "KillerMCP.exe")}\"");
+            Equal((command, 0, state), (command, setup.Code, InCodex()));
+        }
     }
 
     private static (string Executable, string Home, Dictionary<string, string?> Environment) Computer(string root)
