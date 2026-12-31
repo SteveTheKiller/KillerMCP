@@ -24,7 +24,7 @@
 - Register with Antigravity, Codex, Claude Code, Claude Desktop, Cursor, GitHub Copilot, Gemini CLI, and Windsurf when they are installed
 - See whether each tool only reads or also changes something, and which tools were called, in a local log without arguments or results
 - Check every update against its published SHA256 and its Windows signature before it runs
-- Twenty-eight languages
+- Thirty languages
 - Also runs on Linux
 - Installs for your account with the .NET 10 Desktop Runtime
 - GPLv3. The only connection KillerMCP makes on its own is an update check, which can be turned off
