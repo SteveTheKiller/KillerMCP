@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">KillerMCP انسٹال ہو رہا ہے</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">نیٹو رن ٹائم کی تصدیق ہو رہی ہے اور مطابقت رکھنے والے ایجنٹ کلائنٹس جوڑے جا رہے ہیں...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP انسٹال ہو گیا</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">انسٹال ہو گیا۔ اپنا ایجنٹ کلائنٹ دوبارہ شروع کریں، پھر KillerMCP ٹولز لوڈ کرنے کے لیے نئی چیٹ شروع کریں۔</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">{0} کو اسٹارٹ مینو میں شامل نہیں کیا جا سکا۔</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP اپ ڈیٹ ہو گیا</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">تمام AI ایپس منقطع نہیں ہو سکیں، اس لیے باقی کام یہاں مکمل کریں۔</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">اپنی AI ایپ دوبارہ شروع کریں، پھر KillerMCP ٹولز لوڈ کرنے کے لیے نئی چیٹ شروع کریں۔</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">KillerMCP ان انسٹال ہو رہا ہے</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">نیٹو رن ٹائم اور ایجنٹ کنکشنز ہٹائے جا رہے ہیں...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP ان انسٹال ہو گیا</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">آپ اسے بعد میں اسٹارٹ مینو میں {0} سے تبدیل کر سکتے ہیں۔</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} منسلک ہو گیا</sys:String>
     <sys:String x:Key="Str_Ai_Restart">استعمال کرنے کے لیے {0} کو دوبارہ شروع کریں۔</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">آپ کو ایک مرحلہ مکمل کرنا ہے</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">دوبارہ چیک کریں</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">ابھی تک کچھ نہیں بدلا۔</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0} کے لیے آپ کو ایک مرحلہ مکمل کرنا ہے</sys:String>
+    <sys:String x:Key="Str_Step_Failed">{0} منسلک نہیں ہوا</sys:String>
+    <sys:String x:Key="Str_Step_Paste">اس کی ترتیبات کی فائل میں تبصرے ہیں، اس لیے KillerMCP نے اسے جوں کا توں چھوڑ دیا۔ یہ اندراج کاپی کریں اور "mcpServers" کے اندر پیسٹ کریں:</sys:String>
+    <sys:String x:Key="Str_Step_Replace">اس کی ترتیبات کی فائل میں تبصرے ہیں، اس لیے KillerMCP نے اسے جوں کا توں چھوڑ دیا۔ یہ اندراج کاپی کریں اور "mcpServers" کے اندر پرانے {0} اندراج کی جگہ رکھیں:</sys:String>
+    <sys:String x:Key="Str_Step_Remove">اس کی ترتیبات کی فائل میں تبصرے ہیں، اس لیے KillerMCP نے اسے جوں کا توں چھوڑ دیا۔ اس میں سے {0} اندراج ہٹا دیں۔</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">اگر {0} اندراج اب بھی اس کی ترتیبات کی فائل میں ہے تو اسے ہٹا دیں۔</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP، Codex کو شروع نہیں کر سکا۔ یہ کمانڈ کاپی کریں اور ٹرمینل میں چلائیں:</sys:String>
+    <sys:String x:Key="Str_Step_Command">یہ کمانڈ کاپی کریں اور ٹرمینل میں چلائیں:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">کاپی کریں</sys:String>
+    <sys:String x:Key="Str_Step_Copied">کاپی ہو گیا</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">کلپ بورڈ مصروف ہے۔ دوبارہ کوشش کریں۔</sys:String>
+    <sys:String x:Key="Str_Step_Open">ترتیبات کی فائل کھولیں</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">ترتیبات کی فائل نہیں کھل سکی۔</sys:String>
 </ResourceDictionary>

@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">Đang cài đặt KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">Đang xác minh môi trường chạy native và kết nối các ứng dụng khách tác nhân tương thích...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP đã được cài đặt xong</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">Đã cài đặt. Hãy khởi động lại ứng dụng khách tác nhân của bạn, rồi bắt đầu cuộc trò chuyện mới để tải các công cụ KillerMCP.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">Không thể thêm {0} vào menu Start.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP đã được cập nhật</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">Không thể ngắt kết nối mọi ứng dụng AI, vì vậy hãy hoàn tất tại đây.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">Hãy khởi động lại ứng dụng AI của bạn, rồi bắt đầu cuộc trò chuyện mới để tải các công cụ KillerMCP.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">Đang gỡ cài đặt KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">Đang xóa môi trường chạy native và các kết nối tác nhân...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP đã được gỡ cài đặt</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">Bạn có thể thay đổi sau bằng {0} trong menu Start.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} đã được kết nối</sys:String>
     <sys:String x:Key="Str_Ai_Restart">Hãy khởi động lại {0} để sử dụng.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">Cần bạn thực hiện một bước</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">Kiểm tra lại</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">Chưa có gì thay đổi.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0} cần bạn thực hiện một bước</sys:String>
+    <sys:String x:Key="Str_Step_Failed">{0} chưa được kết nối</sys:String>
+    <sys:String x:Key="Str_Step_Paste">Tệp cài đặt của ứng dụng có chứa chú thích, nên KillerMCP đã giữ nguyên tệp. Hãy sao chép mục này và dán vào bên trong "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Replace">Tệp cài đặt của ứng dụng có chứa chú thích, nên KillerMCP đã giữ nguyên tệp. Hãy sao chép mục này và thay cho mục {0} cũ bên trong "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Remove">Tệp cài đặt của ứng dụng có chứa chú thích, nên KillerMCP đã giữ nguyên tệp. Hãy xóa mục {0} khỏi tệp.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">Hãy xóa mục {0} khỏi tệp cài đặt của ứng dụng nếu mục đó vẫn còn.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP không thể khởi động Codex. Hãy sao chép lệnh này và chạy trong cửa sổ dòng lệnh:</sys:String>
+    <sys:String x:Key="Str_Step_Command">Hãy sao chép lệnh này và chạy trong cửa sổ dòng lệnh:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">Sao chép</sys:String>
+    <sys:String x:Key="Str_Step_Copied">Đã sao chép</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">Bảng nhớ tạm đang bận. Hãy thử lại.</sys:String>
+    <sys:String x:Key="Str_Step_Open">Mở tệp cài đặt</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">Không thể mở tệp cài đặt.</sys:String>
 </ResourceDictionary>

@@ -27,6 +27,7 @@ internal static class SetupMessageChecks
             ("a message too long for the screen can be read with the keyboard", KeyboardScroll),
             ("the Start menu entry works for an account name in any letters", StartMenuChecks.EveryLetter),
             ("a Start menu entry made the old way is replaced and removed", StartMenuChecks.MadeBefore),
+            ("setup knows when the Start menu entry could not be made", StartMenuChecks.NotMade),
         })
         {
             try { check(); Console.WriteLine("PASS " + name); }

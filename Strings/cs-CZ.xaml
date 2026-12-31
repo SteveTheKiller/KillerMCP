@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">Instaluje se KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">Ověřuje se nativní běhové prostředí a připojují se kompatibilní klienti agentů...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP je nainstalován</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">Nainstalováno. Restartujte klienta agenta a spuštěním nového chatu načtěte nástroje KillerMCP.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">Položku {0} se nepodařilo přidat do nabídky Start.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP je aktualizován</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">Některé aplikace AI se nepodařilo odpojit, dokončete to proto zde.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">Restartujte aplikaci AI a spuštěním nového chatu načtěte nástroje KillerMCP.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">Odinstalovává se KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">Odebírá se nativní běhové prostředí a připojení agentů...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP byl odinstalován</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">Později to můžete změnit položkou {0} v nabídce Start.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">Aplikace {0} je připojena</sys:String>
     <sys:String x:Key="Str_Ai_Restart">Restartujte {0}, aby se připojení projevilo.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">Vyžaduje od vás jeden krok</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">Zkontrolovat znovu</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">Zatím se nic nezměnilo.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">Aplikace {0} od vás vyžaduje jeden krok</sys:String>
+    <sys:String x:Key="Str_Step_Failed">Aplikace {0} nebyla připojena</sys:String>
+    <sys:String x:Key="Str_Step_Paste">Její soubor s nastavením obsahuje komentáře, proto ho KillerMCP nezměnil. Zkopírujte tuto položku a vložte ji dovnitř "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Replace">Její soubor s nastavením obsahuje komentáře, proto ho KillerMCP nezměnil. Zkopírujte tuto položku a nahraďte jí starou položku {0} uvnitř "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Remove">Její soubor s nastavením obsahuje komentáře, proto ho KillerMCP nezměnil. Odeberte z něj položku {0}.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">Pokud je v jejím souboru s nastavením stále položka {0}, odeberte ji.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP nemohl spustit Codex. Zkopírujte tento příkaz a spusťte ho v terminálu:</sys:String>
+    <sys:String x:Key="Str_Step_Command">Zkopírujte tento příkaz a spusťte ho v terminálu:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">Kopírovat</sys:String>
+    <sys:String x:Key="Str_Step_Copied">Zkopírováno</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">Schránka je zaneprázdněná. Zkuste to znovu.</sys:String>
+    <sys:String x:Key="Str_Step_Open">Otevřít soubor s nastavením</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">Soubor s nastavením se nepodařilo otevřít.</sys:String>
 </ResourceDictionary>

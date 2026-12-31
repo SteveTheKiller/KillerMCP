@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">KillerMCP yükleniyor</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">Yerel çalışma zamanı doğrulanıyor ve uyumlu ajan istemcileri bağlanıyor...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP yüklendi</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">Yüklendi. KillerMCP araçlarının yüklenmesi için ajan istemcinizi yeniden başlatın, ardından yeni bir sohbet başlatın.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">{0} Başlat menüsüne eklenemedi.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP güncellendi</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">Bazı yapay zekâ uygulamalarının bağlantısı kesilemedi, bu yüzden işlemi burada tamamlayın.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">KillerMCP araçlarının yüklenmesi için yapay zekâ uygulamanızı yeniden başlatın, ardından yeni bir sohbet başlatın.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">KillerMCP kaldırılıyor</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">Yerel çalışma zamanı ve ajan bağlantıları kaldırılıyor...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP kaldırıldı</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">Bunu daha sonra Başlat menüsündeki {0} ile değiştirebilirsiniz.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} bağlandı</sys:String>
     <sys:String x:Key="Str_Ai_Restart">Kullanmak için {0} uygulamasını yeniden başlatın.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">Sizden bir adım gerekiyor</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">Yeniden denetle</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">Henüz bir şey değişmedi.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0} için sizden bir adım gerekiyor</sys:String>
+    <sys:String x:Key="Str_Step_Failed">{0} bağlanmadı</sys:String>
+    <sys:String x:Key="Str_Step_Paste">Ayar dosyası yorum içeriyor, bu yüzden KillerMCP dosyayı değiştirmeden bıraktı. Bu girdiyi kopyalayıp "mcpServers" içine yapıştırın:</sys:String>
+    <sys:String x:Key="Str_Step_Replace">Ayar dosyası yorum içeriyor, bu yüzden KillerMCP dosyayı değiştirmeden bıraktı. Bu girdiyi kopyalayıp "mcpServers" içindeki eski {0} girdisinin yerine koyun:</sys:String>
+    <sys:String x:Key="Str_Step_Remove">Ayar dosyası yorum içeriyor, bu yüzden KillerMCP dosyayı değiştirmeden bıraktı. {0} girdisini dosyadan kaldırın.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">{0} girdisi ayar dosyasında hâlâ duruyorsa kaldırın.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP, Codex'i başlatamadı. Bu komutu kopyalayıp bir terminalde çalıştırın:</sys:String>
+    <sys:String x:Key="Str_Step_Command">Bu komutu kopyalayıp bir terminalde çalıştırın:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">Kopyala</sys:String>
+    <sys:String x:Key="Str_Step_Copied">Kopyalandı</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">Pano meşgul. Yeniden deneyin.</sys:String>
+    <sys:String x:Key="Str_Step_Open">Ayar dosyasını aç</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">Ayar dosyası açılamadı.</sys:String>
 </ResourceDictionary>

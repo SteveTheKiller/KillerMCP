@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">در حال نصب KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">در حال تأیید محیط اجرای بومی و اتصال کلاینت‌های عامل سازگار...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP نصب شد</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">نصب شد. کلاینت عامل را دوباره راه‌اندازی کنید، سپس یک گفت‌وگوی تازه شروع کنید تا ابزارهای KillerMCP بارگیری شوند.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">{0} به منوی شروع اضافه نشد.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP به‌روزرسانی شد</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">اتصال بعضی از برنامه‌های هوش مصنوعی قطع نشد، پس کار را اینجا تمام کنید.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">برنامه هوش مصنوعی خود را دوباره راه‌اندازی کنید، سپس یک گفت‌وگوی تازه شروع کنید تا ابزارهای KillerMCP بارگیری شوند.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">در حال حذف نصب KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">در حال حذف محیط اجرای بومی و اتصال‌های عامل...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP حذف نصب شد</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">بعداً می‌توانید این را از {0} در منوی شروع تغییر دهید.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} متصل شد</sys:String>
     <sys:String x:Key="Str_Ai_Restart">برای استفاده، {0} را دوباره راه‌اندازی کنید.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">یک مرحله را باید خودتان انجام دهید</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">بررسی دوباره</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">هنوز چیزی تغییر نکرده است.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">برای {0} یک مرحله را باید خودتان انجام دهید</sys:String>
+    <sys:String x:Key="Str_Step_Failed">{0} متصل نشد</sys:String>
+    <sys:String x:Key="Str_Step_Paste">فایل تنظیمات آن شامل توضیحات است، بنابراین KillerMCP آن را بدون تغییر گذاشت. این ورودی را کپی کنید و داخل "mcpServers" جای‌گذاری کنید:</sys:String>
+    <sys:String x:Key="Str_Step_Replace">فایل تنظیمات آن شامل توضیحات است، بنابراین KillerMCP آن را بدون تغییر گذاشت. این ورودی را کپی کنید و داخل "mcpServers" به‌جای ورودی قدیمی {0} بگذارید:</sys:String>
+    <sys:String x:Key="Str_Step_Remove">فایل تنظیمات آن شامل توضیحات است، بنابراین KillerMCP آن را بدون تغییر گذاشت. ورودی {0} را از آن حذف کنید.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">اگر ورودی {0} هنوز در فایل تنظیمات آن هست، حذفش کنید.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP نتوانست Codex را اجرا کند. این فرمان را کپی کنید و در ترمینال اجرا کنید:</sys:String>
+    <sys:String x:Key="Str_Step_Command">این فرمان را کپی کنید و در ترمینال اجرا کنید:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">کپی</sys:String>
+    <sys:String x:Key="Str_Step_Copied">کپی شد</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">کلیپ‌بورد مشغول است. دوباره امتحان کنید.</sys:String>
+    <sys:String x:Key="Str_Step_Open">باز کردن فایل تنظیمات</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">فایل تنظیمات باز نشد.</sys:String>
 </ResourceDictionary>

@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">Instalando KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">Verificando el entorno de ejecución nativo y conectando los clientes de agente compatibles...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP está instalado</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">Instalado. Reinicia tu cliente de agente y empieza un chat nuevo para cargar las herramientas de KillerMCP.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">No se pudo agregar {0} al menú Inicio.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP está actualizado</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">No se pudieron desconectar todas las aplicaciones de IA, así que termina aquí.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">Reinicia tu aplicación de IA y empieza un chat nuevo para cargar las herramientas de KillerMCP.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">Desinstalando KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">Quitando el entorno de ejecución nativo y las conexiones de agente...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP se desinstaló</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">Puedes cambiarlo más tarde con {0} en el menú Inicio.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} ya está conectado</sys:String>
     <sys:String x:Key="Str_Ai_Restart">Reinicia {0} para usarlo.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">Falta un paso de tu parte</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">Comprobar de nuevo</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">Todavía no ha cambiado nada.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0} necesita un paso de tu parte</sys:String>
+    <sys:String x:Key="Str_Step_Failed">No se conectó {0}</sys:String>
+    <sys:String x:Key="Str_Step_Paste">Su archivo de configuración contiene comentarios, así que KillerMCP lo dejó sin cambios. Copia esta entrada y pégala dentro de "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Replace">Su archivo de configuración contiene comentarios, así que KillerMCP lo dejó sin cambios. Copia esta entrada y reemplaza con ella la entrada {0} anterior dentro de "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Remove">Su archivo de configuración contiene comentarios, así que KillerMCP lo dejó sin cambios. Quita de él la entrada {0}.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">Quita la entrada {0} de su archivo de configuración si todavía está ahí.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP no pudo iniciar Codex. Copia este comando y ejecútalo en una terminal:</sys:String>
+    <sys:String x:Key="Str_Step_Command">Copia este comando y ejecútalo en una terminal:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">Copiar</sys:String>
+    <sys:String x:Key="Str_Step_Copied">Copiado</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">El portapapeles está ocupado. Inténtalo de nuevo.</sys:String>
+    <sys:String x:Key="Str_Step_Open">Abrir archivo de configuración</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">No se pudo abrir el archivo de configuración.</sys:String>
 </ResourceDictionary>

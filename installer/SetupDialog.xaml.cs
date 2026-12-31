@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -29,11 +30,7 @@ namespace KillerMCP.Setup
             OkButton.IsDefault = !cancelIsDefault;
             CancelButton.IsDefault = cancelIsDefault;
             if (cancelIsDefault) Loaded += (_, _) => CancelButton.Focus();
-            NoticeIcon.Icon = confirmation || warning ? "warning" : "error";
-            // In a contrast theme the icon has this one color.
-            System.Windows.Documents.TextElement.SetForeground(NoticeIcon, new SolidColorBrush(confirmation || warning
-                ? Color.FromRgb(255, 190, 80)
-                : Color.FromRgb(227, 93, 106)));
+            (confirmation || warning ? (UIElement)FailureIcon : NoticeRing).Visibility = Visibility.Collapsed;
             GrainLayer.Background = PaperTheme.CreateGrain();
         }
 
@@ -70,12 +67,23 @@ namespace KillerMCP.Setup
         }
 
         /// <summary>The uninstall finished, and the user still has something to do.</summary>
-        internal static void ShowUninstalled(string message)
+        internal static void ShowUninstalled(IReadOnlyList<string> warnings)
         {
             SetupApplication.Current();
-            var dialog = new SetupDialog(Loc.Get("Str_Setup_Uninstalled"), Loc.Translate(message), confirmation: false, warning: true);
-            dialog.ShowDialog();
+            Uninstalled(warnings).ShowDialog();
         }
+
+        private static SetupDialog Uninstalled(IReadOnlyList<string> warnings)
+        {
+            IReadOnlyList<AppStep> steps = AppStep.ReadAll(warnings);
+            var dialog = new SetupDialog(Loc.Get("Str_Setup_Uninstalled"), AppStep.Next(steps, AfterUninstall(true)), confirmation: false, warning: true);
+            StepBlock.Fill(dialog.Steps, steps);
+            if (dialog.Steps.Children.Count > 0) dialog.Steps.Margin = new Thickness(0, 14, 0, 0);
+            return dialog;
+        }
+
+        /// <param name="left">Whether an AI app could not be disconnected.</param>
+        internal static string AfterUninstall(bool left) => Loc.Get(left ? "Str_Setup_UninstalledPartly" : "Str_Setup_UninstalledStatus");
 
         private void Ok_Click(object sender, RoutedEventArgs e) { _confirmed = true; Close(); }
         private void Cancel_Click(object sender, RoutedEventArgs e) { _confirmed = false; Close(); }

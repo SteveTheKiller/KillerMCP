@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">正在安裝 KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">正在驗證原生執行階段並連接相容的代理程式用戶端…</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP 已安裝完成</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">安裝完成。請重新啟動代理程式用戶端，然後開啟新的對話，以載入 KillerMCP 工具。</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">無法將 {0} 新增至「開始」功能表。</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP 已更新</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">部分 AI 應用程式無法中斷連線，請在此完成。</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">請重新啟動 AI 應用程式，然後開啟新的對話，以載入 KillerMCP 工具。</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">正在解除安裝 KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">正在移除原生執行階段和代理程式連線…</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP 已解除安裝</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">之後可以透過「開始」功能表中的 {0} 變更。</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} 已連線</sys:String>
     <sys:String x:Key="Str_Ai_Restart">重新啟動 {0} 後即可使用。</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">需要您完成一個步驟</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">重新檢查</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">目前還沒有任何變更。</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0} 需要您完成一個步驟</sys:String>
+    <sys:String x:Key="Str_Step_Failed">{0} 未連線</sys:String>
+    <sys:String x:Key="Str_Step_Paste">其設定檔中含有註解，因此 KillerMCP 未做變更。請複製此項目並貼到 "mcpServers" 中：</sys:String>
+    <sys:String x:Key="Str_Step_Replace">其設定檔中含有註解，因此 KillerMCP 未做變更。請複製此項目，並用它取代 "mcpServers" 中舊的 {0} 項目：</sys:String>
+    <sys:String x:Key="Str_Step_Remove">其設定檔中含有註解，因此 KillerMCP 未做變更。請從中移除 {0} 項目。</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">如果其設定檔中仍有 {0} 項目，請將其移除。</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP 無法啟動 Codex。請複製此命令並在終端機中執行：</sys:String>
+    <sys:String x:Key="Str_Step_Command">請複製此命令並在終端機中執行：</sys:String>
+    <sys:String x:Key="Str_Step_Copy">複製</sys:String>
+    <sys:String x:Key="Str_Step_Copied">已複製</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">剪貼簿正忙碌中。請再試一次。</sys:String>
+    <sys:String x:Key="Str_Step_Open">開啟設定檔</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">無法開啟設定檔。</sys:String>
 </ResourceDictionary>

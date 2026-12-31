@@ -10,11 +10,23 @@ namespace KillerMCP.Setup
     /// names it and setup has to find it again.</summary>
     internal static class StartMenuEntry
     {
-        private const string FileName = "Connect AI apps.lnk";
+        private const string FileName = Name + ".lnk";
         private const int LongestPath = 260, LongestArguments = 1024;   // what Windows itself reads from a shortcut
+
+        internal const string Name = "Connect AI apps";
+
+        /// <summary>The last try to make it failed, which setup's last page says.</summary>
+        internal static bool Failed { get; private set; }
 
         /// <summary>Makes the entry, or makes it anew. One that starts something else is left alone.</summary>
         internal static void Create(string menu, string destination)
+        {
+            Failed = true;
+            Make(menu, destination);
+            Failed = false;
+        }
+
+        private static void Make(string menu, string destination)
         {
             string path = Path.Combine(menu, FileName), program = Path.Combine(destination, "KillerMCP.Notify.exe");
             if (File.Exists(path) && !StartsFrom(path, destination)) return;

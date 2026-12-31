@@ -14,7 +14,7 @@
     <!-- The empty parts tell the kit's focus frame (Controls/AccessibleControls.cs) to follow the button's cut edge: the gray button's
          in the accent, the accent button's in the color of the words. It finds that edge by the name "border". -->
     <Style x:Key="DialogButton" TargetType="Button">
-        <Setter Property="Height" Value="28"/>
+        <Setter Property="Height" Value="26"/>
         <Setter Property="MinWidth" Value="68"/>
         <Setter Property="Padding" Value="12,2"/>
         <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
@@ -107,7 +107,7 @@
 
     <Style TargetType="ComboBox">
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
-        <Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource TextFieldBrush}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource InputBorderBrush}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="Padding" Value="9,2"/>

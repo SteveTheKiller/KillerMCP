@@ -1,6 +1,6 @@
 using System;
 using System.Diagnostics;
-using System.Linq;
+using System.Collections.Generic;
 using System.Windows.Controls;
 using System.Threading.Tasks;
 using System.Windows;
@@ -35,6 +35,7 @@ namespace KillerMCP.Setup
             TaskbarIdentity.Track(this);
             ScreenRoom.Attach(this, shadow: 8);
             ScreenRoom.ScrollByKeyboard(StatusScroller);
+            ScreenRoom.ScrollByKeyboard(StepsScroller);
             Brand.Version = Program.CurrentVersion;
             InstallLocation.Text = destination;
             ImageBrush grain = PaperTheme.CreateGrain();
@@ -95,14 +96,8 @@ namespace KillerMCP.Setup
                 Status.Text = Loc.Get("Str_Setup_InstallingStatus");
                 await Task.WhenAll(Task.Run(() => Program.Install(_destination)), Task.Delay(700));
                 UpdatePreferences.Save(_preferencesPath, behavior, _initialBehavior);
-                _installed = true;
-                Heading.Text = Loc.Get("Str_Setup_Installed");
-                Status.Text = Loc.Get("Str_Setup_InstalledStatus")
-                    + (Program.InstallWarnings.Count == 0 ? string.Empty : Environment.NewLine + string.Join(Environment.NewLine, Program.InstallWarnings.Select(warning => Loc.Translate(warning.Substring("Warning: ".Length)))));
-                Status.Foreground = (Brush)FindResource("PrimaryBrush");
-                InstallButton.Content = Loc.Get("Str_Done");
-                InstallButton.IsEnabled = true;
-                UninstallButton.Visibility = Visibility.Collapsed;
+                bool updated = _installedVersion != null && !string.Equals(_installedVersion, Program.CurrentVersion, StringComparison.Ordinal);
+                Finish(updated ? "Str_Setup_Updated" : "Str_Setup_Installed", Program.InstallWarnings, _ => Loc.Get("Str_Setup_InstalledStatus"), StartMenuEntry.Failed);
             }
             catch (Exception exception)
             {
@@ -112,6 +107,22 @@ namespace KillerMCP.Setup
                 Status.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(227, 93, 106));
                 InstallButton.IsEnabled = true;
             }
+        }
+
+        /// <summary>The last page: what happened, what to do next, and a part for each AI app that needs something. Only Done is left.</summary>
+        /// <param name="noEntry">The Start menu entry could not be made. KillerMCP works without it.</param>
+        internal void Finish(string heading, IReadOnlyList<string> warnings, Func<bool, string> next, bool noEntry = false)
+        {
+            IReadOnlyList<AppStep> steps = AppStep.ReadAll(warnings);
+            _installed = true;
+            Heading.Text = Loc.Get(heading);
+            NextText.Text = AppStep.Next(steps, next(warnings.Count > 0)) + (noEntry ? Environment.NewLine + Loc.Format("Str_Setup_NoStartMenu", StartMenuEntry.Name) : string.Empty);
+            StepBlock.Fill(Steps, steps);
+            StepsScroller.Visibility = Visibility.Visible;
+            Options.Visibility = StatusScroller.Visibility = CancelButton.Visibility = UninstallButton.Visibility = Visibility.Collapsed;
+            InstallButton.Content = Loc.Get("Str_Done");
+            InstallButton.IsEnabled = true;
+            InstallButton.Focus();
         }
 
         private async void Uninstall_Click(object sender, RoutedEventArgs e)
@@ -125,13 +136,7 @@ namespace KillerMCP.Setup
                 Status.Text = Loc.Get("Str_Setup_UninstallingStatus");
                 var uninstall = Task.Run(() => Program.UninstallRegistered(_destination));
                 await Task.WhenAll(uninstall, Task.Delay(700));
-                _installed = true;
-                Heading.Text = Loc.Get("Str_Setup_Uninstalled");
-                Status.Text = uninstall.Result.Count == 0 ? Loc.Get("Str_Setup_UninstalledStatus") : Loc.Translate(ClientWarnings.Text(uninstall.Result));
-                Status.Foreground = (Brush)FindResource("PrimaryBrush");
-                InstallButton.Content = Loc.Get("Str_Done");
-                InstallButton.IsEnabled = true;
-                UninstallButton.Visibility = Visibility.Collapsed;
+                Finish("Str_Setup_Uninstalled", uninstall.Result, SetupDialog.AfterUninstall);
             }
             catch (Exception exception)
             {

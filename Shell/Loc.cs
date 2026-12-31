@@ -100,6 +100,13 @@ namespace KillerMCP.Localization
             return line;
         }
 
+        /// <summary>The values in an English message, when it is the one <paramref name="key"/> stands for, or null.</summary>
+        internal static string[]? Values(string key, string message)
+        {
+            Match match = Messages().First(known => known.Key == key).Value.Match(message);
+            return match.Success ? Enumerable.Range(0, match.Groups.Count - 1).Select(index => match.Groups["v" + index].Value).ToArray() : null;
+        }
+
         // The message with the most fixed wording is tried first, so a general one never claims a specific one.
         private static KeyValuePair<string, Regex>[] Messages() => _messages ??= EnglishText
             .Where(item => MessagePrefixes.Any(prefix => item.Key.StartsWith(prefix, StringComparison.Ordinal)))

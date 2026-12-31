@@ -31,6 +31,7 @@
     <Compile Include="../../Shell/ApprovalTranslation.cs" Link="ApprovalTranslation.cs" />
     <Compile Include="../../Shell/Loc.cs" Link="Loc.cs" />
     <Compile Include="../../Shell/AiApps.cs" Link="AiApps.cs" />
+    <Compile Include="../../Shell/AppStep.cs" Link="AppStep.cs" />
     <Compile Include="../../installer/StartMenuEntry.cs" Link="StartMenuEntry.cs" />
   </ItemGroup>
   <Import Project="../../Strings/Strings.props" />

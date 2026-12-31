@@ -7,9 +7,11 @@ using System.Web.Script.Serialization;
 using KillerMCP.Setup;
 
 // AiAppsChecks starts a copy of this program as the configurator, which refuses in UTF-8 as the real one does.
-if (args.Length == 2 && args[0] == "disconnect")
+if (args.Length == 3 && args[0] == "disconnect" && args[2] == "--json")
 {
-    byte[] reason = System.Text.Encoding.UTF8.GetBytes("Refused for J\u00FCrgen.");
+    byte[] reason = System.Text.Encoding.UTF8.GetBytes("Refused for J\u00FCrgen."), answer = System.Text.Encoding.UTF8.GetBytes(
+        "{\"formatVersion\":1,\"name\":\"Cursor\",\"done\":false,\"note\":\"Refused for J\u00FCrgen.\",\"reason\":\"comments\",\"action\":\"remove\",\"settings\":\"C:\\\\J\u00FCrgen\\\\mcp.json\",\"entryName\":\"killermcp\"}");
+    using (var output = Console.OpenStandardOutput()) output.Write(answer, 0, answer.Length);
     using (var error = Console.OpenStandardError()) error.Write(reason, 0, reason.Length);
     Environment.Exit(1);
 }
@@ -28,8 +30,8 @@ File.WriteAllText(Path.Combine(outside, "secret.txt"), "outside");
 try
 {
     ClientAccessChecks.Run();
-    TranslationChecks.Run();
     AiAppsChecks.Run(Path.Combine(root, "ai-apps"));
+    TranslationChecks.Run();
     SetupTextChecks.Run(Path.Combine(root, "text"));
 
     // The repair approval shows what the agent chose: the target, the tier and the exact command.

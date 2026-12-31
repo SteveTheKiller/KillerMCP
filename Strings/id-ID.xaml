@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">Menginstal KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">Memverifikasi runtime native dan menghubungkan klien agen yang kompatibel...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP telah terinstal</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">Terinstal. Mulai ulang klien agen Anda, lalu mulai obrolan baru untuk memuat alat KillerMCP.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">{0} tidak dapat ditambahkan ke menu Start.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP telah diperbarui</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">Tidak semua aplikasi AI dapat diputuskan, jadi selesaikan di sini.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">Mulai ulang aplikasi AI Anda, lalu mulai obrolan baru untuk memuat alat KillerMCP.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">Mencopot pemasangan KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">Menghapus runtime native dan koneksi agen...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">Pemasangan KillerMCP telah dicopot</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">Anda dapat mengubahnya nanti dengan {0} di menu Start.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} terhubung</sys:String>
     <sys:String x:Key="Str_Ai_Restart">Mulai ulang {0} untuk menggunakannya.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">Perlu satu langkah dari Anda</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">Periksa lagi</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">Belum ada yang berubah.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0} perlu satu langkah dari Anda</sys:String>
+    <sys:String x:Key="Str_Step_Failed">{0} tidak terhubung</sys:String>
+    <sys:String x:Key="Str_Step_Paste">File pengaturannya berisi komentar, sehingga KillerMCP membiarkannya tidak berubah. Salin entri ini dan tempelkan di dalam "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Replace">File pengaturannya berisi komentar, sehingga KillerMCP membiarkannya tidak berubah. Salin entri ini dan ganti entri {0} yang lama di dalam "mcpServers" dengannya:</sys:String>
+    <sys:String x:Key="Str_Step_Remove">File pengaturannya berisi komentar, sehingga KillerMCP membiarkannya tidak berubah. Hapus entri {0} dari file itu.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">Hapus entri {0} dari file pengaturannya jika masih ada.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP tidak dapat memulai Codex. Salin perintah ini dan jalankan di terminal:</sys:String>
+    <sys:String x:Key="Str_Step_Command">Salin perintah ini dan jalankan di terminal:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">Salin</sys:String>
+    <sys:String x:Key="Str_Step_Copied">Tersalin</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">Papan klip sedang dipakai. Coba lagi.</sys:String>
+    <sys:String x:Key="Str_Step_Open">Buka file pengaturan</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">File pengaturan tidak dapat dibuka.</sys:String>
 </ResourceDictionary>

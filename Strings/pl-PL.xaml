@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">Instalowanie KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">Weryfikowanie natywnego środowiska uruchomieniowego i łączenie zgodnych klientów agentów...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP jest zainstalowany</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">Zainstalowano. Uruchom ponownie klienta agenta, a następnie rozpocznij nowy czat, aby załadować narzędzia KillerMCP.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">Nie udało się dodać pozycji {0} do menu Start.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP jest zaktualizowany</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">Nie udało się odłączyć wszystkich aplikacji AI, więc dokończ to tutaj.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">Uruchom ponownie aplikację AI, a następnie rozpocznij nowy czat, aby załadować narzędzia KillerMCP.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">Odinstalowywanie KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">Usuwanie natywnego środowiska uruchomieniowego i połączeń agentów...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP został odinstalowany</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">Możesz to później zmienić za pomocą pozycji {0} w menu Start.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">Połączono aplikację {0}</sys:String>
     <sys:String x:Key="Str_Ai_Restart">Uruchom ponownie {0}, aby z tego korzystać.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">Potrzebny jest jeden krok z Twojej strony</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">Sprawdź ponownie</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">Nic się jeszcze nie zmieniło.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0} wymaga jednego kroku z Twojej strony</sys:String>
+    <sys:String x:Key="Str_Step_Failed">Nie połączono aplikacji {0}</sys:String>
+    <sys:String x:Key="Str_Step_Paste">Plik ustawień tej aplikacji zawiera komentarze, więc KillerMCP go nie zmienił. Skopiuj ten wpis i wklej go wewnątrz "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Replace">Plik ustawień tej aplikacji zawiera komentarze, więc KillerMCP go nie zmienił. Skopiuj ten wpis i zastąp nim stary wpis {0} wewnątrz "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Remove">Plik ustawień tej aplikacji zawiera komentarze, więc KillerMCP go nie zmienił. Usuń z niego wpis {0}.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">Usuń wpis {0} z pliku ustawień tej aplikacji, jeśli nadal tam jest.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP nie mógł uruchomić Codex. Skopiuj to polecenie i uruchom je w terminalu:</sys:String>
+    <sys:String x:Key="Str_Step_Command">Skopiuj to polecenie i uruchom je w terminalu:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">Kopiuj</sys:String>
+    <sys:String x:Key="Str_Step_Copied">Skopiowano</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">Schowek jest zajęty. Spróbuj ponownie.</sys:String>
+    <sys:String x:Key="Str_Step_Open">Otwórz plik ustawień</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">Nie udało się otworzyć pliku ustawień.</sys:String>
 </ResourceDictionary>

@@ -1,0 +1,20 @@
+<UserControl x:Class="KillerMCP.Controls.StepBlock"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:KillerMCP.Controls"
+             xmlns:loc="clr-namespace:KillerMCP.Localization" Focusable="False" IsTabStop="False">
+    <StackPanel>
+        <TextBlock x:Name="HeadingText" FontFamily="{DynamicResource BrandSans}" FontSize="15" TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,0,0,4"/>
+        <TextBlock x:Name="BodyText" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/>
+        <c:CutFace x:Name="EntryBox" Margin="0,8,0,0" Padding="9,8" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SmallCornerRadius}">
+            <!-- A field that can't be changed, so the keyboard and a screen reader get to it and a part of it can be marked. -->
+            <TextBox x:Name="EntryText" IsReadOnly="True" IsReadOnlyCaretVisible="True" Background="Transparent" BorderThickness="0" Padding="0" ContextMenu="{x:Null}" FlowDirection="LeftToRight"
+                     FontFamily="Consolas" Foreground="{DynamicResource TextBrush}" CaretBrush="{DynamicResource TextBrush}" SelectionBrush="{DynamicResource PrimaryBrush}" TextWrapping="Wrap" AcceptsReturn="True"/>
+        </c:CutFace>
+        <WrapPanel x:Name="ButtonRow" Margin="0,8,0,0">
+            <Button x:Name="CopyButton" Content="{loc:Text Str_Step_Copy}" Margin="0,0,6,0" Click="Copy_Click"/>
+            <Button x:Name="OpenButton" Content="{loc:Text Str_Step_Open}" Style="{DynamicResource DialogButton}" Margin="0,0,10,0" Click="Open_Click"/>
+            <TextBlock x:Name="SaidText" Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+        </WrapPanel>
+    </StackPanel>
+</UserControl>

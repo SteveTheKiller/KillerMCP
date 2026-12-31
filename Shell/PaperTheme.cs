@@ -20,6 +20,7 @@ namespace KillerMCP.Controls
                 foreach (object key in theme.Keys) this[key] = theme[key];
             }
 
+            this["TextFieldBrush"] = this["BackgroundBrush"];   // fields, boxes and rows on a page, as in the kit's ThemeManager
             this["ChipEdgeBrush"] = this["PaneBorderBrush"];
             this["ChipHoverEdgeBrush"] = this["DimTextBrush"];
             this["ChipFaceBrush"] = ColorContrast.ButtonFace(this);

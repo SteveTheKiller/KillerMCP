@@ -6,7 +6,8 @@
         xmlns:mark="clr-namespace:KillerFamily.Theming"
         xmlns:loc="clr-namespace:KillerMCP.Localization"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="{loc:Text Str_Setup_Title}" Width="390" SizeToContent="Height"
+        Title="{loc:Text Str_Setup_Title}" MinWidth="300" SizeToContent="WidthAndHeight"
+        TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="ClearType"
         WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize"
         AllowsTransparency="True" Background="Transparent" ShowInTaskbar="False"
         FontFamily="./Assets/#Killer Sans UI, Segoe UI" Foreground="{DynamicResource TextBrush}" UseLayoutRounding="True" SnapsToDevicePixels="True">
@@ -29,25 +30,34 @@
             <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="32"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                 <Border Background="Transparent" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown" Panel.ZIndex="1">
-                    <Grid Margin="6,0,0,0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <icons:AppIcon Source="Assets/app-icon.ico" Width="27" Height="27" VerticalAlignment="Center" Margin="0,0,7,0" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                    <!-- The kit's ConfirmDialog.xaml: title bar, body and button row have the same measures here. -->
+                    <Grid Margin="2,0,2,0">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                            <icons:AppIcon Source="Assets/app-icon.ico" Width="27" Height="27" VerticalAlignment="Top" Margin="0,2,7,0" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
                             <Grid VerticalAlignment="Center" Margin="0,-18,0,-22" FlowDirection="LeftToRight"><Grid.RenderTransform><TranslateTransform Y="-5"/></Grid.RenderTransform><TextBlock Foreground="#D8000000" Opacity="0.45" Margin="1,2,-1,-2" IsHitTestVisible="False" FontFamily="{StaticResource Wordmark}" FontSize="15"><TextBlock.Effect><BlurEffect Radius="3"/></TextBlock.Effect><Run Text="Killer"/><Run Text="MCP" FontFamily="{StaticResource WordmarkAccent}" FontSize="22.52" Foreground="Transparent"/></TextBlock><TextBlock FontFamily="{StaticResource Wordmark}" FontSize="15" Margin="0,0,6,0" mark:Marker.Enabled="True"><Run Text="Killer"/><Run Text="MCP" FontFamily="{StaticResource WordmarkAccent}" FontSize="22.52" Foreground="{DynamicResource AccentLogo}" mark:Marker.Word="True"/></TextBlock></Grid>
                         </StackPanel>
-                        <Button Style="{StaticResource DialogCloseButton}" Width="28" Height="28" HorizontalAlignment="Right" Click="Cancel_Click" ToolTip="{loc:Text Str_Close}" AutomationProperties.Name="{loc:Text Str_Close}"/>
+                        <Button Style="{StaticResource DialogCloseButton}" Width="28" Height="26" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Cancel_Click" ToolTip="{loc:Text Str_Close}" AutomationProperties.Name="{loc:Text Str_Close}"/>
                     </Grid>
                 </Border>
-                <Grid Grid.Row="1" Margin="24,18,24,18">
+                <Grid Grid.Row="1" Margin="16">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="38"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <kc:CutIcon x:Name="NoticeIcon" Size="32" Margin="-2,-2,0,0" HorizontalAlignment="Left" VerticalAlignment="Top"/>
-                    <DockPanel Grid.Column="1">
-                        <TextBlock x:Name="HeadingText" DockPanel.Dock="Top" FontFamily="{StaticResource BrandSans}" FontSize="18" TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"/>
+                    <!-- The kit's ring for a question or a warning. It has no window for a failure, so that keeps the Killer icon. -->
+                    <Border x:Name="NoticeRing" Width="28" Height="28" CornerRadius="14" BorderThickness="2" BorderBrush="#FFBE50" HorizontalAlignment="Left" VerticalAlignment="Top">
+                        <TextBlock Text="!" Foreground="#FFBE50" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="17" FontWeight="SemiBold"/>
+                    </Border>
+                    <kc:CutIcon x:Name="FailureIcon" Icon="error" Size="32" Margin="-2,-2,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" TextElement.Foreground="#E35D6A"/>
+                    <DockPanel Grid.Column="1" MaxWidth="284">
+                        <!-- The kit's line is 5 taller, because its font has more scripts behind it. The words are where they are there. -->
+                        <TextBlock x:Name="HeadingText" DockPanel.Dock="Top" Margin="0,1,0,3" FontFamily="{StaticResource UiFont}" FontSize="18" TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap"/>
                         <ScrollViewer x:Name="DetailScroller" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" FocusVisualStyle="{StaticResource MessageFocus}" AutomationProperties.Name="{Binding Text, ElementName=DetailText}">
-                            <TextBlock x:Name="DetailText" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" LineHeight="19" TextWrapping="Wrap"/>
+                            <StackPanel>
+                                <TextBlock x:Name="DetailText" Foreground="{DynamicResource MutedTextBrush}" FontSize="12" LineHeight="19" TextWrapping="Wrap"/>
+                                <StackPanel x:Name="Steps"/>
+                            </StackPanel>
                         </ScrollViewer>
                     </DockPanel>
                 </Grid>
-                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="24,0,24,20">
+                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="16,0,16,16">
                     <Button x:Name="CancelButton" Content="{loc:Text Str_Cancel}" Style="{StaticResource DialogButton}" MinWidth="80" Margin="0,0,8,0" IsCancel="True" Click="Cancel_Click"/>
                     <Button x:Name="OkButton" Style="{StaticResource DialogPrimaryButton}" MinWidth="80" Click="Ok_Click"/>
                 </StackPanel>

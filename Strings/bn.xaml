@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">KillerMCP ইনস্টল হচ্ছে</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">নেটিভ রানটাইম যাচাই করা হচ্ছে এবং সামঞ্জস্যপূর্ণ এজেন্ট ক্লায়েন্ট সংযুক্ত করা হচ্ছে...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP ইনস্টল হয়েছে</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">ইনস্টল হয়েছে। আপনার এজেন্ট ক্লায়েন্ট আবার চালু করুন, তারপর KillerMCP টুল লোড করতে নতুন চ্যাট শুরু করুন।</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">স্টার্ট মেনুতে {0} যোগ করা যায়নি।</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP আপডেট হয়েছে</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">সব AI অ্যাপের সংযোগ বিচ্ছিন্ন করা যায়নি, তাই বাকিটা এখানে শেষ করুন।</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">আপনার AI অ্যাপ আবার চালু করুন, তারপর KillerMCP টুল লোড করতে নতুন চ্যাট শুরু করুন।</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">KillerMCP আনইনস্টল হচ্ছে</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">নেটিভ রানটাইম এবং এজেন্ট সংযোগ সরানো হচ্ছে...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP আনইনস্টল করা হয়েছে</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">পরে স্টার্ট মেনুর {0} থেকে এটি পরিবর্তন করতে পারবেন।</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} সংযুক্ত হয়েছে</sys:String>
     <sys:String x:Key="Str_Ai_Restart">এটি ব্যবহার করতে {0} আবার চালু করুন।</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">আপনাকে একটি ধাপ করতে হবে</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">আবার দেখুন</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">এখনও কিছু পরিবর্তন হয়নি।</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0}-এর জন্য আপনাকে একটি ধাপ করতে হবে</sys:String>
+    <sys:String x:Key="Str_Step_Failed">{0} সংযুক্ত হয়নি</sys:String>
+    <sys:String x:Key="Str_Step_Paste">এর সেটিংস ফাইলে মন্তব্য আছে, তাই KillerMCP ফাইলটি অপরিবর্তিত রেখেছে। এই এন্ট্রিটি কপি করে "mcpServers"-এর ভেতরে পেস্ট করুন:</sys:String>
+    <sys:String x:Key="Str_Step_Replace">এর সেটিংস ফাইলে মন্তব্য আছে, তাই KillerMCP ফাইলটি অপরিবর্তিত রেখেছে। এই এন্ট্রিটি কপি করে "mcpServers"-এর ভেতরে পুরোনো {0} এন্ট্রির জায়গায় বসান:</sys:String>
+    <sys:String x:Key="Str_Step_Remove">এর সেটিংস ফাইলে মন্তব্য আছে, তাই KillerMCP ফাইলটি অপরিবর্তিত রেখেছে। সেখান থেকে {0} এন্ট্রিটি সরান।</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">{0} এন্ট্রিটি এখনও থাকলে এর সেটিংস ফাইল থেকে সরান।</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP Codex চালু করতে পারেনি। এই কমান্ডটি কপি করে টার্মিনালে চালান:</sys:String>
+    <sys:String x:Key="Str_Step_Command">এই কমান্ডটি কপি করে টার্মিনালে চালান:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">কপি করুন</sys:String>
+    <sys:String x:Key="Str_Step_Copied">কপি হয়েছে</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">ক্লিপবোর্ড ব্যস্ত। আবার চেষ্টা করুন।</sys:String>
+    <sys:String x:Key="Str_Step_Open">সেটিংস ফাইল খুলুন</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">সেটিংস ফাইল খোলা যায়নি।</sys:String>
 </ResourceDictionary>

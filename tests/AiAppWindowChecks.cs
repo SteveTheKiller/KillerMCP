@@ -9,6 +9,8 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using KillerMCP.Controls;
+using KillerMCP.Localization;
 using KillerMCP.Notify;
 
 /// <summary>The list of AI apps and the question about a new one, with made-up apps. No window is shown and no app's settings are touched.</summary>
@@ -20,6 +22,7 @@ internal static class AiAppWindowChecks
         internal readonly List<string> Asked = new List<string>();
         internal IReadOnlyList<AiApp> Apps = Array.Empty<AiApp>();
         internal string? Refuses;
+        internal AppStep? Instead;
         internal TaskCompletionSource<bool>? Hold;
         public Task<IReadOnlyList<AiApp>> StatusAsync() => Refuses == null ? Task.FromResult(Apps) : Task.FromException<IReadOnlyList<AiApp>>(new InvalidOperationException(Refuses));
         public Task ConnectAsync(string app) => Ask("connect " + app);
@@ -29,7 +32,7 @@ internal static class AiAppWindowChecks
         {
             Asked.Add(what);
             if (Hold != null) await Hold.Task;
-            if (Refuses != null) throw new InvalidOperationException(Refuses);
+            if (Refuses != null) throw new AiAppRefusal(Refuses, Instead);
         }
     }
 
@@ -62,8 +65,9 @@ internal static class AiAppWindowChecks
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         Offer();
         List();
+        Steps();
         Equal("", string.Join(",", Application.Current.Windows.Cast<Window>().Where(window => window.IsVisible).Select(window => window.Title)));
-        Console.WriteLine("PASS AI app windows (2 selected regressions)");
+        Console.WriteLine("PASS AI app windows (3 selected regressions)");
     }
 
     private static void Offer()
@@ -154,6 +158,128 @@ internal static class AiAppWindowChecks
         window = Opened(fake);
         Equal(fake.Refuses, Text(window, "StatusText"));
         window.Close();
+    }
+
+    // As the configurator sends it: the whole reason, and beside it the parts the window shows.
+    private const string Commented = "Cursor settings at C:\\Users\\x\\.cursor\\mcp.json contain comments, so KillerMCP left them unchanged.";
+    private static AppStep Do(string action, string? entry) => AppStep.From("Cursor", new Dictionary<string, object?>
+        { ["reason"] = "comments", ["action"] = action, ["settings"] = "C:\\Users\\x\\.cursor\\mcp.json", ["entryName"] = "killermcp", ["entry"] = entry })!;
+    private static readonly AppStep Pasted = Do("add", "\"killermcp\": {\r\n  \"command\": \"C:\\\\K\\\\KillerMCP.exe\",\r\n  \"args\": []\r\n}"), Removed = Do("remove", null);
+
+    /// <summary>A row that needs something from the user shows what, and looks again without changing anything.</summary>
+    private static void Steps()
+    {
+        AiApp Cursor(AiAppState state, AppStep? step) => new AiApp("Cursor", state, step == null ? null : Commented, step);
+        var codex = new AiApp("Codex", AiAppState.Connected, null);
+        var gone = new AiApp("Windsurf", AiAppState.NotInstalled, null);
+        var fake = new Fake { Apps = new[] { codex, Cursor(AiAppState.NotConnected, Pasted), gone } };
+        var window = Opened(fake);
+        Equal("Check again+Copy+Open settings file", Row(window, 1));
+        Equal(true, Shown<TextBlock>(window).Any(text => text.Text == "Needs one step from you"));
+
+        // Copy copies the entry alone and says that it did, or that it couldn't.
+        string? copied = null;
+        object copy = Of("CopyText").GetValue(null)!;
+        try
+        {
+            Of("CopyText").SetValue(null, new Action<string>(text => copied = text));
+            Raise(RowButtons(window, 1)[1]);
+            Equal(Shown<TextBox>(window).Single().Text, copied);
+            Equal(true, copied!.StartsWith("\"killermcp\": {", StringComparison.Ordinal) && copied.Contains("C:\\\\K\\\\KillerMCP.exe"));
+            Equal(true, Says(window, "Copied"));
+            Of("CopyText").SetValue(null, new Action<string>(_ => throw new System.Runtime.InteropServices.COMException()));
+            Raise(RowButtons(window, 1)[1]);
+            Equal(true, Says(window, "The clipboard is busy. Try again."));
+        }
+        finally { Of("CopyText").SetValue(null, copy); }
+
+        // Looking again only reads. Nothing changed, then the entry is there.
+        Press(window, 1);
+        Pump();
+        Equal(true, Says(window, "Nothing has changed yet."));
+        fake.Apps = new[] { codex, Cursor(AiAppState.Connected, null), gone };
+        Press(window, 1);
+        Pump();
+        Equal("Disconnect", Row(window, 1));
+        Equal("", string.Join(",", fake.Asked));
+
+        // An entry KillerMCP can't take out stays the user's step until it is gone.
+        (fake.Refuses, fake.Instead) = (Commented, Removed);
+        Press(window, 1);
+        Pump();
+        fake.Refuses = null;
+        Equal("Check again+Open settings file", Row(window, 1));
+        Press(window, 1);
+        Pump();
+        Equal("Check again+Open settings file", Row(window, 1));
+        fake.Apps = new[] { codex, Cursor(AiAppState.NotConnected, null), gone };
+        Press(window, 1);
+        Pump();
+        Equal("Connect", Row(window, 1));
+
+        // An app installed meanwhile moves up. The others keep their rows.
+        var list = (ItemsControl)window.FindName("AppList");
+        object first = list.Items[0];
+        fake.Apps = new[] { codex, Cursor(AiAppState.NotConnected, null), new AiApp("Antigravity", AiAppState.NotInstalled, null), gone };
+        LookAgain(window);
+        fake.Apps = new[] { new AiApp("Antigravity", AiAppState.NotConnected, null), codex, Cursor(AiAppState.NotConnected, null), gone };
+        LookAgain(window);
+        Equal("Antigravity,Codex,Cursor,Windsurf", string.Join(",", list.Items.Cast<object>().Select(row => row.GetType().GetProperty("Name")!.GetValue(row))));
+        Equal(true, ReferenceEquals(first, list.Items[1]));
+        window.Close();
+
+        // The question about a new app shows the same step, and only Close is left.
+        var offer = new AiAppOfferWindow("Cursor", new Fake { Refuses = Commented, Instead = Pasted });
+        Click(offer, "ConnectButton");
+        Pump();
+        Equal("Cursor needs one step from you", Text(offer, "HeadingText"));
+        Equal("CloseButton,CopyButton,OpenButton", Buttons(offer));
+        offer.Close();
+        Settings();
+    }
+
+    /// <summary>The settings file opens in its own editor, or in Notepad when there is none. No editor starts here.</summary>
+    private static void Settings()
+    {
+        object start = Of("Start").GetValue(null)!;
+        void Starts(Func<System.Diagnostics.ProcessStartInfo, IDisposable?> way) => Of("Start").SetValue(null, way);
+        bool Open(string path) => (bool)typeof(StepBlock).GetMethod("Open", Hidden)!.Invoke(null, new object[] { path })!;
+        string file = System.IO.Path.ChangeExtension(System.IO.Path.GetTempFileName(), ".json");
+        var started = new List<string>();
+        try
+        {
+            Equal(false, Open(file));
+            System.IO.File.WriteAllText(file, "{}");
+            Starts(info => { started.Add(System.IO.Path.GetFileName(info.FileName)); return null; });
+            Equal(true, Open(file));
+            Equal(System.IO.Path.GetFileName(file), string.Join(",", started));
+            // 1155: Windows knows no program for such files.
+            started.Clear();
+            Starts(info => { started.Add(System.IO.Path.GetFileName(info.FileName)); return info.UseShellExecute ? throw new System.ComponentModel.Win32Exception(1155) : null; });
+            Equal(true, Open(file));
+            Equal(System.IO.Path.GetFileName(file) + ",notepad.exe", string.Join(",", started));
+        }
+        finally
+        {
+            Of("Start").SetValue(null, start);
+            System.IO.File.Delete(file);
+            System.IO.File.Delete(System.IO.Path.ChangeExtension(file, ".tmp"));
+        }
+    }
+
+    private const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+    private static System.Reflection.FieldInfo Of(string name) => typeof(StepBlock).GetField(name, Hidden)!;
+    private static void LookAgain(AiAppsWindow window)
+    {
+        typeof(AiAppsWindow).GetMethod("LookAgainAsync", Hidden)!.Invoke(window, null);
+        Pump();
+    }
+
+    private static string Row(Window window, int row) => string.Join("+", RowButtons(window, row).Select(button => button.Content));
+    private static bool Says(Window window, string text)
+    {
+        Lay(window);
+        return Shown<TextBlock>(window).Any(block => block.Text == text);
     }
 
     internal static AiAppsWindow Opened(IAiApps apps)

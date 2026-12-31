@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">A KillerMCP telepítése</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">A natív futtatókörnyezet ellenőrzése és a kompatibilis ügynökkliensek csatlakoztatása...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">A KillerMCP telepítve van</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">Telepítve. Indítsa újra az ügynökklienst, majd kezdjen új csevegést a KillerMCP eszközeinek betöltéséhez.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">A(z) {0} pontot nem sikerült hozzáadni a Start menühöz.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">A KillerMCP frissítve van</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">Nem minden MI-alkalmazást sikerült leválasztani, ezért itt fejezze be.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">Indítsa újra az MI-alkalmazást, majd kezdjen új csevegést a KillerMCP eszközeinek betöltéséhez.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">A KillerMCP eltávolítása</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">A natív futtatókörnyezet és az ügynökkapcsolatok eltávolítása...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">A KillerMCP el lett távolítva</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">Ezt később a Start menü {0} pontjában módosíthatja.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">A(z) {0} csatlakoztatva van</sys:String>
     <sys:String x:Key="Str_Ai_Restart">A használatához indítsa újra: {0}.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">Egy lépést Önnek kell megtennie</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">Újraellenőrzés</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">Még semmi sem változott.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0}: egy lépést Önnek kell megtennie</sys:String>
+    <sys:String x:Key="Str_Step_Failed">A(z) {0} nem lett csatlakoztatva</sys:String>
+    <sys:String x:Key="Str_Step_Paste">A beállításfájlja megjegyzéseket tartalmaz, ezért a KillerMCP nem módosította. Másolja ki ezt a bejegyzést, és illessze be a "mcpServers" belsejébe:</sys:String>
+    <sys:String x:Key="Str_Step_Replace">A beállításfájlja megjegyzéseket tartalmaz, ezért a KillerMCP nem módosította. Másolja ki ezt a bejegyzést, és cserélje le vele a régi {0} bejegyzést a "mcpServers" belsejében:</sys:String>
+    <sys:String x:Key="Str_Step_Remove">A beállításfájlja megjegyzéseket tartalmaz, ezért a KillerMCP nem módosította. Törölje belőle a(z) {0} bejegyzést.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">Ha a(z) {0} bejegyzés még benne van a beállításfájljában, törölje.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">A KillerMCP nem tudta elindítani a Codexet. Másolja ki ezt a parancsot, és futtassa egy terminálban:</sys:String>
+    <sys:String x:Key="Str_Step_Command">Másolja ki ezt a parancsot, és futtassa egy terminálban:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">Másolás</sys:String>
+    <sys:String x:Key="Str_Step_Copied">Másolva</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">A vágólap foglalt. Próbálja újra.</sys:String>
+    <sys:String x:Key="Str_Step_Open">Beállításfájl megnyitása</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">Nem sikerült megnyitni a beállításfájlt.</sys:String>
 </ResourceDictionary>

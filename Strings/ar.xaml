@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">جارٍ تثبيت KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">جارٍ التحقق من بيئة التشغيل الأصلية وربط عملاء الوكيل المتوافقين...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">تم تثبيت KillerMCP</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">تم التثبيت. أعد تشغيل عميل الوكيل، ثم ابدأ محادثة جديدة لتحميل أدوات KillerMCP.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">تعذرت إضافة {0} إلى قائمة ابدأ.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">تم تحديث KillerMCP</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">تعذر فصل بعض تطبيقات الذكاء الاصطناعي، لذا أكمل ذلك هنا.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">أعد تشغيل تطبيق الذكاء الاصطناعي، ثم ابدأ محادثة جديدة لتحميل أدوات KillerMCP.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">جارٍ إلغاء تثبيت KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">جارٍ إزالة بيئة التشغيل الأصلية واتصالات الوكيل...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">تم إلغاء تثبيت KillerMCP</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">يمكنك تغيير ذلك لاحقًا من {0} في قائمة ابدأ.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">تم توصيل {0}</sys:String>
     <sys:String x:Key="Str_Ai_Restart">أعد تشغيل {0} لاستخدامه.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">يحتاج إلى خطوة واحدة منك</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">تحقق مرة أخرى</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">لم يتغير شيء بعد.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">يحتاج {0} إلى خطوة واحدة منك</sys:String>
+    <sys:String x:Key="Str_Step_Failed">لم يتم توصيل {0}</sys:String>
+    <sys:String x:Key="Str_Step_Paste">يحتوي ملف إعداداته على تعليقات، لذلك تركه KillerMCP دون تغيير. انسخ هذا الإدخال والصقه داخل "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Replace">يحتوي ملف إعداداته على تعليقات، لذلك تركه KillerMCP دون تغيير. انسخ هذا الإدخال وضعه مكان إدخال {0} القديم داخل "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Remove">يحتوي ملف إعداداته على تعليقات، لذلك تركه KillerMCP دون تغيير. أزل إدخال {0} منه.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">أزل إدخال {0} من ملف إعداداته إذا كان لا يزال موجودًا.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">تعذر على KillerMCP تشغيل Codex. انسخ هذا الأمر وشغّله في نافذة طرفية:</sys:String>
+    <sys:String x:Key="Str_Step_Command">انسخ هذا الأمر وشغّله في نافذة طرفية:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">نسخ</sys:String>
+    <sys:String x:Key="Str_Step_Copied">تم النسخ</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">الحافظة مشغولة. حاول مرة أخرى.</sys:String>
+    <sys:String x:Key="Str_Step_Open">فتح ملف الإعدادات</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">تعذر فتح ملف الإعدادات.</sys:String>
 </ResourceDictionary>

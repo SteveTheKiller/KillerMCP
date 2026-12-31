@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">מתקין את KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">מאמת את סביבת ההרצה המקומית ומחבר לקוחות סוכן תואמים...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP הותקן</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">ההתקנה הושלמה. הפעילו מחדש את לקוח הסוכן ואז התחילו שיחה חדשה כדי לטעון את הכלים של KillerMCP.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">לא ניתן היה להוסיף את {0} לתפריט התחלה.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP עודכן</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">לא ניתן היה לנתק את כל אפליקציות ה-AI, לכן סיימו זאת כאן.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">הפעילו מחדש את אפליקציית ה-AI ואז התחילו שיחה חדשה כדי לטעון את הכלים של KillerMCP.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">מסיר את KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">מסיר את סביבת ההרצה המקומית ואת חיבורי הסוכן...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP הוסר</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">אפשר לשנות זאת מאוחר יותר דרך {0} בתפריט התחלה.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} מחובר</sys:String>
     <sys:String x:Key="Str_Ai_Restart">הפעילו מחדש את {0} כדי להשתמש בו.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">נדרש מכם צעד אחד</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">בדיקה חוזרת</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">עדיין לא השתנה דבר.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">נדרש מכם צעד אחד עבור {0}</sys:String>
+    <sys:String x:Key="Str_Step_Failed">{0} לא חובר</sys:String>
+    <sys:String x:Key="Str_Step_Paste">קובץ ההגדרות מכיל הערות, ולכן KillerMCP השאיר אותו ללא שינוי. העתיקו את הרשומה הזו והדביקו אותה בתוך "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Replace">קובץ ההגדרות מכיל הערות, ולכן KillerMCP השאיר אותו ללא שינוי. העתיקו את הרשומה הזו והחליפו בה את הרשומה הישנה {0} בתוך "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Remove">קובץ ההגדרות מכיל הערות, ולכן KillerMCP השאיר אותו ללא שינוי. הסירו ממנו את הרשומה {0}.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">הסירו את הרשומה {0} מקובץ ההגדרות אם היא עדיין שם.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP לא הצליח להפעיל את Codex. העתיקו את הפקודה הזו והריצו אותה במסוף:</sys:String>
+    <sys:String x:Key="Str_Step_Command">העתיקו את הפקודה הזו והריצו אותה במסוף:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">העתקה</sys:String>
+    <sys:String x:Key="Str_Step_Copied">הועתק</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">הלוח תפוס. נסו שוב.</sys:String>
+    <sys:String x:Key="Str_Step_Open">פתיחת קובץ ההגדרות</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">לא ניתן היה לפתוח את קובץ ההגדרות.</sys:String>
 </ResourceDictionary>

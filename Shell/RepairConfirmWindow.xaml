@@ -46,9 +46,9 @@
                         <Button Style="{StaticResource DialogCloseButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0" Click="Deny_Click" Panel.ZIndex="3" ToolTip="{loc:Text Str_Close}" AutomationProperties.Name="{loc:Text Str_Close}"/>
                         <Grid Margin="24,22,24,16">
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                            <TextBlock x:Name="HeadingText" FontFamily="{StaticResource BrandSans}" FontSize="20" TextOptions.TextFormattingMode="Ideal" Margin="0,0,28,0" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="HeadingText" FontFamily="{StaticResource BrandSans}" FontSize="20" TextOptions.TextFormattingMode="Ideal" Margin="0,0,28,0" TextWrapping="Wrap" mark:Marker.Enabled="True"/>
                             <StackPanel Grid.Row="1" Margin="0,8,0,12">
-                                <TextBlock x:Name="TitleText" FontFamily="{StaticResource BrandSans}" FontSize="16" TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource OutlineBtnBrush}" mark:Marker.Enabled="True" HorizontalAlignment="Left" Margin="7,3,8,3" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="TitleText" FontFamily="{StaticResource BrandSans}" FontSize="16" TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource TextBrush}" Margin="0,3,0,3" TextWrapping="Wrap"/>
                                 <Grid Margin="0,8,0,0">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -59,9 +59,9 @@
                                 </Grid>
                                 <TextBlock x:Name="EffectsText" Margin="0,8,0,0" Foreground="{DynamicResource MutedTextBrush}" LineHeight="19" TextWrapping="Wrap"/>
                                 <Expander x:Name="DetailsExpander" IsExpanded="True" Margin="0,12,0,0" Foreground="{DynamicResource MutedTextBrush}" FontFamily="{StaticResource UiFont}">
-                                <Border Margin="0,6,0,0" Padding="11,9" Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SmallCornerRadius}">
+                                <icons:CutFace Margin="0,6,0,0" Padding="11,9" Background="{DynamicResource TextFieldBrush}" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SmallCornerRadius}">
                                     <TextBlock x:Name="CommandText" FontFamily="Consolas" FontSize="11" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap"/>
-                                </Border>
+                                </icons:CutFace>
                                 </Expander>
                                 <TextBlock x:Name="FooterText" Margin="1,12,0,0" FontFamily="{StaticResource UiFont}" FontSize="10.5" Foreground="{DynamicResource DimTextBrush}" TextWrapping="Wrap" LineHeight="16"/>
                             </StackPanel>

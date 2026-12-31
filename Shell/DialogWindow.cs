@@ -14,7 +14,7 @@ public class DialogWindow : Window
     public static readonly DependencyProperty GrainProperty = DependencyProperty.Register(nameof(Grain), typeof(Brush), typeof(DialogWindow));
     public static readonly DependencyProperty VersionProperty = DependencyProperty.Register(nameof(Version), typeof(string), typeof(DialogWindow));
 
-    /// <summary>A question instead of a page: the left side shows no more than the name and the version.</summary>
+    /// <summary>A question instead of a page, which has no room for the apps KillerMCP works with.</summary>
     public bool IsSmall { get => (bool)GetValue(IsSmallProperty); set => SetValue(IsSmallProperty, value); }
     public Brush? Grain { get => (Brush?)GetValue(GrainProperty); set => SetValue(GrainProperty, value); }
     public string? Version { get => (string?)GetValue(VersionProperty); set => SetValue(VersionProperty, value); }
@@ -27,6 +27,7 @@ public class DialogWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         LocalizedWindow.Apply(this);
         TaskbarIdentity.Track(this);
+        KillerMCP.Setup.ScreenRoom.Attach(this, shadow: 8);
         Grain = KillerMCP.Controls.PaperTheme.CreateGrain();
         Version = UpdateWindow.InstalledVersion();
         CommandBindings.Add(new CommandBinding(ApplicationCommands.Close, (_, _) => Close()));

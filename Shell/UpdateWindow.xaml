@@ -55,7 +55,7 @@
                         <Button Style="{StaticResource DialogCloseButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0" Click="Later_Click" Panel.ZIndex="3" ToolTip="{loc:Text Str_Close}" AutomationProperties.Name="{loc:Text Str_Close}"/>
                         <Grid Margin="24,22,24,16">
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                            <TextBlock x:Name="HeadingText" FontFamily="{StaticResource BrandSans}" FontSize="20" TextOptions.TextFormattingMode="Ideal" Margin="0,0,28,0" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="HeadingText" FontFamily="{StaticResource BrandSans}" FontSize="20" TextOptions.TextFormattingMode="Ideal" Margin="0,0,28,0" TextWrapping="Wrap" mark:Marker.Enabled="True"/>
                             <TextBlock x:Name="BodyText" Grid.Row="1" Margin="0,6,25,14" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" LineHeight="19"/>
                             <Grid Grid.Row="2">
                                 <Grid.RowDefinitions><RowDefinition x:Name="NotesRow" Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>

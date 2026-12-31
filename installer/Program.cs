@@ -80,7 +80,7 @@ namespace KillerMCP.Setup
                     if (!silent && !SetupDialog.ConfirmUninstall()) return 0;
                     IReadOnlyList<string> warnings = UninstallRegistered(destination);
                     foreach (string warning in warnings) Console.Error.WriteLine(warning);
-                    if (!silent && warnings.Count > 0) SetupDialog.ShowUninstalled(ClientWarnings.Text(warnings));
+                    if (!silent && warnings.Count > 0) SetupDialog.ShowUninstalled(warnings);
                     return 0;
                 }
                 if (silent)

@@ -54,6 +54,19 @@ internal static class StartMenuChecks
         Same(other, StartMenuEntry.Target(entry), "somebody else's entry");
     });
 
+    // Setup's last page says it when there is no entry, and no longer after one that worked.
+    public static void NotMade() => InFolder(root =>
+    {
+        string destination = Installed(root, "Steve"), menu = Path.Combine(root, "Start Menu");
+        File.WriteAllText(menu, "no folder");
+        try { StartMenuEntry.Create(menu, destination); }
+        catch (IOException) { }
+        Same(true, StartMenuEntry.Failed, "a menu that can't be written");
+        File.Delete(menu);
+        StartMenuEntry.Create(menu, destination);
+        Same(false, StartMenuEntry.Failed, "a menu that can");
+    });
+
     private static string Installed(string root, string account)
     {
         string destination = Directory.CreateDirectory(Path.Combine(root, account, "Programs", "KillerMCP")).FullName;

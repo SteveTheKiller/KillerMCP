@@ -54,6 +54,9 @@
     <Page Include="..\Shell\PaperStyles.xaml" Link="PaperStyles.xaml" />
     <Page Include="..\Shell\BrandPane.xaml" Link="BrandPane.xaml" />
     <Compile Include="..\Shell\BrandPane.xaml.cs" Link="BrandPane.xaml.cs" DependentUpon="BrandPane.xaml" />
+    <Page Include="..\Shell\StepBlock.xaml" Link="StepBlock.xaml" />
+    <Compile Include="..\Shell\StepBlock.xaml.cs" Link="StepBlock.xaml.cs" DependentUpon="StepBlock.xaml" />
+    <Compile Include="..\Shell\AppStep.cs" Link="AppStep.cs" />
   </ItemGroup>
   <Import Project="..\Strings\Strings.props" />
 </Project>

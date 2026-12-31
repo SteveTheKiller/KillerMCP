@@ -15,10 +15,21 @@ namespace KillerMCP.Notify
     /// <summary>One AI app and where it stands with KillerMCP.</summary>
     public sealed class AiApp
     {
-        public AiApp(string name, AiAppState state, string? note) { Name = name; State = state; Note = note; }
+        public AiApp(string name, AiAppState state, string? note, AppStep? step = null) { Name = name; State = state; Note = note; Step = step; }
         public string Name { get; }
         public AiAppState State { get; }
         public string? Note { get; }
+        /// <summary>What the user has to do in the app's settings, where KillerMCP can't.</summary>
+        public AppStep? Step { get; }
+    }
+
+    /// <summary>The configurator changed nothing. The message is its reason in the user's language.</summary>
+    public sealed class AiAppRefusal : InvalidOperationException
+    {
+        public AiAppRefusal(string said, AppStep? step) : base(Loc.Translate(said)) => Step = step;
+
+        /// <summary>What the user can do instead, or null.</summary>
+        public AppStep? Step { get; }
     }
 
     /// <summary>What the two AI app windows ask of KillerMCP's configurator, which alone changes the apps' settings.
@@ -51,7 +62,11 @@ namespace KillerMCP.Notify
                 var answer = new JavaScriptSerializer().Deserialize<Dictionary<string, object?>>(json);
                 if (answer == null || !Equals(answer["formatVersion"], 1)) throw Unreadable();
                 return ((System.Collections.IEnumerable)answer["apps"]!).Cast<Dictionary<string, object?>>()
-                    .Select(app => new AiApp(Known((string?)app["name"]) ?? throw Unreadable(), State((string?)app["state"]), app["note"] as string))
+                    .Select(app =>
+                    {
+                        string name = Known((string?)app["name"]) ?? throw Unreadable();
+                        return new AiApp(name, State((string?)app["state"]), app["note"] as string, AppStep.From(name, app));
+                    })
                     .OrderBy(app => app.State == AiAppState.NotInstalled).ThenBy(app => app.Name, StringComparer.Ordinal).ToArray();
             }
             catch (Exception exception) when (exception is ArgumentException || exception is KeyNotFoundException || exception is InvalidCastException || exception is NullReferenceException)
@@ -71,15 +86,22 @@ namespace KillerMCP.Notify
 
         private static InvalidOperationException Unreadable() => new InvalidOperationException(Loc.Get("Str_Ai_Unreadable"));
 
-        public async Task<IReadOnlyList<AiApp>> StatusAsync() => Parse(await RunAsync("status --json"));
-        public Task ConnectAsync(string app) => RunAsync("connect " + app);
-        public Task DisconnectAsync(string app) => RunAsync("disconnect " + app);
-        public Task DeclineAsync(string app) => RunAsync("decline " + app);
+        // The reason of a refusal is in the error output. The answer beside it has what the user can do, if there is anything.
+        private static AppStep? StepIn(string? app, string answer)
+        {
+            try { return app != null && new JavaScriptSerializer().Deserialize<Dictionary<string, object?>>(answer) is { } fields ? AppStep.From(app, fields) : null; }
+            catch (Exception exception) when (exception is ArgumentException || exception is InvalidOperationException) { return null; }
+        }
 
-        private static Task<string> RunAsync(string arguments) => Task.Run(() =>
+        public async Task<IReadOnlyList<AiApp>> StatusAsync() => Parse(await RunAsync("status", null));
+        public Task ConnectAsync(string app) => RunAsync("connect ", app);
+        public Task DisconnectAsync(string app) => RunAsync("disconnect ", app);
+        public Task DeclineAsync(string app) => RunAsync("decline ", app);
+
+        private static Task<string> RunAsync(string command, string? app) => Task.Run(() =>
         {
             string configurator = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "KillerMCP.Configure.exe");
-            var start = new ProcessStartInfo(configurator, arguments)
+            var start = new ProcessStartInfo(configurator, command + app + " --json")
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
                 WorkingDirectory = AppDomain.CurrentDomain.BaseDirectory, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
@@ -91,7 +113,7 @@ namespace KillerMCP.Notify
                 if (!process.WaitForExit(Patience)) throw new TimeoutException(Loc.Get("Str_Client_CommandTimeout"));
                 if (process.ExitCode == 0) return output.Result;
                 string reason = error.Result.Trim();
-                throw new InvalidOperationException(reason.Length == 0 ? Loc.Get("Str_Error_ConfigureNotStarted") : Loc.Translate(reason));
+                throw reason.Length == 0 ? new InvalidOperationException(Loc.Get("Str_Error_ConfigureNotStarted")) : new AiAppRefusal(reason, StepIn(app, output.Result));
             }
         });
 

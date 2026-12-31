@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:icons="clr-namespace:KillerMCP.Controls"
         xmlns:loc="clr-namespace:KillerMCP.Localization"
+        xmlns:mark="clr-namespace:KillerFamily.Theming"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="{loc:Text Str_Setup_Title}" Width="650" MinHeight="390" SizeToContent="Height" WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent"
@@ -38,12 +39,16 @@
                     <Button Style="{StaticResource DialogCloseButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,5,5,0" Click="Cancel_Click" Panel.ZIndex="3" ToolTip="{loc:Text Str_Close}" AutomationProperties.Name="{loc:Text Str_Close}"/>
                   <Grid Margin="24,22,24,16">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <TextBlock x:Name="Heading" Text="{loc:Text Str_Setup_Welcome}" FontFamily="{StaticResource BrandSans}" FontSize="20" TextOptions.TextFormattingMode="Ideal" Margin="0,0,28,0" TextWrapping="Wrap"/>
-                    <TextBlock Grid.Row="1" Margin="0,6,25,14" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" LineHeight="19" Text="{loc:Text Str_Setup_Intro}"/>
-                    <StackPanel Grid.Row="2">
-                        <Border Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SmallCornerRadius}" Padding="11,9">
+                    <TextBlock x:Name="Heading" Text="{loc:Text Str_Setup_Welcome}" FontFamily="{StaticResource BrandSans}" FontSize="20" TextOptions.TextFormattingMode="Ideal" Margin="0,0,28,0" TextWrapping="Wrap" mark:Marker.Enabled="True"/>
+                    <TextBlock x:Name="NextText" Grid.Row="1" Margin="0,6,25,14" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" LineHeight="19" Text="{loc:Text Str_Setup_Intro}"/>
+                    <!-- The last page: what each AI app that couldn't be changed needs. It takes the place of the options below. -->
+                    <ScrollViewer x:Name="StepsScroller" Grid.Row="2" Grid.RowSpan="2" Margin="0,0,-8,12" Padding="0,0,8,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" FocusVisualStyle="{StaticResource MessageFocus}" Visibility="Collapsed">
+                        <StackPanel x:Name="Steps"/>
+                    </ScrollViewer>
+                    <StackPanel x:Name="Options" Grid.Row="2">
+                        <icons:CutFace Background="{DynamicResource TextFieldBrush}" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="11,9">
                             <StackPanel><TextBlock Text="{loc:Text Str_Setup_Location}" FontSize="10" Foreground="{DynamicResource DimTextBrush}"/><TextBlock x:Name="InstallLocation" FontFamily="{StaticResource UiFont}" FontSize="10.5" Margin="0,3,0,0" TextWrapping="Wrap"/></StackPanel>
-                        </Border>
+                        </icons:CutFace>
                         <TextBlock x:Name="RuntimeStatus" Margin="1,13,0,0" FontFamily="{StaticResource UiFont}" FontSize="10.5" TextWrapping="Wrap"/>
                         <TextBlock Margin="1,10,0,0" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" Text="{loc:Text Str_Setup_Explain}"/>
                         <TextBlock x:Name="RuntimeLink" Margin="1,12,0,0"><Hyperlink Foreground="{DynamicResource OutlineBtnBrush}" Click="RuntimeLink_Click"><Run Text="{loc:Text Str_Setup_RuntimeLink}"/></Hyperlink></TextBlock>
@@ -59,7 +64,7 @@
                         <TextBlock x:Name="Status" FontFamily="{StaticResource UiFont}" FontSize="10.5" Foreground="{DynamicResource DimTextBrush}" Text="{loc:Text Str_Setup_Ready}" TextWrapping="Wrap"/>
                     </ScrollViewer>
                     <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="{loc:Text Str_Cancel}" Style="{StaticResource DialogButton}" Margin="6,0,0,0" Click="Cancel_Click"/>
+                        <Button x:Name="CancelButton" Content="{loc:Text Str_Cancel}" Style="{StaticResource DialogButton}" Margin="6,0,0,0" Click="Cancel_Click"/>
                         <Button x:Name="UninstallButton" Content="{loc:Text Str_Uninstall}" Style="{StaticResource DialogButton}" Margin="6,0,0,0" Click="Uninstall_Click" Visibility="Collapsed"/>
                         <Button x:Name="InstallButton" Content="{loc:Text Str_Install}" Style="{StaticResource DialogPrimaryButton}" Margin="6,0,0,0" Click="Install_Click"/>
                     </StackPanel>

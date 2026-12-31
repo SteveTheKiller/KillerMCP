@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:KillerMCP.Controls"
         xmlns:loc="clr-namespace:KillerMCP.Localization"
+        xmlns:mark="clr-namespace:KillerFamily.Theming"
         xmlns:n="clr-namespace:KillerMCP.Notify"
         Title="{loc:Text Str_Ai_Title}" Icon="Assets/app-icon.ico" Width="650" MinHeight="390" Padding="24,17,24,14" Style="{DynamicResource DialogWindow}">
     <Window.Resources>
@@ -17,21 +18,23 @@
             <Style x:Key="RowConnectButton" TargetType="Button" BasedOn="{StaticResource DialogPrimaryButton}">
                 <Setter Property="Height" Value="19"/><Setter Property="MinWidth" Value="69"/><Setter Property="Padding" Value="6,0"/><Setter Property="FontSize" Value="10"/>
             </Style>
+            <!-- A row is not a button, so it has no look of its own under the pointer. -->
             <DataTemplate x:Key="AppRow">
-                <c:CutFace InRows="True" MinHeight="25" Margin="0,0,0,4" Background="{DynamicResource PaneBrush}" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SmallCornerRadius}">
+                <c:CutFace InRows="True" MinHeight="25" Margin="0,0,0,4" Background="{DynamicResource TextFieldBrush}" BorderBrush="{DynamicResource InputBorderBrush}" BorderThickness="1" CornerRadius="{DynamicResource SmallCornerRadius}">
                     <Grid>
                     <!-- Film grain is for what can't be clicked: an app that isn't on this computer. -->
                     <c:CutFace x:Name="Grain" InRows="True" IsHitTestVisible="False" Visibility="Collapsed" CornerRadius="{DynamicResource SmallCornerRadius}" Background="{DynamicResource GrainTileBrush}" Opacity="0.24"/>
                     <Grid Margin="9,2,4,2">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="116"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                        <TextBlock x:Name="AppName" Text="{Binding Name}" FontSize="11" VerticalAlignment="Center"/>
-                        <DockPanel x:Name="AppState" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                        <TextBlock x:Name="AppName" Text="{Binding Name}" FontSize="11" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                        <DockPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
                             <TextBlock DockPanel.Dock="Left" Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="{DynamicResource PrimaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0" Visibility="{Binding IsConnected, Converter={StaticResource Shown}}"/>
-                            <TextBlock Text="{Binding StateText}" FontSize="10" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="AppState" Text="{Binding StateText}" FontSize="10" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                         </DockPanel>
                         <Button Grid.Column="2" Content="{Binding ButtonText}" Style="{StaticResource RowButton}" Visibility="{Binding HasPlainButton, Converter={StaticResource Shown}}" AutomationProperties.Name="{Binding ButtonName}" Click="Row_Click"/>
                         <Button Grid.Column="2" Content="{Binding ButtonText}" Style="{StaticResource RowConnectButton}" Visibility="{Binding CanConnect, Converter={StaticResource Shown}}" AutomationProperties.Name="{Binding ButtonName}" Click="Row_Click"/>
+                        <c:StepBlock Grid.Row="1" Grid.ColumnSpan="3" Margin="0,5,5,7" FontSize="10" InRow="True" Step="{Binding Step}" Said="{Binding Said}" Visibility="{Binding HasStep, Converter={StaticResource Shown}}"/>
                         <DockPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,4,0,3" Visibility="{Binding IsOpen, Converter={StaticResource Shown}}">
                             <Button DockPanel.Dock="Right" VerticalAlignment="Bottom" Margin="8,0,0,0" Content="{loc:Text Str_Ai_Connect}" Style="{StaticResource RowConnectButton}" Visibility="{Binding CanRetry, Converter={StaticResource Shown}}" AutomationProperties.Name="{Binding ConnectName}" Click="Retry_Click"/>
                             <TextBlock Text="{Binding Message}" FontSize="10" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" LineHeight="15"/>
@@ -41,8 +44,8 @@
                 </c:CutFace>
                 <DataTemplate.Triggers>
                     <DataTrigger Binding="{Binding IsHere}" Value="False">
-                        <Setter TargetName="AppName" Property="Opacity" Value="0.45"/>
-                        <Setter TargetName="AppState" Property="Opacity" Value="0.45"/>
+                        <Setter TargetName="AppName" Property="Foreground" Value="{DynamicResource DimTextBrush}"/>
+                        <Setter TargetName="AppState" Property="Foreground" Value="{DynamicResource DimTextBrush}"/>
                         <Setter TargetName="Grain" Property="Visibility" Value="Visible"/>
                     </DataTrigger>
                 </DataTemplate.Triggers>
@@ -51,10 +54,11 @@
     </Window.Resources>
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <TextBlock x:Name="HeadingText" Text="{loc:Text Str_Ai_Title}" FontFamily="{StaticResource BrandSans}" FontSize="15" TextOptions.TextFormattingMode="Ideal" Margin="0,0,28,0" TextWrapping="Wrap"/>
+        <TextBlock x:Name="HeadingText" Text="{loc:Text Str_Ai_Title}" FontFamily="{StaticResource BrandSans}" FontSize="15" TextOptions.TextFormattingMode="Ideal" Margin="0,0,28,0" TextWrapping="Wrap" mark:Marker.Enabled="True"/>
         <TextBlock Grid.Row="1" Text="{loc:Text Str_Ai_Intro}" FontSize="10" TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource MutedTextBrush}" Margin="0,13,0,12" TextWrapping="Wrap" LineHeight="15"/>
         <TextBlock x:Name="StatusText" Grid.Row="2" Text="{loc:Text Str_Ai_Looking}" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" LineHeight="19"/>
-        <ScrollViewer Grid.Row="2" MaxHeight="360" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <!-- The window grows with the list as far as the screen has room. After that the list scrolls, and Close stays where it is. -->
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
             <ItemsControl x:Name="AppList" ItemTemplate="{StaticResource AppRow}" Focusable="False"/>
         </ScrollViewer>
         <Button x:Name="CloseButton" Grid.Row="3" HorizontalAlignment="Right" Margin="0,8,0,0" Content="{loc:Text Str_Close}" Style="{StaticResource DialogButton}" Command="ApplicationCommands.Close"/>

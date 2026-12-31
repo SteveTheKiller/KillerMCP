@@ -47,7 +47,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - `test_internet_speed` measures download, upload, and latency idle and under load. With KillerScan 2.1.0 or later it saves the result in its History.
 - `lookup_cve` also finds GitHub security advisories, including those without a CVE number.
 - `compare_dns_resolvers` asks Cloudflare and Google for the same record and says whether they agree.
-- On Windows, Connect AI apps in the Start menu connects or disconnects each AI app, and KillerMCP asks about new ones.
+- On Windows, Connect AI apps in the Start menu connects or disconnects each AI app, and KillerMCP asks about new ones. When an app needs a step from you, that window and setup show the entry to copy and open the app's settings file.
 - Your agent can connect or disconnect an AI app too. On Linux, `killermcp-configure` does it for a single app.
 - KillerMCP's windows and menu speak Dutch and Thai, for 30 languages in all.
 - `killer_create_pdf` takes a local HTML file with its pictures, fonts and CSS, and sets the author, subject and keywords.

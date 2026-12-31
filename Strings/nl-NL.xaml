@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">KillerMCP wordt geïnstalleerd</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">De native runtime wordt gecontroleerd en geschikte agentclients worden verbonden...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP is geïnstalleerd</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">Geïnstalleerd. Start je agentclient opnieuw en begin daarna een nieuwe chat om de tools van KillerMCP te laden.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">{0} kon niet aan het menu Start worden toegevoegd.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP is bijgewerkt</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">Niet elke AI-app kon worden losgekoppeld, dus rond het hier af.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">Start je AI-app opnieuw en begin daarna een nieuwe chat om de tools van KillerMCP te laden.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">KillerMCP wordt verwijderd</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">De native runtime en de verbindingen met agents worden verwijderd...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP is verwijderd</sys:String>
@@ -259,4 +262,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">Je kunt dit later wijzigen met {0} in het menu Start.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} is verbonden</sys:String>
     <sys:String x:Key="Str_Ai_Restart">Start {0} opnieuw om dit te gebruiken.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">Er is nog één stap van jou nodig</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">Opnieuw controleren</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">Er is nog niets veranderd.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">Voor {0} is nog één stap van jou nodig</sys:String>
+    <sys:String x:Key="Str_Step_Failed">{0} is niet verbonden</sys:String>
+    <sys:String x:Key="Str_Step_Paste">Het instellingenbestand bevat opmerkingen, dus KillerMCP heeft het niet gewijzigd. Kopieer deze vermelding en plak die binnen "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Replace">Het instellingenbestand bevat opmerkingen, dus KillerMCP heeft het niet gewijzigd. Kopieer deze vermelding en vervang daarmee de oude vermelding {0} binnen "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Remove">Het instellingenbestand bevat opmerkingen, dus KillerMCP heeft het niet gewijzigd. Verwijder de vermelding {0} eruit.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">Verwijder de vermelding {0} uit het instellingenbestand als die er nog in staat.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP kon Codex niet starten. Kopieer deze opdracht en voer die uit in een terminal:</sys:String>
+    <sys:String x:Key="Str_Step_Command">Kopieer deze opdracht en voer die uit in een terminal:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">Kopiëren</sys:String>
+    <sys:String x:Key="Str_Step_Copied">Gekopieerd</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">Het klembord is bezet. Probeer het opnieuw.</sys:String>
+    <sys:String x:Key="Str_Step_Open">Instellingenbestand openen</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">Het instellingenbestand kon niet worden geopend.</sys:String>
 </ResourceDictionary>

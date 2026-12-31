@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">Установка KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">Проверка нативной среды выполнения и подключение совместимых клиентов агентов...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP установлен</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">Установлено. Перезапустите клиент агента, затем начните новый чат, чтобы загрузить инструменты KillerMCP.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">Не удалось добавить {0} в меню «Пуск».</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP обновлён</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">Не все приложения ИИ удалось отключить, поэтому завершите это здесь.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">Перезапустите приложение ИИ, затем начните новый чат, чтобы загрузить инструменты KillerMCP.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">Удаление KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">Удаление нативной среды выполнения и подключений агентов...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP удалён</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">Изменить это можно позже через {0} в меню «Пуск».</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">Приложение {0} подключено</sys:String>
     <sys:String x:Key="Str_Ai_Restart">Перезапустите {0}, чтобы начать использование.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">Нужен один шаг с вашей стороны</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">Проверить снова</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">Пока ничего не изменилось.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">Для {0} нужен один шаг с вашей стороны</sys:String>
+    <sys:String x:Key="Str_Step_Failed">Приложение {0} не подключено</sys:String>
+    <sys:String x:Key="Str_Step_Paste">Файл параметров содержит комментарии, поэтому KillerMCP оставил его без изменений. Скопируйте эту запись и вставьте её внутрь "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Replace">Файл параметров содержит комментарии, поэтому KillerMCP оставил его без изменений. Скопируйте эту запись и замените ею старую запись {0} внутри "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Remove">Файл параметров содержит комментарии, поэтому KillerMCP оставил его без изменений. Удалите из него запись {0}.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">Удалите запись {0} из файла параметров, если она там ещё есть.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP не удалось запустить Codex. Скопируйте эту команду и выполните её в терминале:</sys:String>
+    <sys:String x:Key="Str_Step_Command">Скопируйте эту команду и выполните её в терминале:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">Копировать</sys:String>
+    <sys:String x:Key="Str_Step_Copied">Скопировано</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">Буфер обмена занят. Попробуйте ещё раз.</sys:String>
+    <sys:String x:Key="Str_Step_Open">Открыть файл параметров</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">Не удалось открыть файл параметров.</sys:String>
 </ResourceDictionary>

@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">กำลัง&#8203;ติดตั้ง KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">กำลัง&#8203;ตรวจสอบรันไทม์แบบเนทีฟ&#8203;และ&#8203;เชื่อมต่อ&#8203;ไคลเอ็นต์เอเจนต์ที่รองรับ...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">ติดตั้ง KillerMCP แล้ว</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">ติดตั้งแล้ว เปิด&#8203;ไคลเอ็นต์เอเจนต์ใหม่ แล้วเริ่มแชตใหม่เพื่อโหลดเครื่องมือของ KillerMCP</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">เพิ่ม {0} ใน&#8203;เมนู Start ไม่ได้</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">อัปเดต KillerMCP แล้ว</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">ยกเลิก&#8203;การ&#8203;เชื่อมต่อ&#8203;แอป AI บาง&#8203;แอป&#8203;ไม่ได้ ทำ&#8203;ขั้นตอน&#8203;ที่เหลือ&#8203;ได้&#8203;ที่นี่</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">เปิด&#8203;แอป AI ใหม่ แล้วเริ่มแชตใหม่เพื่อโหลดเครื่องมือของ KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">กำลังถอนการ&#8203;ติดตั้ง KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">กำลังลบรันไทม์แบบเนทีฟ&#8203;และการ&#8203;เชื่อมต่อกับเอเจนต์...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">ถอนการ&#8203;ติดตั้ง KillerMCP แล้ว</sys:String>
@@ -259,4 +262,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">คุณเปลี่ยนได้ภายหลังด้วย {0} ในเมนู Start</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">เชื่อมต่อ {0} แล้ว</sys:String>
     <sys:String x:Key="Str_Ai_Restart">เปิด {0} ใหม่เพื่อเริ่มใช้งาน</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">ต้องให้&#8203;คุณ&#8203;ทำ&#8203;หนึ่ง&#8203;ขั้นตอน</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">ตรวจสอบ&#8203;อีกครั้ง</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">ยัง&#8203;ไม่มี&#8203;อะไร&#8203;เปลี่ยนแปลง</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0} ต้องให้&#8203;คุณ&#8203;ทำ&#8203;หนึ่ง&#8203;ขั้นตอน</sys:String>
+    <sys:String x:Key="Str_Step_Failed">ไม่ได้&#8203;เชื่อมต่อ {0}</sys:String>
+    <sys:String x:Key="Str_Step_Paste">ไฟล์&#8203;การตั้งค่า&#8203;มี&#8203;ความคิดเห็น&#8203;อยู่ KillerMCP จึง&#8203;ไม่ได้&#8203;เปลี่ยนแปลง&#8203;ไฟล์ คัดลอก&#8203;รายการ&#8203;นี้&#8203;แล้ว&#8203;วาง&#8203;ภายใน "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Replace">ไฟล์&#8203;การตั้งค่า&#8203;มี&#8203;ความคิดเห็น&#8203;อยู่ KillerMCP จึง&#8203;ไม่ได้&#8203;เปลี่ยนแปลง&#8203;ไฟล์ คัดลอก&#8203;รายการ&#8203;นี้&#8203;แล้ว&#8203;วาง&#8203;แทน&#8203;รายการ {0} เดิม&#8203;ภายใน "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Remove">ไฟล์&#8203;การตั้งค่า&#8203;มี&#8203;ความคิดเห็น&#8203;อยู่ KillerMCP จึง&#8203;ไม่ได้&#8203;เปลี่ยนแปลง&#8203;ไฟล์ ลบ&#8203;รายการ {0} ออก&#8203;จาก&#8203;ไฟล์</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">ลบ&#8203;รายการ {0} ออก&#8203;จาก&#8203;ไฟล์&#8203;การตั้งค่า&#8203;หาก&#8203;ยัง&#8203;มี&#8203;อยู่</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP เริ่ม Codex ไม่ได้ คัดลอก&#8203;คำสั่ง&#8203;นี้&#8203;แล้ว&#8203;เรียกใช้&#8203;ใน&#8203;เทอร์มินัล:</sys:String>
+    <sys:String x:Key="Str_Step_Command">คัดลอก&#8203;คำสั่ง&#8203;นี้&#8203;แล้ว&#8203;เรียกใช้&#8203;ใน&#8203;เทอร์มินัล:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">คัดลอก</sys:String>
+    <sys:String x:Key="Str_Step_Copied">คัดลอกแล้ว</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">คลิปบอร์ด&#8203;กำลัง&#8203;ถูก&#8203;ใช้งาน&#8203;อยู่ ลอง&#8203;อีกครั้ง</sys:String>
+    <sys:String x:Key="Str_Step_Open">เปิด&#8203;ไฟล์&#8203;การตั้งค่า</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">เปิด&#8203;ไฟล์&#8203;การตั้งค่า&#8203;ไม่ได้</sys:String>
 </ResourceDictionary>

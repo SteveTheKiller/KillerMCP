@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">KillerMCP орнатылуда</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">Жергілікті орындалу ортасы тексерілуде және үйлесімді агент клиенттері қосылуда...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP орнатылды</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">Орнатылды. KillerMCP құралдарын жүктеу үшін агент клиентін қайта іске қосып, жаңа чат бастаңыз.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">{0} «Бастау» мәзіріне қосылмады.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP жаңартылды</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">Кейбір ЖИ қолданбаларын ажырату мүмкін болмады, сондықтан мұны осы жерде аяқтаңыз.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">KillerMCP құралдарын жүктеу үшін ЖИ қолданбасын қайта іске қосып, жаңа чат бастаңыз.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">KillerMCP жойылуда</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">Жергілікті орындалу ортасы мен агент қосылымдары жойылуда...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP жойылды</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">Мұны кейін «Бастау» мәзіріндегі {0} арқылы өзгерте аласыз.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} қосылды</sys:String>
     <sys:String x:Key="Str_Ai_Restart">Пайдалану үшін {0} қолданбасын қайта іске қосыңыз.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">Сізден бір қадам қажет</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">Қайта тексеру</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">Әзірге ештеңе өзгерген жоқ.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0} үшін сізден бір қадам қажет</sys:String>
+    <sys:String x:Key="Str_Step_Failed">{0} қосылмады</sys:String>
+    <sys:String x:Key="Str_Step_Paste">Оның параметрлер файлында түсініктемелер бар, сондықтан KillerMCP оны өзгертпеді. Мына жазбаны көшіріп, "mcpServers" ішіне қойыңыз:</sys:String>
+    <sys:String x:Key="Str_Step_Replace">Оның параметрлер файлында түсініктемелер бар, сондықтан KillerMCP оны өзгертпеді. Мына жазбаны көшіріп, "mcpServers" ішіндегі ескі {0} жазбасының орнына қойыңыз:</sys:String>
+    <sys:String x:Key="Str_Step_Remove">Оның параметрлер файлында түсініктемелер бар, сондықтан KillerMCP оны өзгертпеді. Файлдан {0} жазбасын жойыңыз.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">Параметрлер файлында {0} жазбасы әлі бар болса, оны жойыңыз.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP Codex қолданбасын іске қоса алмады. Мына пәрменді көшіріп, терминалда орындаңыз:</sys:String>
+    <sys:String x:Key="Str_Step_Command">Мына пәрменді көшіріп, терминалда орындаңыз:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">Көшіру</sys:String>
+    <sys:String x:Key="Str_Step_Copied">Көшірілді</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">Алмасу буфері бос емес. Қайталап көріңіз.</sys:String>
+    <sys:String x:Key="Str_Step_Open">Параметрлер файлын ашу</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">Параметрлер файлын ашу мүмкін болмады.</sys:String>
 </ResourceDictionary>

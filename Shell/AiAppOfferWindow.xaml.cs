@@ -44,6 +44,13 @@ public partial class AiAppOfferWindow : DialogWindow
         }
     }
 
+    private void OnlyClose()
+    {
+        NoButton.Visibility = ConnectButton.Visibility = Visibility.Collapsed;
+        CloseButton.Visibility = Visibility.Visible;
+        CloseButton.Focus();
+    }
+
     private void Connect_Click(object sender, RoutedEventArgs e) => Pending = ConnectAsync();
 
     private async Task ConnectAsync()
@@ -54,12 +61,20 @@ public partial class AiAppOfferWindow : DialogWindow
             await _apps.ConnectAsync(_app);
             HeadingText.Text = Loc.Format("Str_Ai_DoneHeading", _app);
             BodyText.Text = Loc.Format("Str_Ai_Restart", _app);
-            NoButton.Visibility = ConnectButton.Visibility = Visibility.Collapsed;
-            CloseButton.Visibility = Visibility.Visible;
-            CloseButton.Focus();
+            OnlyClose();
         }
         catch (Exception exception)
         {
+            if ((exception as AiAppRefusal)?.Step is { } step)
+            {
+                HeadingText.Text = step.Heading;
+                StepBlock.IsMain = true;
+                StepBlock.Step = step;
+                StepScroller.Visibility = Visibility.Visible;
+                BodyText.Visibility = LaterText.Visibility = Visibility.Collapsed;
+                OnlyClose();
+                return;
+            }
             BodyText.Text = exception.Message;
             NoButton.IsEnabled = ConnectButton.IsEnabled = true;
         }

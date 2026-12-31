@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">KillerMCP 설치 중</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">네이티브 런타임을 확인하고 호환되는 에이전트 클라이언트를 연결하는 중...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP가 설치되었습니다</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">설치되었습니다. 에이전트 클라이언트를 다시 시작한 다음 새 채팅을 시작하여 KillerMCP 도구를 불러오세요.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">시작 메뉴에 {0} 항목을 추가하지 못했습니다.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP가 업데이트되었습니다</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">연결을 해제하지 못한 AI 앱이 있으니 여기에서 마무리하세요.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">AI 앱을 다시 시작한 다음 새 채팅을 시작하여 KillerMCP 도구를 불러오세요.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">KillerMCP 제거 중</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">네이티브 런타임과 에이전트 연결을 제거하는 중...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP가 제거되었습니다</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">나중에 시작 메뉴의 {0}에서 변경할 수 있습니다.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} 앱이 연결되었습니다</sys:String>
     <sys:String x:Key="Str_Ai_Restart">사용하려면 {0} 앱을 다시 시작하세요.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">직접 해야 할 단계가 하나 있습니다</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">다시 확인</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">아직 변경된 내용이 없습니다.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0}: 직접 해야 할 단계가 하나 있습니다</sys:String>
+    <sys:String x:Key="Str_Step_Failed">{0} 앱이 연결되지 않았습니다</sys:String>
+    <sys:String x:Key="Str_Step_Paste">설정 파일에 주석이 있어서 KillerMCP가 변경하지 않았습니다. 다음 항목을 복사하여 "mcpServers" 안에 붙여 넣으세요:</sys:String>
+    <sys:String x:Key="Str_Step_Replace">설정 파일에 주석이 있어서 KillerMCP가 변경하지 않았습니다. 다음 항목을 복사하여 "mcpServers" 안의 이전 {0} 항목과 바꾸세요:</sys:String>
+    <sys:String x:Key="Str_Step_Remove">설정 파일에 주석이 있어서 KillerMCP가 변경하지 않았습니다. 파일에서 {0} 항목을 제거하세요.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">설정 파일에 {0} 항목이 아직 있으면 제거하세요.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP가 Codex를 시작하지 못했습니다. 다음 명령을 복사하여 터미널에서 실행하세요:</sys:String>
+    <sys:String x:Key="Str_Step_Command">다음 명령을 복사하여 터미널에서 실행하세요:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">복사</sys:String>
+    <sys:String x:Key="Str_Step_Copied">복사됨</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">클립보드가 사용 중입니다. 다시 시도하세요.</sys:String>
+    <sys:String x:Key="Str_Step_Open">설정 파일 열기</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">설정 파일을 열지 못했습니다.</sys:String>
 </ResourceDictionary>

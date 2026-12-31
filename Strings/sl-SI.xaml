@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">Nameščanje KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">Preverjanje nativnega izvajalnega okolja in povezovanje združljivih odjemalcev agentov...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP je nameščen</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">Nameščeno. Znova zaženite odjemalca agenta in začnite nov pogovor, da naložite orodja KillerMCP.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">Možnosti {0} ni bilo mogoče dodati v meni Start.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP je posodobljen</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">Vseh aplikacij UI ni bilo mogoče odklopiti, zato to dokončajte tukaj.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">Znova zaženite aplikacijo UI in začnite nov pogovor, da naložite orodja KillerMCP.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">Odstranjevanje KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">Odstranjevanje nativnega izvajalnega okolja in povezav z agenti...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP je odstranjen</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">To lahko pozneje spremenite z možnostjo {0} v meniju Start.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">Aplikacija {0} je povezana</sys:String>
     <sys:String x:Key="Str_Ai_Restart">Za uporabo znova zaženite {0}.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">Potreben je en korak z vaše strani</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">Preveri znova</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">Nič se še ni spremenilo.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0} potrebuje en korak z vaše strani</sys:String>
+    <sys:String x:Key="Str_Step_Failed">Aplikacija {0} ni bila povezana</sys:String>
+    <sys:String x:Key="Str_Step_Paste">Datoteka z nastavitvami vsebuje komentarje, zato je KillerMCP ni spremenil. Kopirajte ta vnos in ga prilepite znotraj "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Replace">Datoteka z nastavitvami vsebuje komentarje, zato je KillerMCP ni spremenil. Kopirajte ta vnos in z njim zamenjajte stari vnos {0} znotraj "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Remove">Datoteka z nastavitvami vsebuje komentarje, zato je KillerMCP ni spremenil. Odstranite vnos {0} iz nje.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">Če je vnos {0} še vedno v datoteki z nastavitvami, ga odstranite.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP ni mogel zagnati programa Codex. Kopirajte ta ukaz in ga zaženite v terminalu:</sys:String>
+    <sys:String x:Key="Str_Step_Command">Kopirajte ta ukaz in ga zaženite v terminalu:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">Kopiraj</sys:String>
+    <sys:String x:Key="Str_Step_Copied">Kopirano</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">Odložišče je zasedeno. Poskusite znova.</sys:String>
+    <sys:String x:Key="Str_Step_Open">Odpri datoteko z nastavitvami</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">Datoteke z nastavitvami ni bilo mogoče odpreti.</sys:String>
 </ResourceDictionary>

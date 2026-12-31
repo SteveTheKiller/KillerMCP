@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">Встановлення KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">Перевірка нативного середовища виконання та підключення сумісних клієнтів агентів...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP встановлено</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">Встановлено. Перезапустіть клієнт агента, а потім почніть новий чат, щоб завантажити інструменти KillerMCP.</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">Не вдалося додати {0} до меню «Пуск».</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP оновлено</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">Не всі програми ШІ вдалося відключити, тому завершіть це тут.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">Перезапустіть програму ШІ, а потім почніть новий чат, щоб завантажити інструменти KillerMCP.</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">Видалення KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">Видалення нативного середовища виконання та підключень агентів...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP видалено</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">Пізніше це можна змінити через {0} у меню «Пуск».</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">Програму {0} підключено</sys:String>
     <sys:String x:Key="Str_Ai_Restart">Перезапустіть {0}, щоб почати користуватися.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">Потрібен один крок від вас</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">Перевірити знову</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">Поки що нічого не змінилося.</sys:String>
+    <sys:String x:Key="Str_Step_Heading">Для {0} потрібен один крок від вас</sys:String>
+    <sys:String x:Key="Str_Step_Failed">Програму {0} не підключено</sys:String>
+    <sys:String x:Key="Str_Step_Paste">Файл параметрів містить коментарі, тому KillerMCP залишив його без змін. Скопіюйте цей запис і вставте його всередину "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Replace">Файл параметрів містить коментарі, тому KillerMCP залишив його без змін. Скопіюйте цей запис і замініть ним старий запис {0} усередині "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Remove">Файл параметрів містить коментарі, тому KillerMCP залишив його без змін. Видаліть із нього запис {0}.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">Видаліть запис {0} із файлу параметрів, якщо він там ще є.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP не вдалося запустити Codex. Скопіюйте цю команду й виконайте її в терміналі:</sys:String>
+    <sys:String x:Key="Str_Step_Command">Скопіюйте цю команду й виконайте її в терміналі:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">Копіювати</sys:String>
+    <sys:String x:Key="Str_Step_Copied">Скопійовано</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">Буфер обміну зайнятий. Спробуйте ще раз.</sys:String>
+    <sys:String x:Key="Str_Step_Open">Відкрити файл параметрів</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">Не вдалося відкрити файл параметрів.</sys:String>
 </ResourceDictionary>

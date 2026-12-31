@@ -36,11 +36,15 @@
     <sys:String x:Key="Str_Setup_Installing">Installing KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">Verifying the native runtime and connecting compatible agent clients...</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP is installed</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">Installed. Restart your agent client, then start a new chat to load KillerMCP tools.</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">Restart your AI app, then start a new chat to load the KillerMCP tools.</sys:String>
+    <!-- {0} is Connect AI apps, the entry's name in every language. -->
+    <sys:String x:Key="Str_Setup_NoStartMenu">{0} could not be added to the Start menu.</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP is updated</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">Uninstalling KillerMCP</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">Removing the native runtime and agent connections...</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP was uninstalled</sys:String>
     <sys:String x:Key="Str_Setup_UninstalledStatus">KillerMCP and its agent connections were removed.</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">Not every AI app could be disconnected, so finish it here.</sys:String>
 
     <!-- Setup message boxes. -->
     <sys:String x:Key="Str_Dialog_UninstallHeading">Uninstall KillerMCP?</sys:String>
@@ -269,4 +273,22 @@
     <sys:String x:Key="Str_Ai_OfferLater">You can change this later with {0} in the Start menu.</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} is connected</sys:String>
     <sys:String x:Key="Str_Ai_Restart">Restart {0} to use it.</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">Needs one step from you</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">Check again</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">Nothing has changed yet.</sys:String>
+
+    <!-- What an AI app needs from the user, in setup and in the windows above. {0} in Replace, Remove and RemoveOther is the entry's name. -->
+    <sys:String x:Key="Str_Step_Heading">{0} needs one step from you</sys:String>
+    <sys:String x:Key="Str_Step_Failed">{0} was not connected</sys:String>
+    <sys:String x:Key="Str_Step_Paste">Its settings file has comments in it, so KillerMCP left it alone. Copy this entry and paste it inside "mcpServers":</sys:String>
+    <sys:String x:Key="Str_Step_Replace">Its settings file has comments in it, so KillerMCP left it alone. Copy this entry and replace the old {0} entry inside "mcpServers" with it:</sys:String>
+    <sys:String x:Key="Str_Step_Remove">Its settings file has comments in it, so KillerMCP left it alone. Remove the {0} entry from it.</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">Remove the {0} entry from its settings file if it is still there.</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP could not start Codex. Copy this command and run it in a terminal:</sys:String>
+    <sys:String x:Key="Str_Step_Command">Copy this command and run it in a terminal:</sys:String>
+    <sys:String x:Key="Str_Step_Copy">Copy</sys:String>
+    <sys:String x:Key="Str_Step_Copied">Copied</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">The clipboard is busy. Try again.</sys:String>
+    <sys:String x:Key="Str_Step_Open">Open settings file</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">The settings file could not be opened.</sys:String>
 </ResourceDictionary>

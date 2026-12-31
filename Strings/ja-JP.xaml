@@ -34,7 +34,10 @@
     <sys:String x:Key="Str_Setup_Installing">KillerMCP をインストールしています</sys:String>
     <sys:String x:Key="Str_Setup_InstallingStatus">ネイティブのランタイムを検証し、対応するエージェントクライアントに接続しています…</sys:String>
     <sys:String x:Key="Str_Setup_Installed">KillerMCP をインストールしました</sys:String>
-    <sys:String x:Key="Str_Setup_InstalledStatus">インストールが完了しました。エージェントクライアントを再起動し、新しいチャットを開始して KillerMCP のツールを読み込んでください。</sys:String>
+    <sys:String x:Key="Str_Setup_NoStartMenu">スタート メニューに {0} を追加できませんでした。</sys:String>
+    <sys:String x:Key="Str_Setup_Updated">KillerMCP を更新しました</sys:String>
+    <sys:String x:Key="Str_Setup_UninstalledPartly">接続を解除できなかった AI アプリがあります。残りの手順をここで行ってください。</sys:String>
+    <sys:String x:Key="Str_Setup_InstalledStatus">AI アプリを再起動し、新しいチャットを開始して KillerMCP のツールを読み込んでください。</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalling">KillerMCP をアンインストールしています</sys:String>
     <sys:String x:Key="Str_Setup_UninstallingStatus">ネイティブのランタイムとエージェントの接続を削除しています…</sys:String>
     <sys:String x:Key="Str_Setup_Uninstalled">KillerMCP をアンインストールしました</sys:String>
@@ -258,4 +261,20 @@
     <sys:String x:Key="Str_Ai_OfferLater">後からスタート メニューの {0} で変更できます。</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} を接続しました</sys:String>
     <sys:String x:Key="Str_Ai_Restart">使用するには {0} を再起動してください。</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">あと 1 つ操作が必要です</sys:String>
+    <sys:String x:Key="Str_Ai_CheckAgain">もう一度確認</sys:String>
+    <sys:String x:Key="Str_Ai_NotYet">まだ何も変わっていません。</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0} にはあと 1 つ操作が必要です</sys:String>
+    <sys:String x:Key="Str_Step_Failed">{0} を接続できませんでした</sys:String>
+    <sys:String x:Key="Str_Step_Paste">設定ファイルにコメントが含まれているため、KillerMCP は変更しませんでした。次のエントリをコピーして、"mcpServers" の中に貼り付けてください：</sys:String>
+    <sys:String x:Key="Str_Step_Replace">設定ファイルにコメントが含まれているため、KillerMCP は変更しませんでした。次のエントリをコピーして、"mcpServers" の中にある古い {0} エントリと置き換えてください：</sys:String>
+    <sys:String x:Key="Str_Step_Remove">設定ファイルにコメントが含まれているため、KillerMCP は変更しませんでした。ファイルから {0} エントリを削除してください。</sys:String>
+    <sys:String x:Key="Str_Step_RemoveOther">設定ファイルに {0} エントリが残っている場合は、削除してください。</sys:String>
+    <sys:String x:Key="Str_Step_Codex">KillerMCP は Codex を起動できませんでした。次のコマンドをコピーして、ターミナルで実行してください：</sys:String>
+    <sys:String x:Key="Str_Step_Command">次のコマンドをコピーして、ターミナルで実行してください：</sys:String>
+    <sys:String x:Key="Str_Step_Copy">コピー</sys:String>
+    <sys:String x:Key="Str_Step_Copied">コピーしました</sys:String>
+    <sys:String x:Key="Str_Step_NotCopied">クリップボードが使用中です。もう一度お試しください。</sys:String>
+    <sys:String x:Key="Str_Step_Open">設定ファイルを開く</sys:String>
+    <sys:String x:Key="Str_Step_NotOpened">設定ファイルを開けませんでした。</sys:String>
 </ResourceDictionary>
