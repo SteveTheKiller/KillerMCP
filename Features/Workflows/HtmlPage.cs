@@ -201,6 +201,11 @@ internal sealed partial class HtmlPage
             case "object": if (attributes.GetValueOrDefault("data") is { Length: > 0 } data) LeaveOut(Embedded, data); break;
             case "body" or "table" or "tr" or "td" or "th": Picture("background"); break;
             case "image" or "feimage": Picture("href"); Picture("xlink:href"); break;
+            // A drawing's part from another file. One from the page itself starts with #.
+            case "use":
+                foreach (var link in new[] { "href", "xlink:href" })
+                    if (attributes.GetValueOrDefault(link)?.Trim() is { Length: > 0 } drawing && !drawing.StartsWith('#')) LeaveOut(Embedded, drawing);
+                break;
         }
         return changed;
 
@@ -230,12 +235,37 @@ internal sealed partial class HtmlPage
         {
             var media = match.Groups["media"].Value.Trim();
             if (Sheet(Address(match), from, depth + 1) is not { } own) return match.Value;
+            // A layer and a condition can come before the media, in that order, and each has a rule of its own.
+            if (ImportLayer.Match(media) is { Success: true } layer)
+            {
+                own = $"@layer {layer.Groups["name"].Value.Trim()}{{{own}}}";
+                media = media[layer.Length..].TrimStart();
+            }
+            if (media.StartsWith("supports(", StringComparison.OrdinalIgnoreCase) && ClosingBracket(media, "supports".Length) is var end and > 0)
+            {
+                own = $"@supports {media["supports".Length..(end + 1)]}{{{own}}}";
+                media = media[(end + 1)..].TrimStart();
+            }
             return media.Length == 0 ? own : $"@media {media}{{{own}}}";
         }
         if (!match.Groups["url"].Success) return match.Value;
         var address = Address(match);
         return Embed(address, from, Pictures, Fonts) is { } data ? $"url(\"{data}\")" : match.Value;
     });
+
+    private static readonly Regex ImportLayer = new(@"^layer(?:\((?<name>[^(){};]*)\)|(?=\s|$))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    // Where the bracket that opens at this place closes, or -1.
+    private static int ClosingBracket(string text, int open)
+    {
+        var depth = 0;
+        for (var index = open; index < text.Length; index++)
+        {
+            if (text[index] == '(') depth++;
+            else if (text[index] == ')' && --depth == 0) return index;
+        }
+        return -1;
+    }
 
     private static string Address(Match match) => CssEscape().Replace(match.Groups["a"].Value, escape =>
         escape.Groups[1].Value is { Length: > 0 } code && int.TryParse(code, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var value) && Rune.IsValid(value) ? new Rune(value).ToString() : escape.Groups[2].Value).Trim();

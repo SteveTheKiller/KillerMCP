@@ -21,6 +21,7 @@ internal static class PdfFromPageChecks
         if (args is ["--version"]) { Console.Write(installed.Split(' ')[0]); return true; }
         if (args is ["--set-metadata", var from, var to, "--creator", var creator])
         {
+            if (installed.EndsWith("hangs", StringComparison.Ordinal)) Thread.Sleep(Timeout.Infinite);
             if (installed.EndsWith("fails", StringComparison.Ordinal)) { File.WriteAllText(to, "half"); Environment.ExitCode = 2; return true; }
             if (!installed.EndsWith("nothing", StringComparison.Ordinal)) File.WriteAllText(to, $"{File.ReadAllText(from, Encoding.Latin1)}stamped by KillerPDF {installed}, creator {creator}", Encoding.Latin1);
             return true;
@@ -165,6 +166,28 @@ internal static class PdfFromPageChecks
                 pdf = Encoding.Latin1.GetString(File.ReadAllBytes(made));
                 Require(pdf.Contains("/Title (Given)", StringComparison.Ordinal) && pdf.Contains($"/Producer ({maker})", StringComparison.Ordinal) && pdf.Contains($"stamped by KillerPDF 2.1.0, creator {maker}", StringComparison.Ordinal) == stamped, $"KillerPDF '{installed}' made: {pdf}");
             }
+            // A KillerPDF that doesn't answer in time costs its name in the file, never the finished PDF.
+            var impatient = IntegrationAdapter.Create(null, null, null, null, Environment.ProcessPath!, new IntegrationPdfOptions { EdgePath = Environment.ProcessPath!, TemporaryRoot = root, Timeout = TimeSpan.FromSeconds(6) }).Single(item => item.Tool.Name == "killer_create_pdf");
+            Environment.SetEnvironmentVariable(KillerPdfVariable, "2.1.0 hangs");
+            var late = Path.Combine(root, ++serial + ".pdf");
+            var lateResult = await impatient.CallAsync(JsonSerializer.SerializeToElement(new { content = "<p>x</p>", title = "Given", output = late }), CancellationToken.None);
+            Require(!lateResult.IsError && Encoding.Latin1.GetString(File.ReadAllBytes(late)).Contains($"/Producer ({maker})", StringComparison.Ordinal), "A KillerPDF that hangs: " + lateResult.Text);
+            var dropped = Path.Combine(root, ++serial + ".pdf");
+            using (var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(3)))
+            {
+                try { await impatient.CallAsync(JsonSerializer.SerializeToElement(new { content = "<p>x</p>", output = dropped }), cancel.Token); }
+                catch (OperationCanceledException) { }
+            }
+            Require(!File.Exists(dropped), "A cancelled call left a PDF.");
+            // Combining notes writes a new file, so only a single note is stamped.
+            Environment.SetEnvironmentVariable(KillerPdfVariable, "2.1.0");
+            foreach (var (ids, stamped) in new[] { (new[] { 1 }, true), (new[] { 1, 2, 3 }, false) })
+            {
+                var made = Path.Combine(root, ++serial + ".pdf");
+                var result = await noteTools["killernotes_export_notes_pdf"].CallAsync(JsonSerializer.SerializeToElement(new { ids, output = made }), CancellationToken.None);
+                Require(!result.IsError && Encoding.Latin1.GetString(File.ReadAllBytes(made)).Contains("stamped by KillerPDF", StringComparison.Ordinal) == stamped, $"{ids.Length} notes, stamped one by one: {result.Text}");
+            }
+            Environment.SetEnvironmentVariable(KillerPdfVariable, null);
             var withoutEdge = IntegrationAdapter.Create(null, null, null, null, Environment.ProcessPath!, new IntegrationPdfOptions { WithoutEdge = true, TemporaryRoot = root }).Single(item => item.Tool.Name == "killer_create_pdf");
             Environment.SetEnvironmentVariable(KillerPdfVariable, "2.1.0");
             var converted = Path.Combine(root, ++serial + ".pdf");
@@ -178,9 +201,9 @@ internal static class PdfFromPageChecks
             // Parts that stay out.
             (page, _, answer) = await Make(new() { ["content"] = "<!-- <img src='https://no.example/a.png'> --><link rel='preconnect' href='https://no.example'><link rel=stylesheet href='https://fonts.example/css?family=A'>"
                 + "<style>/* url(https://no.example/b) */@import 'https://css.example/a.css';p{background:url( \"https://img.example/b.png\" ) url(#own) url(data:image/png;base64,AA==)}</style>"
-                + "<img src='https://img.example/a.png' srcset='https://img.example/c.png 2x'><img src='data:image/png;base64,AA=='><img src='local.png'><script src='https://js.example/a.js'></script><iframe src='https://frame.example/'></iframe><a href='https://no.example/'>x</a>" });
+                + "<img src='https://img.example/a.png' srcset='https://img.example/c.png 2x'><img src='data:image/png;base64,AA=='><img src='local.png'><script src='https://js.example/a.js'></script><iframe src='https://frame.example/'></iframe><a href='https://no.example/'>x</a><svg><use href='icons.svg#phone'/><use xlink:href='old.svg#fax'/><use href='#own'/></svg>" });
             var warnings = string.Join("\n", Warnings(answer));
-            foreach (var expected in new[] { "https://fonts.example/css?family=A", "https://css.example/a.css", "https://img.example/b.png", "https://img.example/a.png", "https://img.example/c.png", "local.png", "https://js.example/a.js", "https://frame.example/" })
+            foreach (var expected in new[] { "https://fonts.example/css?family=A", "https://css.example/a.css", "https://img.example/b.png", "https://img.example/a.png", "https://img.example/c.png", "local.png", "https://js.example/a.js", "https://frame.example/", "icons.svg#phone", "old.svg#fax" })
                 Require(warnings.Contains(expected, StringComparison.Ordinal), $"The answer does not name {expected}: {warnings}");
             Require(!warnings.Contains("no.example", StringComparison.Ordinal) && !warnings.Contains("data:", StringComparison.Ordinal) && !warnings.Contains("#own", StringComparison.Ordinal), "The answer names something that was not blocked: " + warnings);
             (_, _, answer) = await Make(new() { ["content"] = string.Concat(Enumerable.Range(0, 500).Select(number => $"<img src='https://many.example/{number}.png'>")) });
@@ -223,6 +246,20 @@ internal static class PdfFromPageChecks
             foreach (var expected in new[] { "../outside.png", "secret.txt", "missing.png", "file:///", "//server.example/share/a.png", "\\\\server.example\\share\\b.png" })
                 Require(warnings.Contains(expected, StringComparison.Ordinal), $"The answer does not name {expected}: {warnings}");
             Require(!page.Contains(Defaults, StringComparison.Ordinal), "A page with a style sheet has its own styles.");
+            // An @import can name a layer and a condition before its media.
+            File.WriteAllText(Path.Combine(folder, "css", "c.css"), "i{color:red}");
+            foreach (var (conditions, expected) in new[]
+            {
+                ("", "i{color:red}"), ("print", "@media print{i{color:red}}"), ("layer", "@layer {i{color:red}}"), ("LAYER( theme.dark )", "@layer theme.dark{i{color:red}}"),
+                ("supports(display:grid)", "@supports (display:grid){i{color:red}}"), ("supports(not (display:grid)) print", "@media print{@supports (not (display:grid)){i{color:red}}}"),
+                ("layer(theme) supports(selector(a > b)) screen and (min-width:1px)", "@media screen and (min-width:1px){@supports (selector(a > b)){@layer theme{i{color:red}}}}"),
+                ("layered", "@media layered{i{color:red}}"), ("supports(display:grid", "@media supports(display:grid{i{color:red}}"),
+            })
+            {
+                File.WriteAllText(html, $"<style>@import url(css/c.css) {conditions};</style><p>x</p>");
+                (page, _, answer) = await Make(new() { ["path"] = html });
+                Require(page.Contains($"<style>{expected}</style>", StringComparison.Ordinal) && Warnings(answer).Length == 0, $"@import with '{conditions}': {page}");
+            }
             Console.WriteLine("PASS a local page uses pictures, fonts and style sheets from its own folder only");
 
             var target = Path.Combine(root, "never.pdf");

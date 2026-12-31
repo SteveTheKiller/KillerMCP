@@ -419,6 +419,8 @@ public static partial class IntegrationAdapter
         }
         var (maker, missing) = await FindPdfMaker(pdf, options, token).ConfigureAwait(false);
         if (maker is null) return missing!;
+        // Combining writes a new file, so a name KillerPDF puts in each note first would be lost again.
+        if (list.Count > 1) maker = maker with { KillerPdf = null };
         var temp = TempFolder();
         try
         {
@@ -569,7 +571,7 @@ public static partial class IntegrationAdapter
 
     /// <summary>
     /// Lets the installed KillerPDF write the finished PDF, so the file names KillerPDF and its version. When it is
-    /// too old or can't do it, the PDF stays as it is, with KillerMCP's own name.
+    /// too old, can't do it or takes too long, the PDF stays as it is, with KillerMCP's own name.
     /// </summary>
     private static async Task StampWithKillerPdf(string killerPdf, string rendered, string stamped, CancellationToken token)
     {
@@ -579,7 +581,8 @@ public static partial class IntegrationAdapter
             var result = await RunApp(killerPdf, ["--set-metadata", rendered, stamped, "--creator", PdfProperties.OwnMaker], 30, token).ConfigureAwait(false);
             if (result.ExitCode == 0 && new FileInfo(stamped) is { Exists: true, Length: > 0 }) File.Move(stamped, rendered, overwrite: true);
         }
-        catch (Exception exception) when (exception is TimeoutException or InvalidOperationException or IOException or UnauthorizedAccessException) { }
+        // Time running out ends here too. Publishing notices a call that the client cancelled.
+        catch (Exception exception) when (exception is TimeoutException or OperationCanceledException or InvalidOperationException or IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>Finishes a PDF that was just made: its properties, and an answer with its pages and what it lacks.</summary>
@@ -650,7 +653,8 @@ public static partial class IntegrationAdapter
             var rendered = Path.Combine(temp, "report.pdf");
             var result = await render(temp, rendered, timeout, deadline.Token).ConfigureAwait(false);
             if (result.IsError) return result;
-            await PublishPdf(rendered, output, deadline.Token, options?.CopyPdf).ConfigureAwait(false);
+            // The deadline is for making the PDF. A finished one is kept.
+            await PublishPdf(rendered, output, token, options?.CopyPdf).ConfigureAwait(false);
             var answer = JsonNode.Parse(result.Text)!.AsObject();
             CreatedFiles.Describe(answer, output);
             return Ok(answer.ToJsonString(PlainText));
