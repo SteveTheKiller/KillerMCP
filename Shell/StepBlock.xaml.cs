@@ -27,10 +27,10 @@ namespace KillerMCP.Controls
         internal static Func<ProcessStartInfo, IDisposable?> Start = Process.Start;
 
         public AppStep? Step { get => (AppStep?)GetValue(StepProperty); set => SetValue(StepProperty, value); }
-        /// <summary>The window is about this step alone: its own heading names the app, and Copy is the colored button.</summary>
+        /// <summary>The window is about this step alone: its own heading names the app, and the colored button is here.</summary>
         internal bool IsMain { get; set; }
         /// <summary>In a dark row of a list, which names the app already: no heading, smaller buttons, the page's gray under the entry,
-        /// and Copy is the colored button. On a page Done is.</summary>
+        /// and the colored button is here. On a page it is Done.</summary>
         public bool InRow { get => (bool)GetValue(InRowProperty); set => SetValue(InRowProperty, value); }
         /// <summary>What the last button did.</summary>
         public string? Said { get => (string?)GetValue(SaidProperty); set => SetValue(SaidProperty, value); }
@@ -70,7 +70,9 @@ namespace KillerMCP.Controls
             OpenButton.Visibility = If(step?.Settings != null);
             OpenButton.ToolTip = step?.Settings;
             ButtonRow.Visibility = If(step?.Entry != null || step?.Settings != null);
-            CopyButton.SetResourceReference(StyleProperty, InRow || IsMain ? "DialogPrimaryButton" : "DialogButton");
+            // One button is colored: Copy, or Open settings file when there is nothing to copy. On a page it is Done or OK.
+            Button? main = !InRow && !IsMain ? null : step?.Entry != null ? CopyButton : OpenButton;
+            foreach (Button button in new[] { CopyButton, OpenButton }) button.SetResourceReference(StyleProperty, button == main ? "DialogPrimaryButton" : "DialogButton");
             foreach (Button button in new[] { CopyButton, OpenButton })
             {
                 if (InRow) { button.Height = 21; button.MinWidth = 60; button.Padding = new Thickness(8, 0, 8, 0); }

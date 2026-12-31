@@ -175,6 +175,7 @@ internal static class AiAppWindowChecks
         var fake = new Fake { Apps = new[] { codex, Cursor(AiAppState.NotConnected, Pasted), gone } };
         var window = Opened(fake);
         Equal("Check again+Copy+Open settings file", Row(window, 1));
+        Equal("False,True,False", string.Join(",", RowButtons(window, 1).Select(button => Colored(window, button))));
         Equal(true, Shown<TextBlock>(window).Any(text => text.Text == "Needs one step from you"));
 
         // Copy copies the entry alone and says that it did, or that it couldn't.
@@ -209,6 +210,8 @@ internal static class AiAppWindowChecks
         Pump();
         fake.Refuses = null;
         Equal("Check again+Open settings file", Row(window, 1));
+        // With nothing to copy, opening the file is what the user does next, so that button is the colored one.
+        Equal(true, Colored(window, RowButtons(window, 1)[1]));
         Press(window, 1);
         Pump();
         Equal("Check again+Open settings file", Row(window, 1));
@@ -285,6 +288,7 @@ internal static class AiAppWindowChecks
         Pump();
     }
 
+    private static bool Colored(Window window, Button button) => ReferenceEquals(button.Style, window.FindResource("DialogPrimaryButton"));
     private static string Row(Window window, int row) => string.Join("+", RowButtons(window, row).Select(button => button.Content));
     private static bool Says(Window window, string text)
     {
