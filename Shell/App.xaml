@@ -1,6 +1,7 @@
 <Application x:Class="KillerMCP.Notify.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib"
              xmlns:c="clr-namespace:KillerMCP.Controls"
              xmlns:kc="clr-namespace:KillerFamily.Controls">
     <Application.Resources>
@@ -8,11 +9,14 @@
             <ResourceDictionary.MergedDictionaries>
                 <c:PaperTheme/>
             </ResourceDictionary.MergedDictionaries>
-        <!-- The marked line's text: white as in Black, and Windows' own selection color under a contrast theme (Controls/HighContrastResources.cs). -->
+        <!-- The marked tile's text: white as in Black, and Windows' own selection color under a contrast theme (Controls/HighContrastResources.cs). -->
         <SolidColorBrush x:Key="MenuHoverTextBrush" Color="#ffffff"/>
-        <!-- The tray menu: the family ContextMenu, MenuItem and Separator from KillerUI
-             Controls.xaml in Black with the Magenta accent. The grain sits behind the items, so a
-             marked one is clean. The menu has no submenus, so the MenuItem template leaves out the submenu popup. -->
+        <SolidColorBrush x:Key="TilePressedTextBrush" Color="#ffffff"/>
+        <!-- The app's name on the tray card (Shell/CloseToTray.cs, Brand). -->
+        <FontFamily x:Key="WordmarkFont">/KillerMCP.Notify;component/Assets/#Punktype</FontFamily>
+        <FontFamily x:Key="WordmarkAccentFont">/KillerMCP.Notify;component/Assets/#Lacquer</FontFamily>
+        <!-- The tray card: the family ContextMenu, CardMenu, CardSlot and CardQuickButton from KillerUI Controls.xaml in Black with
+             the Magenta accent. The grain sits behind the tiles, so a marked one is clean. Its tiles have no shortcuts. -->
         <Style TargetType="ContextMenu">
             <Setter Property="SnapsToDevicePixels" Value="True"/>
             <Setter Property="HasDropShadow" Value="False"/>
@@ -47,64 +51,69 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style TargetType="MenuItem">
+        <Style x:Key="CardMenu" TargetType="ContextMenu" BasedOn="{StaticResource {x:Type ContextMenu}}">
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="Cycle"/>
+        </Style>
+        <Style x:Key="CardSlot" TargetType="MenuItem">
             <Setter Property="OverridesDefaultStyle" Value="True"/>
-            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="StaysOpenOnClick" Value="True"/>
+            <Setter Property="Padding" Value="4,4"/>
             <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Padding" Value="8,6,10,6"/>
+            <Setter Property="KeyboardNavigation.TabNavigation" Value="Continue"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="MenuItem">
-                        <c:CutFace x:Name="Face" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="{DynamicResource ControlCornerRadius}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="{DynamicResource MenuIconColumn}"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <!-- The Killer icon of the row's code (Controls/CutIcon.cs). A row without one is as high. -->
-                                <kc:CutIcon Grid.Column="0" Size="20" KeepsRoom="True" Source="{TemplateBinding Icon}" VerticalAlignment="Center" HorizontalAlignment="Left">
-                                    <ContentPresenter x:Name="IconPresenter" ContentSource="Icon" TextElement.FontFamily="Segoe MDL2 Assets"
-                                                      TextElement.FontSize="12" VerticalAlignment="Center" HorizontalAlignment="Left"/>
-                                </kc:CutIcon>
-                                <TextBlock x:Name="Check" Grid.Column="0" Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{DynamicResource PrimaryBrush}"
-                                           VerticalAlignment="Center" HorizontalAlignment="Left" Margin="{DynamicResource MenuCheckMargin}" Visibility="Collapsed"/>
-                                <ContentPresenter Grid.Column="1" ContentSource="Header" VerticalAlignment="Center"/>
-                                <TextBlock x:Name="Gesture" Grid.Column="2" Text="{TemplateBinding InputGestureText}" Foreground="{DynamicResource MutedTextBrush}" FontSize="11"
-                                           VerticalAlignment="Center" Margin="24,0,0,0"/>
-                            </Grid>
-                        </c:CutFace>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="InputGestureText" Value=""><Setter TargetName="Gesture" Property="Visibility" Value="Collapsed"/></Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
-                                <Setter TargetName="IconPresenter" Property="Visibility" Value="Collapsed"/>
-                            </Trigger>
-                            <Trigger Property="IsHighlighted" Value="True">
-                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource MenuHoverBrush}"/>
-                                <Setter TargetName="Face" Property="Lifted" Value="True"/>
-                                <Setter Property="Foreground" Value="{DynamicResource MenuHoverTextBrush}"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Face" Property="CutFill" Value="{DynamicResource MenuPressedFaceBrush}"/>
-                                <Setter TargetName="Face" Property="Lifted" Value="False"/>
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Face" Property="Opacity" Value="0.4"/></Trigger>
-                        </ControlTemplate.Triggers>
+                        <ContentPresenter ContentSource="Header" Margin="{TemplateBinding Padding}" RecognizesAccessKey="False"/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="{x:Static MenuItem.SeparatorStyleKey}" TargetType="Separator">
+        <!-- The width a tile's words wrap at. A card with a longer single word makes it wider (CardBuilder.FitLongestWord). -->
+        <sys:Double x:Key="CardCaptionWidth">80</sys:Double>
+        <Style x:Key="CardQuickButton" TargetType="Button">
             <Setter Property="OverridesDefaultStyle" Value="True"/>
-            <Setter Property="Height" Value="1"/>
-            <Setter Property="Margin" Value="8,4"/>
-            <Setter Property="Background" Value="{DynamicResource MenuSeparatorBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource MenuTextBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="2,7,2,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="Separator">
-                        <Border Background="{TemplateBinding Background}" Height="{TemplateBinding Height}"/>
+                    <ControlTemplate TargetType="Button">
+                        <c:CutFace x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}"
+                                   BorderThickness="1" BorderBrush="Transparent" Apart="True">
+                            <StackPanel HorizontalAlignment="Center" Margin="{TemplateBinding Padding}">
+                                <kc:CutIcon Size="20" KeepsRoom="True" HorizontalAlignment="Center" Icon="{TemplateBinding kc:CutIcon.Named}" Body="{TemplateBinding kc:CutIcon.Tone}">
+                                    <Grid VerticalAlignment="Center">
+                                        <TextBlock x:Name="Glyph" Text="{TemplateBinding Content}" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                                   HorizontalAlignment="Center" Foreground="{DynamicResource PrimaryBrush}"/>
+                                    </Grid>
+                                </kc:CutIcon>
+                                <TextBlock x:Name="Caption" Text="{TemplateBinding Tag}" FontSize="11" Margin="0,5,0,0" HorizontalAlignment="Center" TextAlignment="Center"
+                                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxWidth="{DynamicResource CardCaptionWidth}"/>
+                            </StackPanel>
+                        </c:CutFace>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource MenuHoverBrush}"/>
+                                <Setter TargetName="Bd" Property="Lifted" Value="True"/>
+                                <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource MenuHoverTextBrush}"/>
+                                <Setter TargetName="Caption" Property="Foreground" Value="{DynamicResource MenuHoverTextBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowSelectedBrush}"/>
+                                <Setter TargetName="Bd" Property="CutFill" Value="{DynamicResource MenuPressedFaceBrush}"/>
+                                <Setter TargetName="Bd" Property="Lifted" Value="False"/>
+                                <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TilePressedTextBrush}"/>
+                                <Setter TargetName="Caption" Property="Foreground" Value="{DynamicResource TilePressedTextBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Bd" Property="Opacity" Value="0.4"/></Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>

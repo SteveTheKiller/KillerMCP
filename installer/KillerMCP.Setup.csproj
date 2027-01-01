@@ -42,8 +42,8 @@
     <Page Include="..\Themes\Accents\Black\Magenta.xaml" Link="Themes\Accents\Black\Magenta.xaml" />
   </ItemGroup>
   <ItemGroup>
-    <!-- KillerUI kit files, one copy for setup and the notifier. -->
-    <Compile Include="..\Controls\*.cs" LinkBase="Controls" />
+    <!-- KillerUI kit files, one copy for setup and the notifier. Setup has no tray card, so it leaves out what draws one. -->
+    <Compile Include="..\Controls\*.cs" Exclude="..\Controls\CardBuilder.cs;..\Controls\SlideSwitch.cs;..\Controls\WheelScroll.cs" LinkBase="Controls" />
     <Compile Include="..\Services\ColorContrast.cs;..\Services\GradientPoint.cs" LinkBase="Services" />
     <Compile Include="..\Services\InstallerExitCodes.cs" Link="InstallerExitCodes.cs" />
     <Compile Include="..\Shell\DrawingGuard.cs" Link="DrawingGuard.cs" />

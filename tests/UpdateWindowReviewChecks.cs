@@ -35,9 +35,50 @@ internal static class UpdateWindowReviewChecks
         Console.WriteLine("PASS update window refuses same/older versions and offers newer (3 selected regressions)");
         CheckPreferenceDuringDownload(scratch, false);
         CheckPreferenceDuringDownload(scratch, true);
+        CheckTrayCard();
         CheckTrayMenu();
         CheckFloatingEdges();
         CheckFade(scratch);
+    }
+
+    // A right click on the tray icon shows the same card of tiles as the other Killer apps: the app's name over one row of
+    // tiles, Exit last, and each tile does what its words say.
+    internal static void CheckTrayCard()
+    {
+        var type = typeof(UpdateWindow).Assembly.GetType("KillerMCP.Notify.TrayIcon", true)!;
+        var tray = Activator.CreateInstance(type)!;
+        try
+        {
+            string did = "";
+            foreach (string name in new[] { "OpenRequested", "ReleaseNotesRequested", "ExitRequested" })
+                type.GetEvent(name)!.AddEventHandler(tray, new Action(() => did += name + " "));
+            var menu = (ContextMenu)type.GetMethod("BuildMenu", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(tray, null)!;
+            menu.ApplyTemplate();
+            menu.Measure(new System.Windows.Size(600, 400));
+            menu.Arrange(new System.Windows.Rect(menu.DesiredSize));
+            menu.UpdateLayout();
+            var tiles = Inside<Button>(menu).ToArray();
+            string shown = string.Join(", ", tiles.Select(tile => (string)tile.Tag));
+            if (shown != "Open update, Release notes, Exit") throw new InvalidOperationException("The tray card's tiles: " + shown);
+            if (tiles.Select(tile => tile.TranslatePoint(new System.Windows.Point(), menu).Y).Distinct().Count() != 1)
+                throw new InvalidOperationException("The tray card's tiles are not in one row.");
+            string words = string.Concat(Inside<TextBlock>(menu).Select(text => new System.Windows.Documents.TextRange(text.ContentStart, text.ContentEnd).Text));
+            if (!words.Contains("KillerMCP")) throw new InvalidOperationException("The tray card has no app name over its tiles.");
+            foreach (var tile in tiles) tile.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            if (did != "OpenRequested ReleaseNotesRequested ExitRequested ") throw new InvalidOperationException("The tray card's tiles did: " + did);
+        }
+        finally { ((IDisposable)tray).Dispose(); }
+        Console.WriteLine("PASS the tray icon shows the card of tiles (4 cases)");
+    }
+
+    private static System.Collections.Generic.IEnumerable<T> Inside<T>(System.Windows.DependencyObject parent) where T : System.Windows.DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T found) yield return found;
+            foreach (T deeper in Inside<T>(child)) yield return deeper;
+        }
     }
 
     // The tray menu and a tooltip have a pane's raised edges, as in every Killer app: light at the top, dark at the foot.
@@ -92,7 +133,7 @@ internal static class UpdateWindowReviewChecks
         Console.WriteLine("PASS what scrolls fades out where more follows (3 cases)");
     }
 
-    // Under a Windows contrast theme the marked line of the tray menu takes Windows' own pair of selection colors.
+    // Under a Windows contrast theme the marked tile of the tray menu takes Windows' own pair of selection colors.
     internal static void CheckTrayMenu()
     {
         Brush window = new SolidColorBrush(Colors.White), windowText = new SolidColorBrush(Colors.Black),
@@ -101,12 +142,13 @@ internal static class UpdateWindowReviewChecks
             .GetMethod("Refresh", BindingFlags.Static | BindingFlags.NonPublic, null, new[] { typeof(bool), typeof(Brush), typeof(Brush), typeof(Brush), typeof(Brush) }, null)!;
         void Expect(string when, params Color[] expected)
         {
-            // The tray makes its menu anew each time, so each look gets its own line.
-            var item = new MenuItem { Header = "Check for updates" };
-            item.ApplyTemplate();
-            typeof(MenuItem).GetProperty("IsHighlighted")!.GetSetMethod(true)!.Invoke(item, new object[] { true });
-            var shown = new[] { ((SolidColorBrush)((Border)item.Template.FindName("Face", item)).Background).Color, ((SolidColorBrush)item.Foreground).Color };
-            if (!shown.SequenceEqual(expected)) throw new InvalidOperationException("The marked line of the tray menu " + when + ": " + string.Join(", ", shown));
+            // The tray makes its card anew each time, so each look gets its own tile.
+            var tile = new Button { Tag = "Release notes" };
+            tile.SetResourceReference(System.Windows.FrameworkElement.StyleProperty, "CardQuickButton");
+            tile.ApplyTemplate();
+            tile.SetValue((System.Windows.DependencyPropertyKey)typeof(System.Windows.UIElement).GetField("IsMouseOverPropertyKey", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!, true);
+            var shown = new[] { ((SolidColorBrush)((Border)tile.Template.FindName("Bd", tile)).Background).Color, ((SolidColorBrush)((TextBlock)tile.Template.FindName("Caption", tile)).Foreground).Color };
+            if (!shown.SequenceEqual(expected)) throw new InvalidOperationException("The marked tile of the tray menu " + when + ": " + string.Join(", ", shown));
         }
         Color hover = Color.FromRgb(0x3F, 0x3F, 0x3F);
         Expect("in Black", hover, Colors.White);
@@ -114,7 +156,7 @@ internal static class UpdateWindowReviewChecks
         try { Expect("under a contrast theme", Colors.Navy, Colors.Yellow); }
         finally { refresh.Invoke(null, new object[] { false, window, windowText, highlight, highlightText }); }
         Expect("after the contrast theme", hover, Colors.White);
-        Console.WriteLine("PASS the tray menu's marked line follows a contrast theme (1 selected regression)");
+        Console.WriteLine("PASS the tray menu's marked tile follows a contrast theme (1 selected regression)");
     }
 
     private static void CheckPreferenceDuringDownload(string scratch, bool externalChange)

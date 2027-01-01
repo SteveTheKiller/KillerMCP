@@ -1,8 +1,13 @@
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
+using System.Windows.Media.Imaging;
+using KillerFamily.Controls;
+using KillerFamily.Shell;
+using KillerMCP.Controls;
+using KillerMCP.Services;
 
 namespace KillerMCP.Notify;
 
@@ -26,7 +31,7 @@ internal sealed class TrayIcon : IDisposable
     private bool _added;
     private bool _ownsIcon;
 
-    /// <summary>A click on the icon or the Open update menu item.</summary>
+    /// <summary>A click on the icon or the Open update tile.</summary>
     public event Action? OpenRequested;
     public event Action? ReleaseNotesRequested;
     public event Action? ExitRequested;
@@ -81,27 +86,30 @@ internal sealed class TrayIcon : IDisposable
         return IntPtr.Zero;
     }
 
+    /// <summary>The same card as in the other Killer apps (KillerUI CloseToTray.BuildMenu): the app's name over one row of tiles, Exit last.</summary>
     private ContextMenu BuildMenu()
     {
-        var menu = new ContextMenu { Placement = PlacementMode.MousePoint };
+        var menu = CardBuilder.Menu(CloseToTray.TrayCardWidth);
         KillerMCP.Localization.LocalizedWindow.Apply(menu);
-        MenuItem Item(string icon, string header, Action click)
+        var icon = new AppIcon { Source = new BitmapImage(new Uri("pack://application:,,,/KillerMCP.Notify;component/Resources/app-icon-master.png")) };
+        var brand = CardBuilder.Slot(CloseToTray.Brand(icon, "Killer", "MCP"), new Thickness(4, 0, 4, 8));
+        brand.HorizontalContentAlignment = HorizontalAlignment.Center;
+        AutomationProperties.SetName(brand, AppInfo.DisplayName);
+        menu.Items.Add(brand);
+        var tiles = new CardTile[]
         {
-            var item = new MenuItem { Icon = icon, Header = header };
-            item.Click += (_, _) => click();
-            menu.Items.Add(item);
-            return item;
-        }
-        Item("\uE8A7", KillerMCP.Localization.Loc.Get("Str_Tray_Open"), () => OpenRequested?.Invoke()).FontWeight = FontWeights.SemiBold;
-        Item("\uE789", KillerMCP.Localization.Loc.Get("Str_Tray_Notes"), () => ReleaseNotesRequested?.Invoke());
-        menu.Items.Add(new Separator());
-        Item("\uE7E8", KillerMCP.Localization.Loc.Get("Str_Tray_Exit"), () => ExitRequested?.Invoke());
+            new("\uE8A7", KillerMCP.Localization.Loc.Get("Str_Tray_Open"), null, () => OpenRequested?.Invoke()),
+            new("\uE789", KillerMCP.Localization.Loc.Get("Str_Tray_Notes"), null, () => ReleaseNotesRequested?.Invoke()),
+            new("\uE7E8", KillerMCP.Localization.Loc.Get("Str_Tray_Exit"), null, () => ExitRequested?.Invoke()),
+        };
+        menu.Items.Add(CardBuilder.Slot(CardBuilder.TileGroups(menu, AppInfo.DisplayName, new[] { tiles }, tiles.Length), new Thickness(0)));
         return menu;
     }
 
     private void ShowMenu()
     {
         var menu = BuildMenu();
+        CloseToTray.AnchorToPointer(menu);
         // The menu closes on an outside click only when this process owns the foreground.
         SetForegroundWindow(_source.Handle);
         menu.IsOpen = true;
