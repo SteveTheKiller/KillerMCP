@@ -24,7 +24,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ContextMenu">
-                        <Border x:Name="MenuRoot" Opacity="0" Background="{DynamicResource MenuBackgroundBrush}" BorderBrush="{DynamicResource MenuBorderBrush}" BorderThickness="1"
+                        <Border x:Name="MenuRoot" Opacity="0" Background="{DynamicResource MenuBackgroundBrush}" c:PaneEdge.Line="{DynamicResource MenuBorderBrush}" BorderThickness="1"
                                 CornerRadius="{DynamicResource PanelCornerRadius}" Margin="22,18,22,26" SnapsToDevicePixels="True" MinWidth="150">
                             <Border.Effect><DropShadowEffect Color="Black" BlurRadius="22" ShadowDepth="4" Direction="270" Opacity="0.55"/></Border.Effect>
                             <Grid>

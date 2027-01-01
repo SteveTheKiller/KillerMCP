@@ -36,6 +36,60 @@ internal static class UpdateWindowReviewChecks
         CheckPreferenceDuringDownload(scratch, false);
         CheckPreferenceDuringDownload(scratch, true);
         CheckTrayMenu();
+        CheckFloatingEdges();
+        CheckFade(scratch);
+    }
+
+    // The tray menu and a tooltip have a pane's raised edges, as in every Killer app: light at the top, dark at the foot.
+    private static void CheckFloatingEdges()
+    {
+        var owner = new UpdateWindow(new[] { "--installed", "2.0.0", "--latest", "2.0.1", "--behavior", "check" });
+        try
+        {
+            var tip = new ToolTip { Content = "Close" };
+            if (owner.TryFindResource(typeof(ToolTip)) is System.Windows.Style style) tip.Style = style;
+            foreach (Control floats in new Control[] { new ContextMenu { Items = { new MenuItem { Header = "Check for updates" } } }, tip })
+            {
+                floats.ApplyTemplate();
+                floats.Measure(new System.Windows.Size(400, 300));
+                floats.Arrange(new System.Windows.Rect(floats.DesiredSize));
+                floats.UpdateLayout();
+                var card = VisualTreeHelper.GetChild(floats, 0) as Border;
+                if (card?.BorderBrush is not LinearGradientBrush edge || edge.GradientStops.First().Color == edge.GradientStops.Last().Color)
+                    throw new InvalidOperationException("No raised edges on the " + floats.GetType().Name);
+            }
+        }
+        finally { owner.Close(); }
+        Console.WriteLine("PASS the tray menu and tooltips have raised edges (2 cases)");
+    }
+
+    // What scrolls fades out where more follows, and only there.
+    private static void CheckFade(string scratch)
+    {
+        string status = Path.Combine(scratch, "status-" + Guid.NewGuid().ToString("N") + ".json");
+        File.WriteAllText(status, "{\"LatestVersion\":\"2.0.1\",\"Notes\":\"One line.\"}");
+        var window = new UpdateWindow(new[] { "--installed", "2.0.0", "--latest", "2.0.1", "--behavior", "check", "--status", status });
+        try
+        {
+            var root = (System.Windows.FrameworkElement)window.Content;
+            var notes = (ScrollViewer)window.FindName("NotesScroller");
+            Brush? Mask()
+            {
+                root.Measure(new System.Windows.Size(650, 390));
+                root.Arrange(new System.Windows.Rect(0, 0, 650, 390));
+                root.UpdateLayout();
+                return ((ScrollContentPresenter)notes.Template.FindName("PART_ScrollContentPresenter", notes)).OpacityMask;
+            }
+            if (Mask() != null) throw new InvalidOperationException("Notes that fit fade out.");
+            ((StackPanel)window.FindName("NotesList")).Children.Add(new Border { Height = 600 });
+            if (Mask() is not LinearGradientBrush first || first.GradientStops.First().Color.A != 255 || first.GradientStops.Last().Color.A != 0)
+                throw new InvalidOperationException("Notes with more below do not fade out at the foot alone.");
+            notes.ScrollToBottom();
+            if (Mask() is not LinearGradientBrush last || last.GradientStops.First().Color.A != 0 || last.GradientStops.Last().Color.A != 255)
+                throw new InvalidOperationException("Notes read to the end do not fade out at the top alone.");
+        }
+        finally { window.Close(); }
+        Console.WriteLine("PASS what scrolls fades out where more follows (3 cases)");
     }
 
     // Under a Windows contrast theme the marked line of the tray menu takes Windows' own pair of selection colors.
