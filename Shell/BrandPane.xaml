@@ -21,6 +21,6 @@
                 <TextBlock><Run Text="Killer" Foreground="{DynamicResource TextBrush}"/><Run Text="Shot" Foreground="#0affe7"/></TextBlock>
             </StackPanel>
         </StackPanel>
-        <TextBlock x:Name="Copyright" Grid.Row="3" FontFamily="{DynamicResource BrandSans}" FontSize="14" TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource DimTextBrush}" FlowDirection="LeftToRight" Text="&#x00A9; 2026 Steve the Killer"/>
+        <TextBlock x:Name="Copyright" Grid.Row="3" FontFamily="{DynamicResource BrandSans}" FontSize="14" TextOptions.TextFormattingMode="Ideal" Foreground="{DynamicResource DimTextBrush}" FlowDirection="LeftToRight" Text="&#x00A9; 2027 Steve the Killer"/>
     </Grid>
 </UserControl>
