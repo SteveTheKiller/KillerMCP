@@ -57,7 +57,7 @@ internal static class AiAppsChecks
     private static void Steps(string root)
     {
         string settings = Path.Combine(Directory.CreateDirectory(Path.Combine(root, "steps")).FullName, "mcp.json");
-        const string program = "C:\\Users\\J\u00FCrgen\u0141ukasz, {Zo\u00EB}\\KillerMCP.exe";
+        const string program = "C:\\Users\\someone\\J\u00FCrgen\u0141ukasz, {Zo\u00EB}\\KillerMCP.exe";
         string sent = "\"killermcp\": {\"type\":\"stdio\",\"command\":\"" + program.Replace("\\", "\\\\") + "\",\"args\":[]}", add = "Warning: Cursor settings at " + settings
             + " contain comments, so KillerMCP left them unchanged. Add this entry inside \"mcpServers\": " + sent;
         foreach (var tag in new[] { "en-US", "ar" })
