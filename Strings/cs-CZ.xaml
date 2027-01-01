@@ -240,7 +240,7 @@
     <sys:String x:Key="Str_Client_CommandTimeout">Časový limit příkazu konfigurace klienta vypršel.</sys:String>
     <sys:String x:Key="Str_Client_CommandNotStarted">Proces se nespustil.</sys:String>
     <sys:String x:Key="Str_Client_CommandTooLong">Příkaz konfigurace klienta vrátil příliš mnoho textu.</sys:String>
-    <sys:String x:Key="Str_Client_Older">Aplikace {0} stále spouští starší KillerMCP. Připojte ji znovu, aby se záznam aktualizoval.</sys:String>
+    <sys:String x:Key="Str_Client_Older">Aplikace {0} stále spouští starší KillerMCP. Připojte ji znovu, aby se položka aktualizovala.</sys:String>
     <sys:String x:Key="Str_Client_ChoiceNotSaved">KillerMCP nemohl uložit vaši volbu, takže instalace může aplikaci {0} znovu připojit.</sys:String>
     <sys:String x:Key="Str_Client_NotFound">Aplikace {0} nebyla v tomto počítači nalezena.</sys:String>
 

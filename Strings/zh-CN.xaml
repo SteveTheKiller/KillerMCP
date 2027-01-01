@@ -261,10 +261,10 @@
     <sys:String x:Key="Str_Ai_OfferLater">以后可以通过“开始”菜单中的 {0} 更改。</sys:String>
     <sys:String x:Key="Str_Ai_DoneHeading">{0} 已连接</sys:String>
     <sys:String x:Key="Str_Ai_Restart">重启 {0} 后即可使用。</sys:String>
-    <sys:String x:Key="Str_Ai_NeedsStep">需要您完成一个步骤</sys:String>
+    <sys:String x:Key="Str_Ai_NeedsStep">需要你完成一个步骤</sys:String>
     <sys:String x:Key="Str_Ai_CheckAgain">重新检查</sys:String>
     <sys:String x:Key="Str_Ai_NotYet">目前还没有任何变化。</sys:String>
-    <sys:String x:Key="Str_Step_Heading">{0} 需要您完成一个步骤</sys:String>
+    <sys:String x:Key="Str_Step_Heading">{0} 需要你完成一个步骤</sys:String>
     <sys:String x:Key="Str_Step_Failed">{0} 未连接</sys:String>
     <sys:String x:Key="Str_Step_Paste">其设置文件中含有注释，因此 KillerMCP 未做更改。请复制此条目并粘贴到 "mcpServers" 中：</sys:String>
     <sys:String x:Key="Str_Step_Replace">其设置文件中含有注释，因此 KillerMCP 未做更改。请复制此条目，并用它替换 "mcpServers" 中旧的 {0} 条目：</sys:String>
