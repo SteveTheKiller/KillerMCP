@@ -64,11 +64,12 @@ internal static class UpdateWindowReviewChecks
                 throw new InvalidOperationException("The tray card's tiles are not in one row.");
             string words = string.Concat(Inside<TextBlock>(menu).Select(text => new System.Windows.Documents.TextRange(text.ContentStart, text.ContentEnd).Text));
             if (!words.Contains("KillerMCP")) throw new InvalidOperationException("The tray card has no app name over its tiles.");
+            if (!Inside<KillerMCP.Controls.AppMark>(menu).Single().HasPiece) throw new InvalidOperationException("The tray card's icon and name are not one piece.");
             foreach (var tile in tiles) tile.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             if (did != "OpenRequested ReleaseNotesRequested ExitRequested ") throw new InvalidOperationException("The tray card's tiles did: " + did);
         }
         finally { ((IDisposable)tray).Dispose(); }
-        Console.WriteLine("PASS the tray icon shows the card of tiles (4 cases)");
+        Console.WriteLine("PASS the tray icon shows the card of tiles (5 cases)");
     }
 
     private static System.Collections.Generic.IEnumerable<T> Inside<T>(System.Windows.DependencyObject parent) where T : System.Windows.DependencyObject

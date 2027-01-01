@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using KillerFamily.Controls;
 using KillerFamily.Theming;
 using KillerMCP.Services;
 
@@ -13,6 +14,7 @@ namespace KillerMCP.Controls
     {
         public PaperTheme()
         {
+            AppMark.Art = WordmarkArt.Own;   // setup and the notifier both start with this look
             string themes = "/" + typeof(PaperTheme).Assembly.GetName().Name + ";component/Themes/";
             foreach (string part in new[] { "Black.xaml", "Accents/Black/Magenta.xaml" })
             {
