@@ -113,6 +113,7 @@ if (Environment.GetEnvironmentVariable("KILLERMCP_FAKE_BENCH") == "1")
     if (bench.Length > 0 && bench[0] is "dns-cache" or "repair" or "privacy-setting")
     {
         Console.WriteLine("Fixture preamble line.");
+        if (execute && Environment.GetEnvironmentVariable("KILLERMCP_FAKE_BENCH_STARTED") is { Length: > 0 } startedFile) File.WriteAllText(startedFile, "started");
         if (execute && Environment.GetEnvironmentVariable("KILLERMCP_FAKE_BENCH_SLOW_REPAIR") == "1") Thread.Sleep(3000);
         if (execute && int.TryParse(Environment.GetEnvironmentVariable("KILLERMCP_FAKE_BENCH_EXIT"), out var exit) && exit != 0)
         {
@@ -738,13 +739,17 @@ try
     using (var closing = new CancellationTokenSource())
     using (var unattendedRequest = JsonDocument.Parse(JsonSerializer.Serialize(new { token = unattended.GetProperty("token").GetString() })))
     {
+        // A request cancelled before Windows approved it starts nothing, and how long the approval takes depends on the
+        // computer. So the repair itself says that it has started.
+        var repairStarted = Path.Combine(root, "repair-started-" + Guid.NewGuid().ToString("N"));
+        Environment.SetEnvironmentVariable("KILLERMCP_FAKE_BENCH_STARTED", repairStarted);
         var call = benchByName["killerbench_repair_execute"].CallAsync(unattendedRequest.RootElement, closing.Token);
-        await Task.Delay(1000);
+        for (var wait = 0; wait < 150 && !File.Exists(repairStarted); wait++) await Task.Delay(100);
+        Equal(true, File.Exists(repairStarted));
+        Environment.SetEnvironmentVariable("KILLERMCP_FAKE_BENCH_STARTED", null);
         closing.Cancel();
         var accepted = JsonDocument.Parse((await call).Text).RootElement.Clone();
-        // A slow helper start can still be at the consent step when the request is cancelled; either way the repair keeps going.
-        var acceptedStatus = accepted.GetProperty("status").GetString();
-        if (acceptedStatus is not ("running" or "waiting for Windows administrator approval")) throw new InvalidOperationException("Expected an accepted repair, received " + acceptedStatus);
+        Equal("running", accepted.GetProperty("status").GetString());
         Equal(true, KillerBenchRepairJobs.WaitForRunning(TimeSpan.FromSeconds(30)));
         using var repairPoll = JsonDocument.Parse(JsonSerializer.Serialize(new { jobId = accepted.GetProperty("jobId").GetString() }));
         var unattendedResult = JsonDocument.Parse((await benchByName["killerbench_job"].CallAsync(repairPoll.RootElement, CancellationToken.None)).Text).RootElement.Clone();
