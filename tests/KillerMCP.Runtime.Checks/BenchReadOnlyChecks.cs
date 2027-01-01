@@ -156,7 +156,7 @@ internal static class BenchReadOnlyChecks
         await Refusal("killerbench_check", new { check = "vitals", host = "unused.example", port = 1 }, "vitals doesn't take host or port. It takes no other options.");
         await Refusal("killerbench_check", new { check = "task_inventory", drive = "C:" }, "task_inventory doesn't take drive. It takes no other options.");
         var noPack = await tools["killerbench_knowledge"].CallAsync(JsonSerializer.SerializeToElement(new { operation = "pci", identity = "8086:15B8" }), CancellationToken.None);
-        if (!noPack.IsError || !noPack.Text.Contains("knowledge pack file", StringComparison.Ordinal) || !noPack.Text.Contains("2.0.1", StringComparison.Ordinal))
+        if (!noPack.IsError || !noPack.Text.Contains("knowledge pack file", StringComparison.Ordinal) || !noPack.Text.Contains("2.1.0", StringComparison.Ordinal))
             throw new InvalidOperationException("A lookup without a pack must say where the data comes from: " + noPack.Text);
 
         // A check that KillerBench refused has nothing to save.
