@@ -36,6 +36,7 @@ internal static class UpdateWindowReviewChecks
         CheckPreferenceDuringDownload(scratch, false);
         CheckPreferenceDuringDownload(scratch, true);
         CheckBrandMark();
+        CheckUpdateHeading();
         CheckTrayCard();
         CheckTrayMenu();
         CheckFloatingEdges();
@@ -82,6 +83,23 @@ internal static class UpdateWindowReviewChecks
         for (var at = part; at != null && at != top; at = VisualTreeHelper.GetParent(at))
             if (at is System.Windows.UIElement element && element.Visibility != System.Windows.Visibility.Visible) return false;
         return true;
+    }
+
+    // The update window's heading is one brushed line in the heading font, with the app's name as plain words in it.
+    internal static void CheckUpdateHeading()
+    {
+        foreach (var (offered, heading) in new[] { ("2.0.1", "A new KillerMCP is ready"), ("2.0.0", "Update KillerMCP") })
+        {
+            var window = new UpdateWindow(new[] { "--installed", "2.0.0", "--latest", offered, "--behavior", "check" });
+            try
+            {
+                var text = (TextBlock)window.FindName("HeadingText");
+                if (text.Text != heading) throw new InvalidOperationException("The update window's heading is not one line of plain words: " + text.Text);
+                if (!KillerFamily.Theming.Marker.GetEnabled(text)) throw new InvalidOperationException("No brush behind: " + heading);
+            }
+            finally { window.Close(); }
+        }
+        Console.WriteLine("PASS the update window's heading is one brushed line (2 cases)");
     }
 
     // A right click on the tray icon shows the same card of tiles as the other Killer apps: the app's name over one row of

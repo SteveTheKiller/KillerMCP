@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using KillerMCP.Localization;
@@ -241,41 +240,7 @@ public partial class UpdateWindow : Window
 
     private void SetStatus(string text) => StatusText.Text = text;
 
-    private void SetHeading(string text)
-    {
-        KillerFamily.Theming.Marker.SetEnabled(HeadingText, false);
-        HeadingText.Inlines.Clear();
-        string[] parts = text.Split(new[] { "KillerMCP" }, StringSplitOptions.None);
-        for (int i = 0; i < parts.Length; i++)
-        {
-            if (i > 0)
-            {
-                // The heading reads in Killer Sans; the product name inside it is the wordmark,
-                // Punktype and Lacquer scaled to the same capital heights as the title bar.
-                HeadingText.Inlines.Add(new Run("Killer")
-                {
-                    FontFamily = (FontFamily)FindResource("Wordmark"),
-                    FontSize = HeadingText.FontSize * 0.7112,
-                });
-                var name = new Run("MCP")
-                {
-                    Foreground = (Brush)FindResource("AccentLogo"),
-                    FontFamily = (FontFamily)FindResource("WordmarkAccent"),
-                    FontSize = HeadingText.FontSize * 1.068,
-                };
-                KillerFamily.Theming.Marker.SetWord(name, true);
-                HeadingText.Inlines.Add(name);
-            }
-            if (parts[i].Length == 0) continue;
-            // A little room, because the brush stroke behind the name ends past its last letter. The text beside
-            // that letter comes after the name, or before it in a language read from the right.
-            bool fromTheRight = HeadingText.FlowDirection == FlowDirection.RightToLeft;
-            if (i > 0 && !fromTheRight) HeadingText.Inlines.Add(new Run("\u2005"));
-            HeadingText.Inlines.Add(new Run(parts[i]));
-            if (i < parts.Length - 1 && fromTheRight) HeadingText.Inlines.Add(new Run("\u2005"));
-        }
-        KillerFamily.Theming.Marker.SetEnabled(HeadingText, parts.Length > 1);
-    }
+    private void SetHeading(string text) => HeadingText.Text = text;
 
     private void BehaviorBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
