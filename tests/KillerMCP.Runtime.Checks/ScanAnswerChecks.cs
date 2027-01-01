@@ -7,7 +7,12 @@ internal static class ScanAnswerChecks
 {
     private const string Variable = "KILLERMCP_SCAN_ANSWER_FIXTURE", OlderScan = "192.168.50.7";
     // What KillerScan 2.1.0 added to its report themes.
-    private static readonly string[] NewThemes = ["exposure", "bruised"];
+    private static readonly string[] NewThemes =
+    [
+        "exposure", "bruised",
+        "bruised-red", "bruised-orange", "bruised-yellow", "bruised-green", "bruised-teal", "bruised-blue", "bruised-purple", "bruised-magenta",
+        "sepulchre-red", "sepulchre-orange", "sepulchre-yellow", "sepulchre-green", "sepulchre-teal", "sepulchre-blue", "sepulchre-purple", "sepulchre-magenta",
+    ];
 
     /// <summary>Stands in for KillerScan, with the names it really uses.</summary>
     public static bool Serve(string[] args)
@@ -86,7 +91,7 @@ internal static class ScanAnswerChecks
             var tool = IntegrationAdapter.Create(null, null, null, Environment.ProcessPath, null).Single(item => item.Tool.Name == "killerscan_export_report_html");
             async Task<AppCallResult> Report(string target, string theme) =>
                 await tool.CallAsync(JsonSerializer.SerializeToElement(new { target, theme, output = Path.Combine(root, target + "-" + theme + ".html") }), CancellationToken.None);
-            foreach (string theme in (string[])[.. NewThemes, "blood", "greed", "cyanotic"])
+            foreach (string theme in (string[])[.. NewThemes, "blood", "greed", "cyanotic", "sepulchre"])
             {
                 var made = await Report("192.168.50.8", theme);
                 if (made.IsError || !File.ReadAllText(Path.Combine(root, "192.168.50.8-" + theme + ".html")).Contains("<title>" + theme + "</title>", StringComparison.Ordinal))
@@ -96,6 +101,8 @@ internal static class ScanAnswerChecks
                 if (older.IsError != isNew || isNew && older.Text != $"The theme {theme} needs KillerScan 2.1.0 or later. Update KillerScan or choose another theme.")
                     throw new InvalidOperationException($"KillerScan 2.0.2 and the theme {theme}: {older.Text}");
             }
+            // Only Bruised and Sepulchre have a color in their name.
+            if (!(await Report("192.168.50.8", "dark-blue")).IsError) throw new InvalidOperationException("The report must refuse the theme dark-blue.");
         }
         finally { Directory.Delete(root, true); }
     }
