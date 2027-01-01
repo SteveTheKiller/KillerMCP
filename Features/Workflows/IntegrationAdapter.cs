@@ -231,9 +231,9 @@ public static partial class IntegrationAdapter
 
     private static readonly string[] ReportColors = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "magenta"];
 
-    // What came with KillerScan 2.1.0. Only bruised and sepulchre take a color, as in bruised-green.
+    // What came with KillerScan 2.1.0. Only bruised, sepulchre and mourning take a color, as in bruised-green.
     private static readonly string[] NewReportThemes =
-        ["exposure", "bruised", .. ReportColors.Select(color => "bruised-" + color), .. ReportColors.Select(color => "sepulchre-" + color)];
+        ["exposure", "bruised", .. from theme in new[] { "bruised", "sepulchre", "mourning" } from color in ReportColors select theme + "-" + color];
 
     // The themes KillerScan's /theme takes, newest last. Releases before 1.9.6 do not have trashpolka. Since 2.1.0 blood,
     // greed and cyanotic are colors of bruised. Older releases know only those three names, and newer ones still take them.
