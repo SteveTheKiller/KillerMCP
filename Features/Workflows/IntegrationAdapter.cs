@@ -216,6 +216,9 @@ public static partial class IntegrationAdapter
             // A report KillerScan still wrote when its time was up is kept, and the answer says so.
             var timedOut = KillerScanAdapter.RanOutOfTime(response);
             if (timedOut && !File.Exists(staged)) return KillerScanAdapter.OutOfTime(response);
+            // An older KillerScan lists the themes it has, which doesn't say that an update brings this one.
+            if (response.ExitCode != 0 && NewReportThemes.Contains(theme) && response.StandardError.Contains("/theme must name", StringComparison.Ordinal))
+                return Error($"The theme {theme} needs KillerScan 2.1.0 or later. Update KillerScan or choose another theme.");
             if (response.ExitCode != 0 && !timedOut) return ProcessError("KillerScan", response);
             if (!File.Exists(staged)) return Error("KillerScan did not write the report");
             await PublishPdf(staged, output!, token).ConfigureAwait(false);
@@ -226,9 +229,12 @@ public static partial class IntegrationAdapter
         finally { await DeleteAsync(temp).ConfigureAwait(false); }
     }
 
+    // Themes that came with KillerScan 2.1.0.
+    private static readonly string[] NewReportThemes = ["exposure"];
+
     // The themes KillerScan's /theme takes, newest last. Releases before 1.9.6 do not have trashpolka.
     private static readonly string[] ReportThemes =
-        ["dark", "light", "black", "98se", "blood", "greed", "cyanotic", "ectoplasm", "decay", "malaise", "sepulchre", "delirium", "mourning", "trashpolka"];
+        ["dark", "light", "black", "98se", "blood", "greed", "cyanotic", "ectoplasm", "decay", "malaise", "sepulchre", "delirium", "mourning", "trashpolka", .. NewReportThemes];
 
     private static bool NewHtml(string path) { try { return Path.IsPathFullyQualified(path) && (path.EndsWith(".html", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".htm", StringComparison.OrdinalIgnoreCase)) && Directory.Exists(Path.GetDirectoryName(path)) && !File.Exists(path) && !Directory.Exists(path); } catch { return false; } }
 

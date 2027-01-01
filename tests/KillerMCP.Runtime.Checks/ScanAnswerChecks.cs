@@ -5,7 +5,9 @@ using KillerMCP.Services.Mcp;
 /// <summary>Checks how KillerScan's answers reach an agent: one spelling of the names, a short history list, and its own words for a made-up MAC address.</summary>
 internal static class ScanAnswerChecks
 {
-    private const string Variable = "KILLERMCP_SCAN_ANSWER_FIXTURE";
+    private const string Variable = "KILLERMCP_SCAN_ANSWER_FIXTURE", OlderScan = "192.168.50.7";
+    // What KillerScan 2.1.0 added to its report themes.
+    private static readonly string[] NewThemes = ["exposure"];
 
     /// <summary>Stands in for KillerScan, with the names it really uses.</summary>
     public static bool Serve(string[] args)
@@ -27,6 +29,12 @@ internal static class ScanAnswerChecks
                 Console.Write(args[1].StartsWith("02", StringComparison.Ordinal) ? """{"mac":"02:00:5E:00:00:01","vendor":"(Randomized)","known":false}""" : """{"mac":"00:00:5E:00:53:01","vendor":"","known":false}""");
                 Environment.ExitCode = 3;
                 break;
+            // A report. This address stands for a PC with KillerScan 2.0.2, which refuses a theme it doesn't know before it scans.
+            case "/scan" when args[1] == OlderScan && NewThemes.Contains(args[Array.IndexOf(args, "/theme") + 1]):
+                Console.Error.Write("Error: /theme must name one of: dark, light, black, 98se, blood, greed, cyanotic, ectoplasm, decay, malaise, sepulchre, delirium, mourning, trashpolka.\r\n");
+                Environment.ExitCode = 2;
+                break;
+            case "/scan": File.WriteAllText(args[Array.IndexOf(args, "/export") + 1], "<!doctype html><title>" + args[Array.IndexOf(args, "/theme") + 1] + "</title>"); break;
         }
         return true;
     }
@@ -63,8 +71,32 @@ internal static class ScanAnswerChecks
             await Expect("killerscan_list_history", new { location = "Damaged", limit = 1 }, """[{"number":1,"kind":"scan"},{"kind":"warning","message":"the speed tests of \"Damaged\" are missing here, because they could not be read - the file is damaged."}]""");
             var watch = ToolAliases.Apply("killerscan_watch_hosts", JsonSerializer.SerializeToElement(new { intervalSeconds = 2 })).GetRawText();
             if (watch != """{"interval":2}""") throw new InvalidOperationException("killerscan_watch_hosts must also take the name its answer uses: " + watch);
+            await ReportThemes();
             Console.WriteLine("PASS KillerScan answers have one spelling, a short history list and KillerScan's own word for a made-up MAC address");
         }
         finally { Environment.SetEnvironmentVariable(Variable, null); }
+    }
+
+    /// <summary>The report takes the new themes and still the three that became one. With an older KillerScan, a new one says which version it needs.</summary>
+    private static async Task ReportThemes()
+    {
+        string root = Directory.CreateTempSubdirectory("kmcp-report-themes-").FullName;
+        try
+        {
+            var tool = IntegrationAdapter.Create(null, null, null, Environment.ProcessPath, null).Single(item => item.Tool.Name == "killerscan_export_report_html");
+            async Task<AppCallResult> Report(string target, string theme) =>
+                await tool.CallAsync(JsonSerializer.SerializeToElement(new { target, theme, output = Path.Combine(root, target + "-" + theme + ".html") }), CancellationToken.None);
+            foreach (string theme in (string[])[.. NewThemes, "blood", "greed", "cyanotic"])
+            {
+                var made = await Report("192.168.50.8", theme);
+                if (made.IsError || !File.ReadAllText(Path.Combine(root, "192.168.50.8-" + theme + ".html")).Contains("<title>" + theme + "</title>", StringComparison.Ordinal))
+                    throw new InvalidOperationException($"The report must take the theme {theme}: {made.Text}");
+                var older = await Report(OlderScan, theme);
+                bool isNew = NewThemes.Contains(theme);
+                if (older.IsError != isNew || isNew && older.Text != $"The theme {theme} needs KillerScan 2.1.0 or later. Update KillerScan or choose another theme.")
+                    throw new InvalidOperationException($"KillerScan 2.0.2 and the theme {theme}: {older.Text}");
+            }
+        }
+        finally { Directory.Delete(root, true); }
     }
 }
