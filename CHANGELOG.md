@@ -16,7 +16,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 - On Windows, setup works when Codex is installed and your account name has a letter such as ü, and its messages show such letters correctly.
 - On Windows, setup and KillerMCP's windows open even when the graphics driver hangs. An approval that can't be shown counts as refused.
-- Setup and updates leave AI apps you disconnected alone, and recognize the entry Antigravity writes itself.
+- Setup and updates leave AI apps you disconnected alone, and recognize the entry Antigravity writes itself. Disconnecting Claude Desktop also removes older entries and the ones in its other settings file.
 - Claude Code shows the tools it loads under their own names, and other AI apps are told how to run them.
 - PDFs from HTML keep the page's own styles and title, and the answer names any fonts, pictures or scripts left out.
 - KillerBench's storage check, scheduled task review and journals work, and a crash or timeout comes back as an error. With KillerBench 2.1.0 or later, answers name the checks that need administrator rights.

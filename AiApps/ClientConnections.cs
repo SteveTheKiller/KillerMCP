@@ -169,8 +169,17 @@ public sealed partial class ClientConfiguration
         else
         {
             changed = false;
-            foreach (var client in WithOldAntigravityFile([InstalledClient(values, name)], values).Where(client => client.Name == name))
-                changed |= registration.Remove(client.Path, client.Name, executablePath, client.IncludeStdioType, registration.ServerName(client.Name));
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo? refused = null;
+            foreach (var client in WithOtherFiles([InstalledClient(values, name)], values).Where(client => client.Name == name))
+            {
+                try { changed |= registration.Remove(client.Path, client.Name, executablePath, client.IncludeStdioType, registration.ServerName(client.Name)); }
+                // One file that can't be changed doesn't keep the entry in the other.
+                catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException or IOException or UnauthorizedAccessException)
+                {
+                    refused ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception);
+                }
+            }
+            refused?.Throw();
         }
         var remembered = Remember(values, name);
         return (changed ? $"{entry.DisplayName} was removed from {name}. Restart {name} to finish." : $"{name} has no {entry.DisplayName} connection.") + remembered;

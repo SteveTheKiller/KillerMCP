@@ -37,7 +37,7 @@ public sealed partial class ClientConfiguration(McpServerEntry entry)
         IReadOnlyList<string> messages;
         if (remove)
         {
-            messages = RemoveEverywhere(codex, WithOldAntigravityFile(clients, values), executablePath);
+            messages = RemoveEverywhere(codex, WithOtherFiles(clients, values), executablePath);
             choices.Clear();
         }
         else
@@ -75,6 +75,18 @@ public sealed partial class ClientConfiguration(McpServerEntry entry)
         if (Value(values, Override(entry, "ANTIGRAVITY")) is not null) return clients;
         var legacy = Path.GetFullPath(Path.Combine(Folders(values).Profile, ".gemini", "antigravity", "mcp_config.json"));
         return File.Exists(legacy) && !clients.Any(client => ClientRegistration.PathEquals(client.Path, legacy)) ? [.. clients, new JsonClient("Antigravity", legacy, false)] : clients;
+    }
+
+    // Every file that an entry has to be taken out of. Claude Desktop's own setup and the Store's keep a settings file each. Only one
+    // is used at a time, and the entry in the other would still start the program when that one is used again.
+    private IReadOnlyList<JsonClient> WithOtherFiles(IReadOnlyList<JsonClient> clients, IReadOnlyDictionary<string, string?> values)
+    {
+        var all = WithOldAntigravityFile(clients, values);
+        if (Value(values, Override(entry, "CLAUDE_DESKTOP")) is not null) return all;
+        var (_, roaming, local) = Folders(values);
+        var others = PackagedClaudeConfigs(local).Prepend(Path.Combine(roaming, "Claude", "claude_desktop_config.json")).Select(Path.GetFullPath)
+            .Where(path => File.Exists(path) && !all.Any(client => ClientRegistration.PathEquals(client.Path, path)));
+        return [.. all, .. others.Select(path => new JsonClient("Claude Desktop", path, false))];
     }
 
     // Every client is checked before any is changed. After a later failure, completed settings
@@ -145,7 +157,7 @@ public sealed partial class ClientConfiguration(McpServerEntry entry)
             }
             catch (Exception exception) when (exception is InvalidOperationException or InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException)
             {
-                messages.Add($"{WarningPrefix}{client.Name} was left unchanged. {exception.Message} Remove the {serverName} entry from {client.Path} if it is still there.");
+                messages.Add($"{WarningPrefix}{client.Name} was left unchanged. {exception.Message} Remove the {(exception as CommentedSettingsException)?.Step.EntryName ?? serverName} entry from {client.Path} if it is still there.");
             }
         }
         return messages;
@@ -213,17 +225,22 @@ public sealed partial class ClientConfiguration(McpServerEntry entry)
 
     private static string? FindPackagedClaudeConfig(string local)
     {
+        string[] configurations = PackagedClaudeConfigs(local);
+        return configurations.FirstOrDefault(File.Exists) ?? configurations.FirstOrDefault();
+    }
+
+    private static string[] PackagedClaudeConfigs(string local)
+    {
         try
         {
             string packages = Path.Combine(local, "Packages");
-            if (!Directory.Exists(packages)) return null;
-            string[] configurations = Directory.EnumerateDirectories(packages, "Claude_*", SearchOption.TopDirectoryOnly)
+            if (!Directory.Exists(packages)) return [];
+            return Directory.EnumerateDirectories(packages, "Claude_*", SearchOption.TopDirectoryOnly)
                 .Select(directory => Path.Combine(directory, "LocalCache", "Roaming", "Claude", "claude_desktop_config.json"))
                 .ToArray();
-            return configurations.FirstOrDefault(File.Exists) ?? configurations.FirstOrDefault();
         }
-        catch (IOException) { return null; }
-        catch (UnauthorizedAccessException) { return null; }
+        catch (IOException) { return []; }
+        catch (UnauthorizedAccessException) { return []; }
     }
 
     private static string? FindExecutable(string overrideName, string executable, IReadOnlyDictionary<string, string?> environment)

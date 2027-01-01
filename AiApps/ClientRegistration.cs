@@ -135,19 +135,22 @@ public sealed class ClientRegistration(McpServerEntry entry)
 
             var root = ReadRoot(configurationPath, clientName, out var commented, out var original);
             var servers = ReadServers(root, clientName);
-            if (!servers.TryGetPropertyValue(serverName, out var existing))
+            // An older version wrote it under the other name, and both can be there.
+            var listed = new[] { serverName, entry.Name }.Distinct(StringComparer.Ordinal).Where(servers.ContainsKey).ToArray();
+            if (listed.Length == 0)
             {
                 return false;
             }
 
-            if (!Matches(existing, executablePath, includeStdioType))
+            var own = listed.Where(name => Matches(servers[name], executablePath, includeStdioType)).ToArray();
+            if (own.Length == 0)
             {
                 throw new InvalidOperationException($"{clientName} has a different {entry.Name} connection. It was left unchanged.");
             }
 
             if (commented) throw new CommentedSettingsException($"{clientName} settings at {configurationPath} contain comments, so {entry.DisplayName} left them unchanged.",
-                new("comments", "remove") { Settings = configurationPath, EntryName = serverName });
-            servers.Remove(serverName);
+                new("comments", "remove") { Settings = configurationPath, EntryName = own[0] });
+            foreach (var name in own) servers.Remove(name);
             if (Write(configurationPath, Text(root), original, out _)) return true;
             if (attempt == Attempts) throw new IOException(KeptChanging(clientName, configurationPath));
         }
