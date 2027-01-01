@@ -37,7 +37,7 @@
             <Border x:Name="GrainLayer" Grid.ColumnSpan="2" CornerRadius="{DynamicResource WindowCornerRadius}" IsHitTestVisible="False" Opacity="0.24"/>
             <Grid Grid.Column="0" Margin="22,16,14,16">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                <icons:BrandMark Connected="False" Gap="8"/>
+                <icons:BrandMark Gap="8"/>
                 <StackPanel Grid.Row="1">
                     <icons:SetupVersionText x:Name="SidebarVersion" TextElement.FontFamily="{StaticResource UiFont}" TextElement.FontSize="10.5" TextElement.Foreground="{DynamicResource DimTextBrush}" Margin="1,2,0,0"/>
                 </StackPanel>

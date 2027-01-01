@@ -23,6 +23,7 @@
     <Compile Include="..\Services\ColorContrast.cs;..\Services\GradientPoint.cs" LinkBase="Services" />
     <Compile Include="..\installer\AppInfo.cs" Link="AppInfo.cs" />
     <Compile Include="..\installer\WordmarkArt.cs" Link="WordmarkArt.cs" />
+    <Compile Include="..\installer\WordmarkArtStacked.cs" Link="WordmarkArtStacked.cs" />
     <Compile Include="..\installer\ReleaseSignature.cs" Link="ReleaseSignature.cs" />
     <Compile Include="..\installer\DownloadedSetups.cs" Link="DownloadedSetups.cs" />
     <Compile Include="..\installer\NativeLoadSafety.cs" Link="NativeLoadSafety.cs" />

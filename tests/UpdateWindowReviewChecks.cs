@@ -43,46 +43,22 @@ internal static class UpdateWindowReviewChecks
         CheckFade(scratch);
     }
 
-    // The icon and the name at a window's left side are two pieces, or one where the window says so and there is a drawing for it.
-    // Either way they take the same height, so nothing below them moves.
+    // At a window's left side the icon stands above the name in one piece. It is as high as the two were apart (123.9 with 3 between
+    // them, 128.9 with 8), so nothing below it moves.
     internal static void CheckBrandMark()
     {
-        const BindingFlags Hidden = BindingFlags.Static | BindingFlags.NonPublic;
-        var art = typeof(KillerMCP.Controls.BrandMark).GetProperty("ConnectedArt", Hidden)!;
-        object? was = art.GetValue(null);
-        (string Parts, double Height) Shown(bool connected)
+        foreach (var (gap, high) in new[] { (3.0, 123.9), (8.0, 128.9) })
         {
-            var mark = new KillerMCP.Controls.BrandMark { Gap = 3, Connected = connected };
-            mark.Measure(new System.Windows.Size(116, 400));
-            mark.Arrange(new System.Windows.Rect(mark.DesiredSize));
-            mark.UpdateLayout();
-            return (string.Join(" ", Inside<KillerMCP.Controls.AppMark>(mark).Where(part => Seen(part, mark)).Select(part => part.Shows)), mark.DesiredSize.Height);
+            var brand = new KillerMCP.Controls.BrandMark { Gap = gap };
+            brand.Measure(new System.Windows.Size(116, 400));
+            brand.Arrange(new System.Windows.Rect(brand.DesiredSize));
+            brand.UpdateLayout();
+            var marks = Inside<KillerMCP.Controls.AppMark>(brand).ToArray();
+            if (marks.Length != 1 || !marks[0].HasPiece) throw new InvalidOperationException("The icon and the name at a window's left side are " + marks.Length + " pieces.");
+            if (marks[0].ActualWidth > 1.1 * marks[0].ActualHeight) throw new InvalidOperationException("The icon at a window's left side is not above the name.");
+            if (Math.Abs(brand.DesiredSize.Height - high) > 0.5) throw new InvalidOperationException("The icon and the name take " + brand.DesiredSize.Height + " instead of " + high);
         }
-        void Expect(string parts, bool connected, string when)
-        {
-            string shown = Shown(connected).Parts;
-            if (shown != parts) throw new InvalidOperationException(when + ": " + shown);
-        }
-        try
-        {
-            art.SetValue(null, null);
-            Expect("Icon Words", false, "Two pieces");
-            Expect("Icon Words", true, "One piece without a drawing for it");
-            art.SetValue(null, typeof(KillerMCP.Controls.AppMark).GetProperty("Art", Hidden)!.GetValue(null));
-            Expect("Icon Words", false, "Two pieces although there is a drawing for one");
-            Expect("Whole", true, "One piece");
-            double two = Shown(false).Height, one = Shown(true).Height;
-            if (Math.Abs(one - two) > 0.5) throw new InvalidOperationException("One piece is " + one + " high, two are " + two);
-        }
-        finally { art.SetValue(null, was); }
-        Console.WriteLine("PASS the icon and the name are one piece where the window says so (5 cases)");
-    }
-
-    private static bool Seen(System.Windows.DependencyObject part, System.Windows.DependencyObject top)
-    {
-        for (var at = part; at != null && at != top; at = VisualTreeHelper.GetParent(at))
-            if (at is System.Windows.UIElement element && element.Visibility != System.Windows.Visibility.Visible) return false;
-        return true;
+        Console.WriteLine("PASS the icon and the name at a window's left side are one piece (2 cases)");
     }
 
     // The update window's heading is one brushed line in the heading font, with the app's name as plain words in it.

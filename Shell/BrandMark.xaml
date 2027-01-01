@@ -3,9 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:KillerMCP.Controls"
              xmlns:mark="clr-namespace:KillerFamily.Theming" Focusable="False" IsTabStop="False">
-    <!-- The icon and the name are cut from one drawing (AppMark.cs). What is in them is what a Windows contrast theme shows. -->
-    <StackPanel x:Name="Parts">
-        <c:AppMark x:Name="Icon" Shows="Icon" Scale="3.1" Called="" Margin="6,0,0,0" HorizontalAlignment="Center"><c:AppIcon c:AppMark.Plain="True" Source="Resources/app-icon-master.png" Width="96" Height="96" RenderOptions.BitmapScalingMode="NearestNeighbor"><c:AppIcon.Effect><DropShadowEffect Color="Black" BlurRadius="5" ShadowDepth="2" Opacity="0.9"/></c:AppIcon.Effect></c:AppIcon></c:AppMark>
-        <c:AppMark x:Name="Words" Shows="Words" Scale="1.05" HorizontalAlignment="Left"><Grid c:AppMark.Plain="True" HorizontalAlignment="Left" FlowDirection="LeftToRight"><TextBlock Foreground="#D8000000" Opacity="0.45" Margin="1,2,-1,-2" IsHitTestVisible="False"><TextBlock.Effect><BlurEffect Radius="3"/></TextBlock.Effect><Run Text="Killer" FontFamily="{DynamicResource Wordmark}" FontSize="19.56"/><Run Text="MCP" FontFamily="{DynamicResource WordmarkAccent}" FontSize="29.37" Foreground="Transparent"/></TextBlock><TextBlock mark:Marker.Enabled="True"><Run Text="Killer" FontFamily="{DynamicResource Wordmark}" FontSize="19.56"/><Run Text="MCP" FontFamily="{DynamicResource WordmarkAccent}" FontSize="29.37" Foreground="{DynamicResource AccentLogo}" mark:Marker.Word="True"/></TextBlock></Grid></c:AppMark>
-    </StackPanel>
+    <!-- The piece is in the middle of the window's whole left side, whose edges are 22 and 14 from here. What is in it is what a
+         Windows contrast theme shows, and that has the left side's own 116. The piece's foot hangs 1 below its place, as the name's border always did. -->
+    <c:AppMark x:Name="Whole" HorizontalAlignment="Center" Margin="-22,0,-14,-1">
+        <StackPanel c:AppMark.Plain="True" Width="116" Margin="22,0,14,1">
+            <c:AppIcon Source="Resources/app-icon-master.png" Width="96" Height="96" Margin="6,0,0,0" HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="NearestNeighbor"><c:AppIcon.Effect><DropShadowEffect Color="Black" BlurRadius="5" ShadowDepth="2" Opacity="0.9"/></c:AppIcon.Effect></c:AppIcon>
+            <Grid x:Name="Letters" HorizontalAlignment="Left" FlowDirection="LeftToRight"><TextBlock Foreground="#D8000000" Opacity="0.45" Margin="1,2,-1,-2" IsHitTestVisible="False"><TextBlock.Effect><BlurEffect Radius="3"/></TextBlock.Effect><Run Text="Killer" FontFamily="{DynamicResource Wordmark}" FontSize="19.56"/><Run Text="MCP" FontFamily="{DynamicResource WordmarkAccent}" FontSize="29.37" Foreground="Transparent"/></TextBlock><TextBlock mark:Marker.Enabled="True"><Run Text="Killer" FontFamily="{DynamicResource Wordmark}" FontSize="19.56"/><Run Text="MCP" FontFamily="{DynamicResource WordmarkAccent}" FontSize="29.37" Foreground="{DynamicResource AccentLogo}" mark:Marker.Word="True"/></TextBlock></Grid>
+        </StackPanel>
+    </c:AppMark>
 </UserControl>

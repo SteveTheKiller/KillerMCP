@@ -5,7 +5,7 @@
              xmlns:loc="clr-namespace:KillerMCP.Localization" Focusable="False" IsTabStop="False">
     <Grid x:Name="Layout" Margin="22,16,14,16">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-        <c:BrandMark x:Name="Mark" Gap="3" Margin="0,-3,0,0"/>
+        <c:BrandMark Gap="3" Margin="0,-3,0,0"/>
         <StackPanel Grid.Row="1">
             <c:SetupVersionText x:Name="VersionLabel" TextElement.FontFamily="{DynamicResource UiFont}" TextElement.FontSize="10.5" TextElement.Foreground="{DynamicResource DimTextBrush}" Margin="1,2,0,0"/>
         </StackPanel>
