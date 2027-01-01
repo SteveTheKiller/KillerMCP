@@ -52,6 +52,8 @@
     <Compile Include="..\Shell\IsExternalInit.cs" Link="IsExternalInit.cs" />
     <Compile Include="..\Shell\PaperTheme.cs" Link="PaperTheme.cs" />
     <Page Include="..\Shell\PaperStyles.xaml" Link="PaperStyles.xaml" />
+    <Page Include="..\Shell\BrandMark.xaml" Link="BrandMark.xaml" />
+    <Compile Include="..\Shell\BrandMark.xaml.cs" Link="BrandMark.xaml.cs" DependentUpon="BrandMark.xaml" />
     <Page Include="..\Shell\BrandPane.xaml" Link="BrandPane.xaml" />
     <Compile Include="..\Shell\BrandPane.xaml.cs" Link="BrandPane.xaml.cs" DependentUpon="BrandPane.xaml" />
     <Page Include="..\Shell\StepBlock.xaml" Link="StepBlock.xaml" />

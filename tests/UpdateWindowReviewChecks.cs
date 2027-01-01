@@ -35,10 +35,53 @@ internal static class UpdateWindowReviewChecks
         Console.WriteLine("PASS update window refuses same/older versions and offers newer (3 selected regressions)");
         CheckPreferenceDuringDownload(scratch, false);
         CheckPreferenceDuringDownload(scratch, true);
+        CheckBrandMark();
         CheckTrayCard();
         CheckTrayMenu();
         CheckFloatingEdges();
         CheckFade(scratch);
+    }
+
+    // The icon and the name at a window's left side are two pieces, or one where the window says so and there is a drawing for it.
+    // Either way they take the same height, so nothing below them moves.
+    internal static void CheckBrandMark()
+    {
+        const BindingFlags Hidden = BindingFlags.Static | BindingFlags.NonPublic;
+        var art = typeof(KillerMCP.Controls.BrandMark).GetProperty("ConnectedArt", Hidden)!;
+        object? was = art.GetValue(null);
+        (string Parts, double Height) Shown(bool connected)
+        {
+            var mark = new KillerMCP.Controls.BrandMark { Gap = 3, Connected = connected };
+            mark.Measure(new System.Windows.Size(116, 400));
+            mark.Arrange(new System.Windows.Rect(mark.DesiredSize));
+            mark.UpdateLayout();
+            return (string.Join(" ", Inside<KillerMCP.Controls.AppMark>(mark).Where(part => Seen(part, mark)).Select(part => part.Shows)), mark.DesiredSize.Height);
+        }
+        void Expect(string parts, bool connected, string when)
+        {
+            string shown = Shown(connected).Parts;
+            if (shown != parts) throw new InvalidOperationException(when + ": " + shown);
+        }
+        try
+        {
+            art.SetValue(null, null);
+            Expect("Icon Words", false, "Two pieces");
+            Expect("Icon Words", true, "One piece without a drawing for it");
+            art.SetValue(null, typeof(KillerMCP.Controls.AppMark).GetProperty("Art", Hidden)!.GetValue(null));
+            Expect("Icon Words", false, "Two pieces although there is a drawing for one");
+            Expect("Whole", true, "One piece");
+            double two = Shown(false).Height, one = Shown(true).Height;
+            if (Math.Abs(one - two) > 0.5) throw new InvalidOperationException("One piece is " + one + " high, two are " + two);
+        }
+        finally { art.SetValue(null, was); }
+        Console.WriteLine("PASS the icon and the name are one piece where the window says so (5 cases)");
+    }
+
+    private static bool Seen(System.Windows.DependencyObject part, System.Windows.DependencyObject top)
+    {
+        for (var at = part; at != null && at != top; at = VisualTreeHelper.GetParent(at))
+            if (at is System.Windows.UIElement element && element.Visibility != System.Windows.Visibility.Visible) return false;
+        return true;
     }
 
     // A right click on the tray icon shows the same card of tiles as the other Killer apps: the app's name over one row of

@@ -28,7 +28,7 @@
             <Border Grid.Column="0" Background="{DynamicResource BackgroundBrush}">
                 <Grid>
                     <Border x:Name="SidebarGrain" IsHitTestVisible="False" Opacity="0.24"/>
-                    <icons:BrandPane x:Name="Brand"/>
+                    <icons:BrandPane x:Name="Brand" Connected="True"/>
                 </Grid>
             </Border>
             <Grid Grid.Column="1" Margin="8">
