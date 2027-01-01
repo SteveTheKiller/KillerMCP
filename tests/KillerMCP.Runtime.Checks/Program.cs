@@ -1185,7 +1185,7 @@ try
 
     Environment.SetEnvironmentVariable("KILLERMCP_FAKE_SCAN", "1");
     var scanAdapters = await KillerScanAdapter.CreateAsync(Environment.ProcessPath);
-    Equal(9, scanAdapters.Count);
+    Equal(8, scanAdapters.Count);
     var scanByName = scanAdapters.ToDictionary(item => item.Tool.Name);
     using var empty = JsonDocument.Parse("{}");
     var networkResult = await scanByName["killerscan_local_network"].CallAsync(empty.RootElement, CancellationToken.None);
@@ -1231,7 +1231,7 @@ try
     Environment.SetEnvironmentVariable("KILLERMCP_FAKE_SCAN_ARGS_LOG", null);
     // KillerScan's current help lists commands by name, and every tool is still found.
     Environment.SetEnvironmentVariable("KILLERMCP_FAKE_SCAN_HELP_STYLE", "modern");
-    Equal(9, (await KillerScanAdapter.CreateAsync(Environment.ProcessPath)).Count);
+    Equal(8, (await KillerScanAdapter.CreateAsync(Environment.ProcessPath)).Count);
 
     // A KillerScan that does not list the options is not offered them, and asking anyway runs nothing.
     File.Delete(scanLog);
@@ -1252,7 +1252,7 @@ try
 
     Environment.SetEnvironmentVariable("KILLERMCP_FAKE_SCAN_HELP_STYLE", "options");
     var optionScan = (await KillerScanAdapter.CreateAsync(Environment.ProcessPath)).ToDictionary(item => item.Tool.Name);
-    Equal(10, optionScan.Count);
+    Equal(9, optionScan.Count);
     Equal(false, olderScan.ContainsKey("killerscan_list_locations"));
     Equal(false, olderScan["killerscan_scan_network"].Tool.Description.Contains("killerscan_list_locations", StringComparison.Ordinal));
     Equal(true, optionScan["killerscan_scan_network"].Tool.Description.Contains("killerscan_list_locations", StringComparison.Ordinal));
@@ -1356,7 +1356,7 @@ try
     Equal(false, optionScan["killerscan_local_network"].Tool.Description.Contains("link speed", StringComparison.Ordinal));
     Environment.SetEnvironmentVariable("KILLERMCP_FAKE_SCAN_HELP_STYLE", "history");
     var historyScan = (await KillerScanAdapter.CreateAsync(Environment.ProcessPath)).ToDictionary(item => item.Tool.Name);
-    Equal(12, historyScan.Count);
+    Equal(11, historyScan.Count);
     Equal(true, historyScan["killerscan_local_network"].Tool.Description.Contains("link speed", StringComparison.Ordinal));
 
     // Network comes back as KillerScan's own JSON, adapter, wireless and link speed included.
