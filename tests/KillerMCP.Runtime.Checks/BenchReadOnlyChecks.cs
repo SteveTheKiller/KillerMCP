@@ -324,7 +324,7 @@ internal static class BenchReadOnlyChecks
                 var name = JsonSerializer.SerializeToElement(input).GetProperty("operation").GetString()!;
                 if (version == "2.0.0.0")
                 {
-                    await Refusal("killerbench_knowledge", input, "pack is missing. KillerBench 2.0.0 has no hardware database of its own. Install KillerBench 2.0.1 or later, or give the path of a knowledge pack file.");
+                    await Refusal("killerbench_knowledge", input, "pack is missing. KillerBench 2.0.0 has no hardware database of its own. Install KillerBench 2.1.0 or later, or give the path of a knowledge pack file.");
                     if (!description.Contains(name + "(pack", StringComparison.Ordinal) || description.Contains("pack?", StringComparison.Ordinal)) throw new InvalidOperationException("2.0.0 needs a pack for " + name + ": " + description);
                     continue;
                 }

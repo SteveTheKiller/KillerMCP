@@ -29,7 +29,7 @@ internal static class ToolResultReviewChecks
             case "version-get": Console.Write(JsonSerializer.Serialize(new { content = new string('\u00fc', Value("--version-id")) })); return true;
             case "help": Console.Write("full-scan"); return true;
             case "capabilities": Console.Write("{\"schemaVersion\":1,\"version\":\"fixture\",\"commands\":[\"winrm-listeners\",\"task-inventory\",\"device-check\",\"shadow-storage\",\"storage-reliability\"]}"); return true;
-            // From KillerBench 2.0.1 a check that Windows only answers for administrators says so, alone or in a list.
+            // From KillerBench 2.1.0 a check that Windows only answers for administrators says so, alone or in a list.
             case "shadow-storage":
                 Console.Write(NeedsRights("Shadow storage"));
                 Environment.ExitCode = 3;

@@ -756,7 +756,7 @@ public static partial class KillerBenchAdapter
         return result;
     }
 
-    /// <summary>The names of the checks that Windows only answers for administrators, which KillerBench 2.0.1 and later mark.</summary>
+    /// <summary>The names of the checks that Windows only answers for administrators, which KillerBench 2.1.0 and later mark.</summary>
     private static IEnumerable<string> NeedsRights(JsonNode? data) => data switch
     {
         JsonObject value => (value["requiresElevation"] is JsonValue needs && needs.TryGetValue<bool>(out var rights) && rights ? [value["name"]?.ToString() ?? "unnamed"] : Array.Empty<string>())

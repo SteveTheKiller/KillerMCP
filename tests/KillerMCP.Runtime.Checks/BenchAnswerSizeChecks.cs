@@ -137,7 +137,7 @@ internal static class BenchAnswerSizeChecks
             Environment.SetEnvironmentVariable("KILLERMCP_BENCH_LONG", null);
             Environment.SetEnvironmentVariable("KILLERMCP_BENCH_FULL", null);
         }
-        Console.WriteLine("PASS: KillerBench answers stay within 128 KB unless fullEvidence is true, with KillerBench 2.0.0 and 2.0.1.");
+        Console.WriteLine("PASS: KillerBench answers stay within 128 KB unless fullEvidence is true, with KillerBench 2.0.0 and 2.1.0.");
     }
 
     private static string[] LastCall(string log) => JsonSerializer.Deserialize<string[]>(File.ReadAllLines(log)[^1])!;

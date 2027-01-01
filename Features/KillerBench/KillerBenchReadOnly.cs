@@ -189,7 +189,7 @@ public static partial class KillerBenchAdapter
                 {
                     if (MayLeaveOut(field)) continue;
                     return Error(field.OwnList
-                        ? "pack is missing. KillerBench 2.0.0 has no hardware database of its own. Install KillerBench 2.0.1 or later, or give the path of a knowledge pack file."
+                        ? "pack is missing. KillerBench 2.0.0 has no hardware database of its own. Install KillerBench 2.1.0 or later, or give the path of a knowledge pack file."
                         : field.Name == "pack" ? $"pack is missing. {operation.Name} needs the path of a knowledge pack file in every version of KillerBench."
                         : "Missing " + field.Name + ".");
                 }

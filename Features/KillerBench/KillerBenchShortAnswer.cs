@@ -5,12 +5,12 @@ using System.Text.Json.Nodes;
 namespace KillerMCP;
 
 /// <summary>
-/// Keeps a KillerBench answer small enough for an agent. KillerBench 2.0.1 shortens its answers itself, and 2.0.0 prints
+/// Keeps a KillerBench answer small enough for an agent. KillerBench 2.1.0 shortens its answers itself, and 2.0.0 prints
 /// megabytes of raw evidence. What is missing is always said under leftOut, with the parameter that asks for everything.
 /// </summary>
 internal static class KillerBenchShortAnswer
 {
-    /// <summary>No short answer is longer than this many characters, the same limit KillerBench 2.0.1 has.</summary>
+    /// <summary>No short answer is longer than this many characters, the same limit KillerBench 2.1.0 has.</summary>
     internal const int Ceiling = 128 * 1024;
     internal const string Parameter = "fullEvidence";
     internal const string Description = " Answers are short, and leftOut says what is missing. fullEvidence returns everything.";
