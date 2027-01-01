@@ -6,7 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ## [2.1.0] - Unreleased
 
-2.1.0 connects your AI apps from the Start menu, looks up IP addresses and tests your internet speed, and keeps a web page's own look in its PDF.
+2.1.0 adds Dutch and Thai, connects your AI apps from the Start menu, tests your internet speed, and keeps a web page's own look in its PDF.
 
 ### Security
 
