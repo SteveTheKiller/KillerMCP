@@ -7,7 +7,7 @@ internal static class ScanAnswerChecks
 {
     private const string Variable = "KILLERMCP_SCAN_ANSWER_FIXTURE", OlderScan = "192.168.50.7";
     // What KillerScan 2.1.0 added to its report themes.
-    private static readonly string[] NewThemes = ["exposure"];
+    private static readonly string[] NewThemes = ["exposure", "bruised"];
 
     /// <summary>Stands in for KillerScan, with the names it really uses.</summary>
     public static bool Serve(string[] args)
