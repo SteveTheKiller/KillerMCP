@@ -7,7 +7,7 @@
     <owners>SteveTheKiller</owners>
     <title>KillerMCP</title>
     <authors>Steve the Killer</authors>
-    <copyright>Copyright (c) 2026 Steve the Killer</copyright>
+    <copyright>Copyright (c) 2027 Steve the Killer</copyright>
     <projectUrl>https://killertools.net/mcp</projectUrl>
     <iconUrl>https://killertools.net/brand/mcp.png</iconUrl>
     <licenseUrl>https://github.com/SteveTheKiller/KillerMCP/blob/main/LICENSE</licenseUrl>
@@ -21,7 +21,9 @@
 
 - Work with installed copies of KillerPDF, KillerScan, KillerNotes, KillerShell, Killendar, KillerBench, and KillerShot, found automatically
 - Use the KillerTools utilities, such as converters, calculators, and lookups. A few, such as DNS and CVE lookups, go online when an agent uses them
-- Register with Antigravity, Codex, Claude Code, Claude Desktop, Cursor, GitHub Copilot, Gemini CLI, and Windsurf when they are installed
+- Test your internet speed, and see who an IP address belongs to
+- Turn an HTML file into a PDF that keeps its own styles, fonts, and pictures
+- Register with Antigravity, Codex, Claude Code, Claude Desktop, Cursor, GitHub Copilot, Gemini CLI, and Windsurf when they are installed, and connect or disconnect each one from the Start menu
 - See whether each tool only reads or also changes something, and which tools were called, in a local log without arguments or results
 - Check every update against its published SHA256 and its Windows signature before it runs
 - Thirty languages
