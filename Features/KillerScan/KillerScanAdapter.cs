@@ -28,7 +28,7 @@ public static partial class KillerScanAdapter
         Add(help, ["/scan [targets]", "killerscan scan [targets]"], adapters, Tool(ToolSafety.AdditiveOpenWorld, "killerscan_scan_network", "Scan the active local IPv4 network, an IPv4 host, or a CIDR of at most 1,024 addresses with KillerScan and return the scanned range, its address count and the discovered devices as JSON. Omit target for requests such as \"killerscan my network\"; a local network larger than 1,024 addresses needs a target inside it. Runs quick discovery by default; set full for fingerprinting and port checks. Scanning sends network probes." + options.ScanText, ScanSchema(options)), (input, token) => Scan(path!, options, input, token));
         Add(help, ["/probe <IPv4>", "killerscan probe <IPv4>"], adapters, Tool(ToolSafety.AdditiveOpenWorld, "killerscan_probe_host", "Deep probe one IPv4 host with KillerScan, including ports 1 through 1024, and return its device details as JSON. Probing sends network traffic to the selected host." + options.ProbeText, ProbeSchema(options)), (input, token) => Probe(path!, options, input, token));
         Add(help, ["/vendor <MAC>", "killerscan vendor <MAC>"], adapters, Tool(ToolSafety.ReadOnly, "killerscan_mac_vendor", "Look up the manufacturer of a MAC address in KillerScan's bundled offline OUI database.", VendorSchema()), (input, token) => Vendor(path!, input, jsonVendor, token));
-        Add(help, ["killerscan history [run]"], adapters, Tool(ToolSafety.ReadOnly, "killerscan_list_history", "List the scans saved in KillerScan's History as JSON, newest first, from every Location or from one given by name or ID. Lists the newest 50 unless limit says otherwise. Each run has a number, which shifts when a new scan is saved, and a scannedAt, which does not. KillerScan 2.1.0 or later lists saved speed tests too, with the kind speedtest, after all scans. They are newest first as well, and limit counts them separately. Reads only and sends no network traffic.", HistoryListSchema()), (input, token) => HistoryList(path!, input, token));
+        Add(help, ["killerscan history [run]"], adapters, Tool(ToolSafety.ReadOnly, "killerscan_list_history", "List the scans saved in KillerScan's History as JSON, newest first, from every Location or from one given by name or ID. Lists the newest 50 unless limit says otherwise. Each run has a number, which shifts when a new scan is saved, and a scannedAt, which does not. KillerScan 2.1.0 or later lists saved speed tests too, with the kind speedtest, after all scans. They are newest first as well, and limit counts them separately. An entry with the kind warning says what KillerScan could not read. Reads only and sends no network traffic.", HistoryListSchema()), (input, token) => HistoryList(path!, input, token));
         Add(help, ["killerscan history [run]"], adapters, Tool(ToolSafety.ReadOnly, "killerscan_history_run", "Return one saved KillerScan run's devices as JSON, or the figures of a saved speed test, or with compare, what was added, removed or changed since its baseline, the last complete run like it. run is the scannedAt from killerscan_list_history, or its number as text. Reads only and sends no network traffic.", HistoryRunSchema()), (input, token) => HistoryRun(path!, input, token));
         Add(help, ["/ping <target>", "killerscan ping <target>"], adapters, Tool(ToolSafety.AdditiveOpenWorld, "killerscan_ping", "Send a bounded set of ICMP checks to one IPv4 address or hostname with KillerScan and return latency and packet loss as JSON. Public hosts are contacted directly from this PC.", TargetIntegerSchema("count", 1, 20, 4)), (input, token) => Ping(path!, input, token));
         Add(help, ["/trace <target>", "killerscan trace <target>"], adapters, Tool(ToolSafety.AdditiveOpenWorld, "killerscan_trace_route", "Trace the network path to one IPv4 address or hostname with KillerScan and return up to 64 hops as JSON. Public hosts are contacted directly from this PC.", TargetIntegerSchema("maxHops", 1, 64, 30)), (input, token) => Trace(path!, input, token));
@@ -71,14 +71,21 @@ public static partial class KillerScanAdapter
         catch (JsonException) { return Error("KillerScan returned an incomplete network response"); }
     }
 
-    private static Task<AppCallResult> HistoryList(string path, JsonElement input, CancellationToken token)
+    private static async Task<AppCallResult> HistoryList(string path, JsonElement input, CancellationToken token)
     {
-        if (!ObjectWith(input, "location", "limit")) return Task.FromResult(Error("This tool takes only location and limit"));
-        if (!OptionalInteger(input, "limit", 1, 500, 50, out var limit)) return Task.FromResult(Error("Limit must be between 1 and 500"));
+        if (!ObjectWith(input, "location", "limit")) return Error("This tool takes only location and limit");
+        if (!OptionalInteger(input, "limit", 1, 500, 50, out var limit)) return Error("Limit must be between 1 and 500");
         var args = new List<string> { "/history" };
-        if (HistoryLocation(input, args) is { } refused) return Task.FromResult(Error(refused));
+        if (HistoryLocation(input, args) is { } refused) return Error(refused);
         args.Add("/json");
-        return JsonCommand(path, input, ["location", "limit"], args, 30, _ => null, token, first: limit);
+        var response = await Run(path, args, 30, 1048576, token).ConfigureAwait(false);
+        var answer = JsonAnswer(response, first: limit);
+        // KillerScan lists the scans and exits 0 when it can't read the speed tests, and says so only on stderr.
+        const string warning = "Warning: ";
+        var warnings = response.StandardError.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries).Where(line => line.StartsWith(warning, StringComparison.Ordinal)).ToArray();
+        if (answer.IsError || warnings.Length == 0 || JsonNode.Parse(answer.Text) is not JsonArray list) return answer;
+        foreach (var line in warnings) list.Add(new JsonObject { ["kind"] = "warning", ["message"] = line[warning.Length..] });
+        return Ok(list.ToJsonString(Readable));
     }
 
     private static Task<AppCallResult> HistoryRun(string path, JsonElement input, CancellationToken token)
@@ -425,12 +432,16 @@ public static partial class KillerScanAdapter
         catch (JsonException) { return Error($"KillerScan returned an invalid {label} response"); }
     }
 
-    private static async Task<AppCallResult> JsonCommand(string path, JsonElement input, string[] allowed, IEnumerable<string> args, int timeout, Func<JsonElement, string?> validate, CancellationToken token, IReadOnlySet<int>? successCodes = null, int first = int.MaxValue)
+    private static async Task<AppCallResult> JsonCommand(string path, JsonElement input, string[] allowed, IEnumerable<string> args, int timeout, Func<JsonElement, string?> validate, CancellationToken token, IReadOnlySet<int>? successCodes = null)
     {
         if (!ObjectWith(input, allowed)) return Error("Invalid arguments");
         var problem = validate(input);
         if (problem is not null) return Error(problem);
-        var response = await Run(path, args, timeout, 1048576, token).ConfigureAwait(false);
+        return JsonAnswer(await Run(path, args, timeout, 1048576, token).ConfigureAwait(false), successCodes);
+    }
+
+    private static AppCallResult JsonAnswer(ProcessResult response, IReadOnlySet<int>? successCodes = null, int first = int.MaxValue)
+    {
         if (!(successCodes?.Contains(response.ExitCode) ?? response.ExitCode == 0)) return ProcessError("KillerScan", response);
         try
         {

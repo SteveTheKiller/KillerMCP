@@ -17,6 +17,11 @@ internal static class ScanAnswerChecks
             case "/ping": Console.Write("""{"target":"192.0.2.10","sent":1,"replies":[{"Sequence":1,"Address":"192.0.2.10","Success":true,"LatencyMs":3}]}"""); break;
             case "/probe": Console.Write("""[{"IpAddress":"192.168.50.20","OpenPorts":[80],"Recognition":{"DeviceName":"Example_Name"},"Ttl":null}]"""); break;
             // All scans first, then the speed tests, each newest first. KillerScan 2.0.2 and older has scans only, without a kind.
+            // When it can't read the speed tests, it lists the scans, says so on its error output and still ends with 0.
+            case "/history" when args.Contains("Damaged"):
+                Console.Error.Write("Warning: the speed tests of \"Damaged\" are missing here, because they could not be read - the file is damaged.\r\n");
+                Console.Write("""[{"number":1,"kind":"scan"},{"number":2,"kind":"scan"}]""");
+                break;
             case "/history": Console.Write("[" + string.Join(',', Enumerable.Range(1, args.Contains("Older") ? 60 : 63).Select(number => args.Contains("Older") ? $$"""{"number":{{number}}}""" : $$"""{"number":{{number}},"kind":"{{(number > 60 ? "speedtest" : "scan")}}"}""")) + "]"); break;
             case "/vendor":
                 Console.Write(args[1].StartsWith("02", StringComparison.Ordinal) ? """{"mac":"02:00:5E:00:00:01","vendor":"(Randomized)","known":false}""" : """{"mac":"00:00:5E:00:53:01","vendor":"","known":false}""");
@@ -54,6 +59,8 @@ internal static class ScanAnswerChecks
             await Runs(new { limit = 2 }, 1, 2, 61, 62);
             await Runs(new { limit = 500 }, [.. Enumerable.Range(1, 63)]);
             await Runs(new { location = "Older" }, [.. Enumerable.Range(1, 50)]);
+            // Without the warning it would look as if there were no speed tests. It is there whatever the limit is.
+            await Expect("killerscan_list_history", new { location = "Damaged", limit = 1 }, """[{"number":1,"kind":"scan"},{"kind":"warning","message":"the speed tests of \"Damaged\" are missing here, because they could not be read - the file is damaged."}]""");
             var watch = ToolAliases.Apply("killerscan_watch_hosts", JsonSerializer.SerializeToElement(new { intervalSeconds = 2 })).GetRawText();
             if (watch != """{"interval":2}""") throw new InvalidOperationException("killerscan_watch_hosts must also take the name its answer uses: " + watch);
             Console.WriteLine("PASS KillerScan answers have one spelling, a short history list and KillerScan's own word for a made-up MAC address");
