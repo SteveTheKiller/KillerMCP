@@ -6,7 +6,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ## [2.1.0] - Unreleased
 
-2.1.0 connects each AI app from the Start menu, and makes PDFs from HTML look the way the page was written.
+2.1.0 connects your AI apps from the Start menu, looks up IP addresses and tests your internet speed, and keeps a web page's own look in its PDF.
 
 ### Security
 
@@ -14,49 +14,43 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 
 ### Fixed
 
-- PDFs from HTML keep the page's own styles and title and name KillerPDF 2.1.0 or later as their maker, or KillerMCP without it, and the answer names any fonts, pictures or scripts left out.
-- Claude Code shows the tools it loads under their own names, and other AI apps are told how to run them.
+- On Windows, setup works when Codex is installed and your account name has a letter such as ü, and its messages show such letters correctly.
+- On Windows, setup and KillerMCP's windows open even when the graphics driver hangs. An approval that can't be shown counts as refused.
 - Setup and updates leave AI apps you disconnected alone, and recognize the entry Antigravity writes itself.
-- On Windows, setup no longer fails when Codex is installed and your account name has a letter such as ü, and its messages show such letters correctly.
-- On Windows, when the graphics driver hangs as setup or a KillerMCP window opens, it is tried again without the graphics card instead of staying invisible and keeping the processor busy. An approval that can't be shown counts as refused.
-- KillerBench's storage check and scheduled task review work, and a crash or timeout comes back as an error.
-- `killerbench_evidence` opens KillerBench's own journals, and with KillerBench 2.0.1 answers name the checks that need administrator rights.
-- With KillerPDF 2.0.2 or later, the PDF reports open password-protected files.
-- A refused call names everything that is wrong at once, and by the tool's own parameters instead of command line options.
-- Arguments can have capital letters or the name a related tool uses, and `tags` can be a list.
+- Claude Code shows the tools it loads under their own names, and other AI apps are told how to run them.
+- PDFs from HTML keep the page's own styles and title, and the answer names any fonts, pictures or scripts left out.
+- KillerBench's storage check, scheduled task review and journals work, and a crash or timeout comes back as an error. With KillerBench 2.1.0 or later, answers name the checks that need administrator rights.
+- With KillerPDF 2.0.2 or later, the PDF reports open password-protected files. Unsigned PDFs report no signatures.
+- A refused call names everything that is wrong at once, by the tool's own parameters. Arguments can have capital letters or the name a related tool uses.
 - Answers from the event log, process details and the PDF tools say what was left out or not checked.
-- `killermcp_find_tools` also searches a tool's group and the values it takes.
-- The policy, license, error code and film tables are corrected from their official sources.
 - SPF and DMARC records are always valid. `generate_spf_record` takes mail services by name and counts the DNS lookups.
-- `lookup_cve` puts the newest first, `lookup_domain_rdap` says when a domain isn't registered, and unsigned PDFs report no signatures.
-- Email headers, YAML, CSV, temperatures, meta tags and math give correct results.
+- Email headers, YAML, CSV, temperatures, meta tags and math give correct results, and the policy, license, error code and film tables match their official sources.
 - Well-known passwords never count as strong, and `bcrypt_private` warns past 72 bytes.
+- `killermcp_find_tools` also searches a tool's group and the values it takes, and `lookup_domain_rdap` says when a domain isn't registered.
 
 ### Changed
 
-- KillerBench answers are short, and `fullEvidence` returns everything.
 - `test_internet_speed` replaces `killerscan_speed_test`.
-- `killerscan_list_history` lists the newest 50 scans and the newest 50 speed tests, and `killernotes_list` leaves out the text unless `previews` is set.
+- Long answers are shorter. KillerBench's return everything with `fullEvidence`, `killernotes_list` shows text only with `previews`, and `killerscan_list_history` lists the newest 50 scans and 50 speed tests.
 - Every name in a KillerScan answer starts with a small letter, such as `ipAddress`.
 - In `test_regex`, a dot stops at the end of a line unless `dotAll` is set.
-- The windows, setup and the tray menu look cut from paper, with the new Killer icons in the tray menu and setup's messages. The tray menu is a card of tiles, as in the other Killer apps, and follows Windows contrast themes.
+- KillerMCP has a new icon and logo, and its windows, setup and tray menu look cut from paper, as in the other Killer apps.
 
 ### Added
 
+- On Windows, Connect AI apps in the Start menu connects or disconnects each AI app, and KillerMCP asks about new ones. When an app needs a step from you, that window and setup show what to do.
+- Your agent can connect or disconnect an AI app too. On Linux, `killermcp-configure` does it for a single app.
 - `lookup_ip_address` shows who an IP address belongs to, or your own public address, provider and approximate city.
 - `test_internet_speed` measures download, upload, and latency idle and under load. With KillerScan 2.1.0 or later it saves the result in its History.
-- `lookup_cve` also finds GitHub security advisories, including those without a CVE number.
-- `compare_dns_resolvers` asks Cloudflare and Google for the same record and says whether they agree.
-- On Windows, Connect AI apps in the Start menu connects or disconnects each AI app, and KillerMCP asks about new ones. When an app needs a step from you, that window and setup show the entry to copy and open the app's settings file.
-- Your agent can connect or disconnect an AI app too. On Linux, `killermcp-configure` does it for a single app.
-- KillerMCP's windows and menu speak Dutch and Thai, for 30 languages in all.
 - `killer_create_pdf` takes a local HTML file with its pictures, fonts and CSS, and sets the author, subject and keywords.
-- PDF tools that fill a folder name the files they made, and a new PDF's answer has its size. PDFs of several notes also give their page count.
-- `killermcp_describe_tool` shows everything one tool takes.
+- `lookup_cve` also finds GitHub security advisories, including those without a CVE number, and puts the newest first.
+- `compare_dns_resolvers` asks Cloudflare and Google for the same record and says whether they agree.
 - With KillerPDF 2.1.0 or later, `killerpdf_import_form_data` also fills a form from a JSON or CSV file.
 - `killerpdf_set_metadata` can empty a property, and with KillerPDF 2.0.2 or later it also sets the producer.
-- With KillerBench 2.0.1 or later, `killerbench_knowledge` names the makers of network, PCI, USB, Bluetooth and UEFI devices.
-- With KillerScan 2.1.0 or later, `killerscan_mac_vendor` says when a MAC address is a made-up one.
+- With KillerBench 2.1.0 or later, `killerbench_knowledge` names the makers of network, PCI, USB, Bluetooth and UEFI devices. With KillerScan 2.1.0 or later, `killerscan_mac_vendor` says when a MAC address is made up.
+- PDF tools name the files they made in a folder and give a new PDF's size, and the page count for several notes.
+- `killermcp_describe_tool` shows everything one tool takes.
+- Dutch and Thai, for 30 languages in all.
 
 ## [2.0.2] - 2026-12-27
 

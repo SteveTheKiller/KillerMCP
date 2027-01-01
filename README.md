@@ -9,11 +9,11 @@ KillerMCP is a free, open-source MCP server for Windows and Linux. One local con
 
 ## Features
 
-- Edit, convert, and inspect PDFs with KillerPDF
+- Edit, convert, and inspect PDFs, and fill in forms, with KillerPDF
 - Run OCR on scans, redact, print, and check accessibility
 - Scan your network and probe a host with KillerScan
 - Ping, trace routes, diagnose connections, and run speed tests
-- Look up MAC vendors and your own network details
+- Look up IP addresses, MAC vendors, DNS records, and your own network details
 - Browse files and check hashes with KillerShell, without changing anything
 - Read processes, services, event logs, the registry, and storage reports
 - Search, read, write, and edit notes in KillerNotes
@@ -24,7 +24,7 @@ KillerMCP is a free, open-source MCP server for Windows and Linux. One local con
 - Read text and QR codes in images, and edit the images
 - Look up Windows error codes and run diagnostic scans with KillerBench
 - Run guarded Windows repairs that you approve first
-- Turn notes, scan reports, agendas, and folder listings into PDFs
+- Turn web pages on your computer, notes, scan reports, agendas, and folder listings into PDFs
 - Save reports from the other apps as notes
 - 83 utilities for networks, Windows, text, code, security, and photography
 - Finds your installed Killer apps and offers what each version can do
@@ -34,6 +34,7 @@ KillerMCP is a free, open-source MCP server for Windows and Linux. One local con
 - Lists your AI apps in a Windows window with a button to connect or disconnect each
 - Updates itself on Windows, or asks you first
 - Checks every update's checksum and signature before it runs
+- Setup, windows, and menus in 30 languages
 
 ## Install
 
