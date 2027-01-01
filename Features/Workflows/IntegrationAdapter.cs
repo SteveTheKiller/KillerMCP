@@ -64,7 +64,7 @@ public static partial class IntegrationAdapter
         if (IsFile(notes) && IsFile(pdf)) tools.Add(Tool(ToolSafety.Additive, "killernotes_export_notes_pdf", "Export up to 50 KillerNotes notes, in the order given, into one new PDF combined by KillerPDF.", NotesPdfSchema(), (input, token) => NotesPdf(notes!, pdf!, input, token, pdfOptions)));
         // These three run the same network scan as killerscan_scan_network.
         if (IsFile(scan)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_export_report_pdf", "Scan a network and create a PDF report with a device table.", ScanOutputSchema(), (input, token) => ScanPdf(scan!, pdf, input, token, pdfOptions)));
-        if (IsFile(scan)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_export_report_html", "Scan a network and save KillerScan's own HTML report, the one its Export menu writes, with a sortable device table and a theme switcher. theme is the theme it opens in; exposure, bruised and the themes with a color, such as bruised-green, need KillerScan 2.1.0 or later, where blood, greed and cyanotic open bruised in red, green and blue.", ScanHtmlSchema(), (input, token) => ScanHtml(scan!, input, token)));
+        if (IsFile(scan)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_export_report_html", "Scan a network and save KillerScan's own HTML report, the one its Export menu writes, with a sortable device table and a theme switcher. theme is the theme it opens in; exposure, bruised and the themes with a color, such as bruised-green, need KillerScan 2.1.0 or later, where blood, greed and cyanotic open bruised in red, green and blue, and malaise and ectoplasm open delirium in teal and purple.", ScanHtmlSchema(), (input, token) => ScanHtml(scan!, input, token)));
         if (IsFile(scan) && IsFile(notes)) tools.Add(Tool(ToolSafety.AdditiveOpenWorld, "killerscan_save_report_note", "Scan a network and save the device report as a new KillerNotes note.", ScanNoteSchema(), (input, token) => ScanNote(scan!, notes!, input, token)));
         if (IsFile(calendar) && AppVersion.IsAtLeast(calendar!, new Version(1, 1, 4))) tools.Add(Tool(ToolSafety.Additive, "killendar_export_agenda_pdf", "Export a Killendar agenda to a new PDF.", AgendaOutputSchema(), (input, token) => AgendaPdf(calendar!, pdf, input, token, pdfOptions)));
         if (IsFile(calendar) && AppVersion.IsAtLeast(calendar!, new Version(1, 1, 4)) && IsFile(notes)) tools.Add(Tool(ToolSafety.Additive, "killendar_save_agenda_note", "Save a Killendar agenda as a new KillerNotes note.", AgendaNoteSchema(), (input, token) => AgendaNote(calendar!, notes!, input, token)));
@@ -231,12 +231,13 @@ public static partial class IntegrationAdapter
 
     private static readonly string[] ReportColors = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "magenta"];
 
-    // What came with KillerScan 2.1.0. Only bruised, sepulchre and mourning take a color, as in bruised-green.
+    // What came with KillerScan 2.1.0. Only bruised, sepulchre, mourning and delirium take a color, as in bruised-green.
     private static readonly string[] NewReportThemes =
-        ["exposure", "bruised", .. from theme in new[] { "bruised", "sepulchre", "mourning" } from color in ReportColors select theme + "-" + color];
+        ["exposure", "bruised", .. from theme in new[] { "bruised", "sepulchre", "mourning", "delirium" } from color in ReportColors select theme + "-" + color];
 
     // The themes KillerScan's /theme takes, newest last. Releases before 1.9.6 do not have trashpolka. Since 2.1.0 blood,
-    // greed and cyanotic are colors of bruised. Older releases know only those three names, and newer ones still take them.
+    // greed and cyanotic are colors of bruised, and malaise and ectoplasm are colors of delirium. Older releases know only
+    // those five names, and newer ones still take them.
     private static readonly string[] ReportThemes =
         ["dark", "light", "black", "98se", "blood", "greed", "cyanotic", "ectoplasm", "decay", "malaise", "sepulchre", "delirium", "mourning", "trashpolka", .. NewReportThemes];
 

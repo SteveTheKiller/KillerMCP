@@ -47,7 +47,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this
 - `compare_dns_resolvers` asks Cloudflare and Google for the same record and says whether they agree.
 - With KillerPDF 2.1.0 or later, `killerpdf_import_form_data` also fills a form from a JSON or CSV file.
 - `killerpdf_set_metadata` can empty a property, and with KillerPDF 2.0.2 or later it also sets the producer.
-- With KillerBench 2.1.0 or later, `killerbench_knowledge` names the makers of network, PCI, USB, Bluetooth and UEFI devices. With KillerScan 2.1.0 or later, `killerscan_mac_vendor` says when a MAC address is made up, and `killerscan_export_report_html` can open in Exposure, and in Bruised, Mourning or Sepulchre in eight colors.
+- With KillerBench 2.1.0 or later, `killerbench_knowledge` names the makers of network, PCI, USB, Bluetooth and UEFI devices. With KillerScan 2.1.0 or later, `killerscan_mac_vendor` says when a MAC address is made up, and `killerscan_export_report_html` can open in Exposure, and in Bruised, Mourning, Delirium or Sepulchre in eight colors.
 - PDF tools name the files they made in a folder and give a new PDF's size, and the page count for several notes.
 - `killermcp_describe_tool` shows everything one tool takes.
 - Dutch and Thai, for 30 languages in all.

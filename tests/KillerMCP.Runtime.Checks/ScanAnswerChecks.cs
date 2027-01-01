@@ -13,6 +13,7 @@ internal static class ScanAnswerChecks
         "bruised-red", "bruised-orange", "bruised-yellow", "bruised-green", "bruised-teal", "bruised-blue", "bruised-purple", "bruised-magenta",
         "sepulchre-red", "sepulchre-orange", "sepulchre-yellow", "sepulchre-green", "sepulchre-teal", "sepulchre-blue", "sepulchre-purple", "sepulchre-magenta",
         "mourning-red", "mourning-orange", "mourning-yellow", "mourning-green", "mourning-teal", "mourning-blue", "mourning-purple", "mourning-magenta",
+        "delirium-red", "delirium-orange", "delirium-yellow", "delirium-green", "delirium-teal", "delirium-blue", "delirium-purple", "delirium-magenta",
     ];
 
     /// <summary>Stands in for KillerScan, with the names it really uses.</summary>
@@ -83,7 +84,7 @@ internal static class ScanAnswerChecks
         finally { Environment.SetEnvironmentVariable(Variable, null); }
     }
 
-    /// <summary>The report takes the new themes and still the three that became one. With an older KillerScan, a new one says which version it needs.</summary>
+    /// <summary>The report takes the new themes and still the five that became colors of another. With an older KillerScan, a new one says which version it needs.</summary>
     private static async Task ReportThemes()
     {
         string root = Directory.CreateTempSubdirectory("kmcp-report-themes-").FullName;
@@ -92,7 +93,7 @@ internal static class ScanAnswerChecks
             var tool = IntegrationAdapter.Create(null, null, null, Environment.ProcessPath, null).Single(item => item.Tool.Name == "killerscan_export_report_html");
             async Task<AppCallResult> Report(string target, string theme) =>
                 await tool.CallAsync(JsonSerializer.SerializeToElement(new { target, theme, output = Path.Combine(root, target + "-" + theme + ".html") }), CancellationToken.None);
-            foreach (string theme in (string[])[.. NewThemes, "blood", "greed", "cyanotic", "sepulchre", "mourning"])
+            foreach (string theme in (string[])[.. NewThemes, "blood", "greed", "cyanotic", "malaise", "ectoplasm", "sepulchre", "mourning", "delirium"])
             {
                 var made = await Report("192.168.50.8", theme);
                 if (made.IsError || !File.ReadAllText(Path.Combine(root, "192.168.50.8-" + theme + ".html")).Contains("<title>" + theme + "</title>", StringComparison.Ordinal))
@@ -102,7 +103,7 @@ internal static class ScanAnswerChecks
                 if (older.IsError != isNew || isNew && older.Text != $"The theme {theme} needs KillerScan 2.1.0 or later. Update KillerScan or choose another theme.")
                     throw new InvalidOperationException($"KillerScan 2.0.2 and the theme {theme}: {older.Text}");
             }
-            // Only Bruised, Sepulchre and Mourning have a color in their name.
+            // Only Bruised, Sepulchre, Mourning and Delirium have a color in their name.
             if (!(await Report("192.168.50.8", "dark-blue")).IsError) throw new InvalidOperationException("The report must refuse the theme dark-blue.");
         }
         finally { Directory.Delete(root, true); }
