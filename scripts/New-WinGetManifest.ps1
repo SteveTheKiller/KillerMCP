@@ -96,9 +96,9 @@ PackageName: KillerMCP
 PackageUrl: https://killertools.net/mcp
 License: GPL-3.0
 LicenseUrl: https://github.com/SteveTheKiller/KillerMCP/blob/HEAD/LICENSE
-Copyright: Copyright (c) 2026 Steve the Killer
+Copyright: Copyright (c) 2027 Steve the Killer
 ShortDescription: One local MCP connection for KillerTools and the Killer app family.
-Description: KillerMCP gives MCP compatible agents one local connection to the 83 KillerTools utilities and to KillerPDF, KillerScan, KillerNotes, KillerShell, Killendar, KillerBench, and KillerShot when they are installed. Setup registers it with supported agent clients such as Codex, Claude Code, Claude Desktop, Cursor, GitHub Copilot, Gemini CLI, and Windsurf. It installs for the current user. Open source under GPLv3.
+Description: KillerMCP gives MCP compatible agents one local connection to the 83 KillerTools utilities and to KillerPDF, KillerScan, KillerNotes, KillerShell, Killendar, KillerBench, and KillerShot when they are installed. Setup registers it with supported agent clients such as Codex, Claude Code, Claude Desktop, Cursor, GitHub Copilot, Gemini CLI, Antigravity, and Windsurf. It also tests your internet speed, turns HTML files into PDFs, and connects or disconnects each AI app from the Start menu, in 30 languages. It installs for the current user. Open source under GPLv3.
 Moniker: killermcp
 Tags:
 - ai
